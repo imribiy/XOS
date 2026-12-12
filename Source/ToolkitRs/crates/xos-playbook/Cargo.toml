@@ -1,0 +1,19 @@
+[package]
+name = "xos-playbook"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+xos-core.workspace = true
+xos-sys.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+windows.workspace = true
+winreg.workspace = true
+yaml-rust2.workspace = true
+roxmltree.workspace = true
+zip.workspace = true

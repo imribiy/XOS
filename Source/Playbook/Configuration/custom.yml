@@ -1,0 +1,1744 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Initializing'}
+  - !powerShell: {command: '.\InstallDiagnostics.ps1 -Phase Start', exeDir: true, wait: true, errorAction: Ignore}
+  - !powerShell: {command: '.\StockValueCapture.ps1', exeDir: true, wait: true, runas: currentUserElevated, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\XOSToolkit\StockHardware', value: 'RestoredToStock', operation: delete, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\XOSToolkit\StockHardware', value: 'RestoredToStockUtc', operation: delete, errorAction: Ignore}
+  - !writeStatus: {status: 'Closing conflicting system processes'}
+  - !taskKill: {name: 'explorer', errorAction: Ignore}
+  - !taskKill: {name: 'ShellExperienceHost', errorAction: Ignore}
+  - !taskKill: {name: 'StartMenuExperienceHost', errorAction: Ignore}
+  - !taskKill: {name: 'SearchApp', errorAction: Ignore}
+  - !taskKill: {name: 'SearchHost', errorAction: Ignore}
+  - !taskKill: {name: 'SearchUI', errorAction: Ignore}
+  - !taskKill: {name: 'RuntimeBroker', errorAction: Ignore}
+  - !taskKill: {name: 'TextInputHost', errorAction: Ignore}
+  - !taskKill: {name: 'backgroundTaskHost', errorAction: Ignore}
+  - !taskKill: {name: 'Widgets', errorAction: Ignore}
+  - !powerShell: {command: '.\RemoveEdge.ps1 -Action PrepareRuntime', exeDir: true, wait: true, option: 'remove-edge'}
+
+  - !cmd: {exeDir: true, command: 'xcopy "Windows" "%windir%" /E /I /Y', runas: trustedInstaller, wait: true}
+    
+
+  - !powerShell: {command: '.\DeviceStateBackup.ps1', exeDir: true, wait: true, errorAction: Ignore}
+
+  - !powerShell:
+      wait: true
+      command: >-
+        powercfg /x monitor-timeout-ac 0;
+        powercfg /x disk-timeout-ac 0;
+        powercfg /x standby-timeout-ac 0;
+        powercfg /x hibernate-timeout-ac 0;
+
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Manufacturer', type: REG_SZ, data: 'XOS'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'SupportURL', type: REG_SZ, data: 'https://github.com/imribiy/XOS'}
+
+  - !powerShell: {command: '.\SetWallpaper.ps1 -Mode Desktop -ImagePath $env:systemroot\Web\Wallpaper\XOS\img0.jpg', exeDir: true, wait: true, runas: currentUserElevated, option: 'change-wallpaper'}
+  - !powerShell: {command: '.\SetWallpaper.ps1 -Mode LockScreen -ImagePath $env:systemroot\Web\Wallpaper\XOS\img0.jpg', exeDir: true, wait: true, runas: currentUserElevated, option: 'change-wallpaper'}
+
+
+  - !writeStatus: {status: 'Applying Visual Settings'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'ShowTaskViewButton', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarMn', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Hidden', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'HideFileExt', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'SearchboxTaskbarMode', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'SystemUsesLightTheme', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'AppsUseLightTheme', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'EnableTransparency', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer', value: 'ShowRecommendations', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{e2bf9676-5f8f-435c-97eb-11607a5bedf7}', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{e2bf9676-5f8f-435c-97eb-11607a5bedf7}', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{596AB062-B4D2-4215-9F74-E9109B0A8153}', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{596AB062-B4D2-4215-9F74-E9109B0A8153}', type: REG_SZ, data: ''}
+  - !run: {exe: 'powershell.exe', args: '-NoProfile -NonInteractive -WindowStyle Hidden -Command "if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }"', runas: 'currentUser', wait: true, errorAction: Ignore}
+
+  
+  - !writeStatus: {status: 'Removing OneDrive', option: 'remove-onedrive'}
+  - !run: {exeDir: true, exe: 'onedrive.bat', option: 'remove-onedrive'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-onedrive'
+      command: >-
+        Get-AppxPackage -Name '*OneDrive*' -AllUsers -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue;
+        Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*OneDrive*' } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Microsoft\OneDrive') -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+  - !registryValue: {path: 'HKLM\SOFTWARE\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', value: 'System.IsPinnedToNameSpaceTree', type: REG_DWORD, data: '0', option: 'remove-onedrive'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Classes\WOW6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', value: 'System.IsPinnedToNameSpaceTree', type: REG_DWORD, data: '0', option: 'remove-onedrive'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', operation: delete, option: 'remove-onedrive'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', operation: delete, option: 'remove-onedrive'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-onedrive'
+      command: >-
+        $bases = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace');
+        Get-ChildItem 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' } | ForEach-Object { $bases += ('Registry::' + $_.Name + '\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace') };
+        foreach ($b in $bases) { if (Test-Path $b) { Get-ChildItem $b -ErrorAction SilentlyContinue | ForEach-Object { $d = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).'(default)'; if ($d -like '*OneDrive*') { Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue } } } }
+
+  - !writeStatus: {status: 'Disabling Defender', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Features" /v TamperProtection /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !powerShell: {command: '.\DefenderOFF.ps1', exeDir: true, wait: true, option: 'disable-defender'}
+
+  - !writeStatus: {status: 'Disabling Defender: Core Services', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      exeDir: true
+      errorAction: Ignore
+      option: 'disable-defender'
+      command: >-
+        foreach ($name in @('MDCoreSvc','WinDefend','WdFilter','WdBoot','WdNisDrv','WdNisSvc')) {
+          if ($null -eq (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $name) -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          & '.\XSudo.exe' --TrustedInstaller --NoLogo reg.exe add ('HKLM\SYSTEM\CurrentControlSet\Services\' + $name) /v Start /t REG_DWORD /d 4 /f 2>&1 | Out-Null
+        }
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiSpyware /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiVirus /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender" /v DisableAntiSpyware /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender" /v DisableAntiVirus /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: |
+        $logDir = Join-Path $env:ProgramData 'AME\Logs'; if (!(Test-Path $logDir)) { New-Item -Path $logDir -ItemType Directory -Force | Out-Null }
+        $log = Join-Path $logDir 'DefenderServices.log'; $ts = Get-Date -Format 'HH:mm:ss'
+        ($ts + ' === Service Start values after Pass 1 ===') | Out-File $log -Append -Encoding utf8
+        @('WinDefend','WdNisSvc','WdFilter','WdBoot','WdNisDrv','MDCoreSvc','Sense','wscsvc','SecurityHealthService','MsSecCore','MsSecWfp','MsSecFlt') | ForEach-Object { $v = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$_" -Name Start -ErrorAction SilentlyContinue).Start; ($ts + ' ' + $_ + ': Start=' + $v) | Out-File $log -Append -Encoding utf8 }
+        $procs = @('MsMpEng','NisSrv','SecurityHealthService','SecurityHealthHost','smartscreen') | ForEach-Object { $r = [bool](Get-Process -Name $_ -ErrorAction SilentlyContinue); ($ts + ' Process ' + $_ + ': running=' + $r) | Out-File $log -Append -Encoding utf8 }
+
+  - !writeStatus: {status: 'Disabling Defender: Stopping Engine', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        $t = 30; while ((Get-Process -Name 'MsMpEng' -ErrorAction SilentlyContinue) -and $t -gt 0) { Start-Sleep -Seconds 1; $t-- }
+
+  - !writeStatus: {status: 'Disabling Defender: Registry Entries', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      exeDir: true
+      errorAction: Ignore
+      option: 'disable-defender'
+      command: >-
+        foreach ($name in @('Sense','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','wtd','webthreatdefusersvc','webthreatdefsvc','wscsvc','SecurityHealthService')) {
+          if ($null -eq (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $name) -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          & '.\XSudo.exe' --TrustedInstaller --NoLogo reg.exe add ('HKLM\SYSTEM\CurrentControlSet\Services\' + $name) /v Start /t REG_DWORD /d 4 /f 2>&1 | Out-Null
+        }
+
+  - !writeStatus: {status: 'Disabling Defender: Policies', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'ServiceEnabled',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'CaptureThreatWindow', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'NotifyMalicious',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'NotifyPasswordReuse', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'NotifyUnsafeApp',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'ServiceEnabled',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'CaptureThreatWindow', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'NotifyMalicious',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'NotifyPasswordReuse', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'NotifyUnsafeApp',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags', value: 'BlockUxDisabled',       type: REG_DWORD, data: '1', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags', value: 'TelemetryCallsEnabled', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer',            value: 'SmartScreenEnabled', type: REG_SZ,    data: 'Off', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer', value: 'SmartScreenEnabled', type: REG_SZ,    data: 'Off', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'EnableSmartScreen',    type: REG_DWORD, data: '0',      option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'ShellSmartScreenLevel', type: REG_SZ,    data: 'Warn',  option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost',              value: 'Enabled',                    type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost',              value: 'PreventOverride',             type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\AppHost',     value: 'EnableWebContentEvaluation', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer', value: 'AicEnabled', type: REG_SZ, data: 'Anywhere', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\smartscreen.exe', value: 'Debugger', type: REG_SZ, data: '%SYSTEMROOT%\System32\taskkill.exe', option: 'disable-defender'}
+  - !taskKill: {name: 'smartscreen', option: 'disable-defender', errorAction: Ignore}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy" /v VerifiedAndReputablePolicyState /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        Get-Item 'Registry::HKEY_Users\S-1-5-21*\Software\Microsoft' -ErrorAction SilentlyContinue | ForEach-Object {
+          $base = $_.PSPath;
+          New-Item -Path "$base\Windows\CurrentVersion\AppHost" -Force -ErrorAction SilentlyContinue | Out-Null;
+          Set-ItemProperty -Path "$base\Windows\CurrentVersion\AppHost" -Name 'EnableWebContentEvaluation' -Value 0 -Force -ErrorAction SilentlyContinue;
+          Set-ItemProperty -Path "$base\Windows\CurrentVersion\AppHost" -Name 'PreventOverride' -Value 0 -Force -ErrorAction SilentlyContinue;
+          New-Item -Path "$base\Edge\SmartScreenEnabled" -Force -ErrorAction SilentlyContinue | Out-Null;
+          Set-ItemProperty -Path "$base\Edge\SmartScreenEnabled" -Name '(Default)' -Value 0 -Force -ErrorAction SilentlyContinue
+        };
+        Stop-Process -Name smartscreen -Force -ErrorAction SilentlyContinue; exit 0
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet', value: 'SubmitSamplesConsent', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet" /v SpyNetReporting /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet" /v DisableBlockAtFirstSeen /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableBehaviorMonitoring /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableIOAVProtection /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableOnAccessProtection /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableScanOnRealtimeEnable /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableRealtimeMonitoring /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" /v DisableRealtimeMonitoring /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity', value: 'Enabled', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard',                          value: 'ConfigureSystemGuardLaunch', type: REG_DWORD, data: '2', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard',       value: 'Enabled',                   type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !powerShell: {command: '.\DefenderRunBackup.ps1', exeDir: true, wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', value: 'SecurityHealth', operation: delete, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', value: 'WindowsDefender', operation: delete, option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        $p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'; if (!(Test-Path $p)) { New-Item -Path $p -Force -ErrorAction SilentlyContinue | Out-Null }; Set-ItemProperty -Path $p -Name 'SecurityHealth' -Value ([byte[]](3,0,0,0,0,0,0,0,0,0,0,0)) -Force -ErrorAction SilentlyContinue
+
+  - !writeStatus: {status: 'Disabling Defender: Finalizing', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop MDCoreSvc', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop WinDefend', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop WdNisSvc', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop Sense', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop SecurityHealthService', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop wscsvc', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      exeDir: true
+      errorAction: Ignore
+      option: 'disable-defender'
+      command: >-
+        foreach ($name in @('MDCoreSvc','Sense','WinDefend','WdFilter','WdBoot','WdNisDrv','WdNisSvc','SecurityHealthService','wscsvc')) {
+          if ($null -eq (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $name) -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          & '.\XSudo.exe' --TrustedInstaller --NoLogo reg.exe add ('HKLM\SYSTEM\CurrentControlSet\Services\' + $name) /v Start /t REG_DWORD /d 4 /f 2>&1 | Out-Null
+        }
+
+  - !writeStatus: {status: 'Disabling Defender: Boot Safety', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        $s = 'sc.exe stop MDCoreSvc; sc.exe stop WinDefend; sc.exe stop WdNisSvc; Start-Sleep -Seconds 5;' +
+             'foreach ($n in @(''WinDefend'',''WdNisSvc'',''MDCoreSvc'',''WdNisDrv'',''WdBoot'',''WdFilter'')) { if ($null -ne (Get-ItemProperty -LiteralPath (''HKLM:\SYSTEM\CurrentControlSet\Services\'' + $n) -Name Type -ErrorAction SilentlyContinue)) { reg add (''HKLM\SYSTEM\CurrentControlSet\Services\'' + $n) /v Start /t REG_DWORD /d 4 /f } };' +
+             'schtasks /delete /tn XOS-DefenderDisable /f;' +
+             'Remove-Item -Path $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue';
+        [System.IO.File]::WriteAllText((Join-Path $env:SystemRoot 'XOS-DD.ps1'), $s)
+  - !cmd:
+      option: 'disable-defender'
+      command: 'schtasks /create /ru SYSTEM /rl HIGHEST /sc ONSTART /tn XOS-DefenderDisable /tr "powershell.exe -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File %SystemRoot%\XOS-DD.ps1" /f'
+      wait: true
+      runas: trustedInstaller
+
+  - !writeStatus: {status: 'Disabling Defender: Tasks', option: 'disable-defender'}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode Defender', exeDir: true, wait: true, runas: trustedInstaller, option: 'disable-defender', errorAction: Ignore}
+
+  - !writeStatus: {status: 'Disabling Defender: Logging', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DefenderApiLogger" /v Start /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DefenderAuditLogger" /v Start /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'SettingsPageVisibility', type: REG_SZ, data: 'hide:windowsdefender', option: 'disable-defender'}
+
+
+  - !writeStatus: {status: 'Configuring Windows Defender', option: 'enable-defender'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\Reporting', value: 'DisableGenericRePorts', type: REG_DWORD, data: '1', option: 'enable-defender'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\Signature Updates', value: 'DisableScheduledSignatureUpdateOnBattery', type: REG_DWORD, data: '1', option: 'enable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet" /v SubmitSamplesConsent /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'enable-defender'}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      option: 'enable-defender'
+      command: >-
+        $ErrorActionPreference = 'SilentlyContinue';
+        $p = Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform';
+        if (Test-Path -LiteralPath $p) {
+          Get-ChildItem -LiteralPath $p -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1 | ForEach-Object {
+            $off = Join-Path $_.FullName 'OFFmeansOFF.exe';
+            $on = Join-Path $_.FullName 'MpCmdRun.exe';
+            if ((Test-Path -LiteralPath $off) -and !(Test-Path -LiteralPath $on)) {
+              try { Rename-Item -LiteralPath $off -NewName 'MpCmdRun.exe' -Force -ErrorAction Stop } catch { }
+            }
+          }
+        };
+        $defenderKeys = @('HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender','HKLM:\SOFTWARE\Microsoft\Windows Defender');
+        $defenderValues = @('PassiveMode','IsServiceRunning','ServiceKeepAlive','PreviousRunningMode','DisableAntiSpyware','DisableAntiVirus');
+        foreach ($k in $defenderKeys) {
+          if (-not (Test-Path -LiteralPath $k)) { continue };
+          $item = Get-Item -LiteralPath $k -ErrorAction SilentlyContinue;
+          if ($null -eq $item) { continue };
+          foreach ($v in $defenderValues) {
+            if ($item.Property -contains $v) {
+              try { Remove-ItemProperty -LiteralPath $k -Name $v -Force -ErrorAction Stop } catch { }
+            }
+          }
+        };
+        $realtimeKeys = @('HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection','HKLM:\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection');
+        $realtimeValues = @('DisableRealtimeMonitoring','DisableBehaviorMonitoring','DisableIOAVProtection','DisableOnAccessProtection','DisableScanOnRealtimeEnable');
+        foreach ($k in $realtimeKeys) {
+          if (-not (Test-Path -LiteralPath $k)) { continue };
+          $item = Get-Item -LiteralPath $k -ErrorAction SilentlyContinue;
+          if ($null -eq $item) { continue };
+          foreach ($v in $realtimeValues) {
+            if ($item.Property -contains $v) {
+              try { Remove-ItemProperty -LiteralPath $k -Name $v -Force -ErrorAction Stop } catch { }
+            }
+          }
+        };
+        exit 0
+
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen', value: 'ConfigureAppInstallControlEnabled', type: REG_DWORD, data: '1', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen', value: 'ConfigureAppInstallControl', type: REG_SZ, data: 'Anywhere', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Systray', value: 'HideSystray', type: REG_DWORD, data: '1', option: 'disable-defender'}
+
+  - !writeStatus: {status: 'Configuring UAC'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'EnableLUA',                      type: REG_DWORD, data: '1', option: 'enable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'PromptOnSecureDesktop',           type: REG_DWORD, data: '1', option: 'enable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'ConsentPromptBehaviorAdmin',       type: REG_DWORD, data: '5', option: 'enable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'EnableLUA',                      type: REG_DWORD, data: '0', option: 'disable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'PromptOnSecureDesktop',           type: REG_DWORD, data: '0', option: 'disable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'ConsentPromptBehaviorAdmin',       type: REG_DWORD, data: '0', option: 'disable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'ValidateAdminCodeSignatures',      type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Optimizing Kernel & Memory'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'DesktopHeapLogging',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'TimerCoalescing',             type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile',             value: 'NoLazyMode',                  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile',             value: 'NetworkThrottlingIndex',       type: REG_DWORD, data: '10'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile',             value: 'SystemResponsiveness',         type: REG_DWORD, data: '10'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Psched',                                        value: 'TimerResolution',              type: REG_DWORD, data: '10'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl',                                  value: 'Win32PrioritySeparation',      type: REG_DWORD, data: '38'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management',                value: 'DisablePageCombining',      type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management',                value: 'FeatureSettingsOverride',      type: REG_DWORD, data: '3'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management',                value: 'FeatureSettingsOverrideMask',  type: REG_DWORD, data: '3'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power',                            value: 'CoalescingTimerInterval',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control', value: 'SvcHostSplitThresholdInKB', type: REG_DWORD, data: '3670016'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control', value: 'WaitToKillServiceTimeout', type: REG_SZ, data: '2000'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'Segment Heap',                type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'BackgroundLoadKnownDlls',     type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'BootExecuteNoPnpSync',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'TaskhostTimeout',             type: REG_DWORD, data: '2000'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Quota System',                     value: 'EnableCpuQuota',              type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\SCMConfig',                                         value: 'EnableSvchostMitigationPolicy',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\EventSystem',                                                    value: 'ParallelFiringTimeoutEnabled', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio',                                   value: 'AudioHealthMonitorLimit',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager',                 value: 'ComServerShutdownDelayMs',    type: REG_DWORD, data: '1000'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'DelayedDesktopSwitchTimeout', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'RunLogonScriptSync',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'RunStartupScriptSync',        type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System',                                        value: 'CopyFileBufferedSynchronousIo', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters',                 value: 'DefaultTriggerCoalescingTime',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters',                 value: 'DisableTriggerCoalescing',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power',                            value: 'SleepStudyDisabled',          type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power',                            value: 'HiberbootEnabled',            type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa',                                               value: 'TokenLeakDetectDelaySecs',    type: REG_DWORD, data: '30'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\Appx',                                         value: 'AllowAutomaticAppArchiving', type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Optimizing Input'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input',                                                           value: 'IsInputAppPreloadEnabled',    type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'DisablePersonalizationGTKM',  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'INLINEPREDICTIONMINPREDICTIONLENGTH', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'INLINEPREDICTIONMINPREFIXLENGTH',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism',             value: 'ClosestInteractiveBoundsUpdateIntervalInMilliseconds', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism',             value: 'SearchHeightInDIPS',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism',             value: 'SearchWidthInDIPS',           type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1',                                          value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1',                                          value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'AUTOCORRECTIONTRIGGERS',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'AUTOCORRECTSUPPRESSPREVCHARS',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'PERIODSHORTCUTCHARS',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'PERIODSHORTCUTDELAY',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'PERIODSHORTCUTDELAYCANDSELECTION', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'AUTOCORRECTIONTRIGGERS',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'AUTOCORRECTSUPPRESSPREVCHARS',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'COMMONEMOJIPRETERMINATORS',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'COMMONEMOJITERMINATORS',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'PERIODSHORTCUTCHARS',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'PERIODSHORTCUTDELAY',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'PERIODSHORTCUTDELAYCANDSELECTION', type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Optimizing Logging & Diagnostics'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KeyGuard',                   value: 'DisableTelemetry',            type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Cryptography\CatalogDB',                                         value: 'EnablePerformanceCounters',    type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows Media Foundation\Platform',                              value: 'CallStackTracingEnabled',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows Media Foundation\Platform',                              value: 'CallStackTracingNoisy',        type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Configuration',               value: 'AdapterLoggingEnabled',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Configuration',               value: 'EnableAt',                    type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SecEdit',                              value: 'PolicyDebugLevel',            type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'GDIEnableReferenceStackTraces',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'USERExtraInstrumentations',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'USERPostMortemLogging',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\Win32kWPP\Parameters',         value: 'VerboseOn',                   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon',                             value: 'NoDebugThread',               type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon',                             value: 'RsopLogging',                 type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI',                   value: 'EnableMessageSQM',            type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Audit',                                        value: 'EtwDirect',                   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Tracing',                                      value: 'TracingDisabled',             type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Wdf',                                              value: 'WdfGlobalLogsDisabled',       type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Wdf',                                              value: 'WdfGlobalSleepStudyDisabled', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Diagnostics\Performance',                          value: 'DisableDiagnosticTracing',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'DesktopLivePreviewHoverTime', type: REG_DWORD, data: '250'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_NotifyNewApps',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackCachedFileUpdaterContract', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackConnectedSearchHistory',    type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackEnabled',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackOpenPickerContract',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackSavePickerContract',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackSearchContract',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'Start_TrackShareContractMFU', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced',                       value: 'ThumbnailLivePreviewHoverTime',type: REG_DWORD, data: '250'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',                       value: 'NoLowDiskSpaceChecks',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',                       value: 'NoNetCrawling',               type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',                       value: 'NoRemoteChangeNotify',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',                       value: 'NoRemoteRecursiveEvents',     type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',                       value: 'TurnOffSPIAnimations',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer',                                      value: 'DisableThumbsDBOnNetworkFolders', type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Optimizing Desktop Visuals'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\Dwm',                                                    value: 'DisableProjectedShadows',     type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\Dwm',                                                    value: 'MousewheelAnimationDurationMs',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\XAML',                                                           value: 'DisableGlobalAnimations',     type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System',                                        value: 'DisableLogonBackgroundImage', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications',                       value: 'InitializePlatformOnStartup', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications',                       value: 'ToastEnabled',                type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'AllowClipboardHistory', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Clipboard', value: 'EnableClipboardHistory', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\SchedulingAgent',                                                value: 'ViewHiddenTasks',             type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Control Panel\Cursors', value: 'PenVisualization', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Desktop', value: 'AutoColorization', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Desktop', value: 'SmoothScroll', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Keyboard', value: 'PrintScreenKeyForSnippingEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Personalization\Desktop Slideshow', value: 'AnimationDuration', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Clipboard', value: 'CloudClipboardAutomaticUpload', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Clipboard', value: 'CloudClipRDPOverride', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Input', value: 'IsInputAppPreloadEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Input\Settings', value: 'Insights', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Input\Settings', value: 'UserStatsEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'DisablePreviewDesktop', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'DisablePreviewWindow', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'NoNetCrawling', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackCachedFileUpdaterContract', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackConnectedSearchHistory', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackOpenPickerContract', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackSavePickerContract', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackSearchContract', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Start_TrackShareContractMFU', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarFlashOverrideBreatheCount', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\BamThrottling', value: 'DisableWindowHinting', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoNetCrawling', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoRecentDocsMenu', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoRemoteChangeNotify', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoRemoteRecursiveEvents', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoSMHelp', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'TurnOffSPIAnimations', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications', value: 'HourlyTelemetyThreshold', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\EdgeUI', value: 'DisableCharms', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\EdgeUI', value: 'DisableRecentApps', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer', value: 'DisableThumbsDBOnNetworkFolders', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer', value: 'SkipNetworkShieldCheck', type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Optimizing Network Settings'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient',                                  value: 'MaxNegativeCacheTtl',         type: REG_DWORD, data: '5'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Options',                   value: 'CollectNetEvents',            type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Optimizing Graphics Drivers'}
+  - !powerShell: {command: 'if ([int](Get-ItemProperty ''HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'').CurrentBuildNumber -ge 19041) { Set-ItemProperty -Path ''HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'' -Name ''HwSchMode'' -Value 2 -Force }', wait: true}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers',                                   value: 'MiracastForceDisable',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers',                                   value: 'TdrDelay',                    type: REG_DWORD, data: '12'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers',                                   value: 'WarpSupportsResourceResidency',type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Configuring PowerShell'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell', value: 'ExecutionPolicy', type: REG_SZ, data: 'Unrestricted'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ModuleLogging',  value: 'EnableModuleLogging',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging', value: 'EnableScriptBlockLogging', type: REG_DWORD, data: '0'}
+  - !cmd: {command: 'ftype Microsoft.PowerShellScript.1="%windir%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -EP Unrestricted -File "%1" %*', wait: true, runas: trustedInstaller}
+  - !registryValue: {path: 'HKCR\Microsoft.PowerShellScript.1\Shell', value: '', type:  REG_SZ, data: 'Open'}
+  - !registryValue: {path: 'HKCR\Microsoft.PowerShellScript.1\Shell\Open\Command', value: '', type:  REG_EXPAND_SZ, data: '"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\Microsoft.PowerShellScript.1\Shell\RunAs', value: 'HasLUAShield', type:  REG_SZ, data: ''}
+  - !registryValue: {path: 'HKCR\Microsoft.PowerShellScript.1\Shell\RunAs\Command', value: '', type:  REG_EXPAND_SZ, data: '"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\.psm1', value: '', type:  REG_SZ, data: 'Microsoft.PowerShellModule.1'}
+  - !registryValue: {path: 'HKCR\Microsoft.PowerShellModule.1\Shell', value: '', type:  REG_SZ, data: 'Open'}
+  - !registryKey: {path: 'HKCR\.psm1\OpenWithProgids'}
+  - !registryKey: {path: 'HKCR\.ps1\OpenWithProgids'}
+
+  - !writeStatus: {status: 'Reducing Telemetry'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent',              value: 'DisableSoftLanding',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent',              value: 'DisableWindowsSpotlightFeatures', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent',              value: 'DisableCloudOptimizedContent',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent',              value: 'DisableWindowsConsumerFeatures',  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo',           value: 'DisabledByGroupPolicy',           type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'AllowDesktopAnalyticsProcessing', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'AllowDeviceNameInTelemetry',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'MicrosoftEdgeDataOptIn',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'AllowWUfBCloudProcessing',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'AllowUpdateComplianceProcessing',  type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'AllowCommercialDataPipeline',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'AllowTelemetry',                   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'DisableOneSettingsDownloads',      type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection',            value: 'DoNotShowFeedbackNotifications',   type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection', value: 'AllowTelemetry',              type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection', value: 'DoNotShowFeedbackNotifications', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform', value: 'NoGenTicket', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\Windows Error Reporting',   value: 'Disabled',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\Windows Error Reporting',   value: 'Disabled',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting',            value: 'Disabled',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting',            value: 'DontSendAdditionalData',type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting',            value: 'LoggingDisabled',       type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\Windows Error Reporting\Consent',    value: 'DefaultConsent',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\Windows Error Reporting\Consent',    value: 'DefaultOverrideBehavior', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting',                       value: 'Disabled',                    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting',                       value: 'LoggingDisabled',             type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting',                       value: 'DisableArchive',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting',                       value: 'DisableWerUpload',            type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI',                    value: 'DisableAIDataAnalysis', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot', value: 'TurnOffWindowsCopilot', type: REG_DWORD, data: 1, option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot', value: 'TurnOffWindowsCopilot', type: REG_DWORD, data: 1, option: 'remove-ai'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\Shell\Copilot\BingChat', value: 'IsUserEligible', type: REG_DWORD, data: 0, option: 'remove-ai'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings', value: 'AutoOpenCopilotLargeScreens', type: REG_DWORD, data: 0, option: 'remove-ai'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'ShowCopilotButton', type: REG_DWORD, data: 0, option: 'remove-ai'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FeatureUsage\ShowJumpView', value: 'Microsoft.Copilot_8wekyb3d8bbwe!App', type: REG_DWORD, data: 1, option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI', value: 'DisableClickToDo', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\WindowsAI', value: 'DisableClickToDo', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI', value: 'DisableSettingsAgent', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', value: 'LetAppsAccessSystemAIModels', type: REG_DWORD, data: '2', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\WindowsNotepad', value: 'DisableAIFeatures', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint', value: 'DisableImageCreator', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint', value: 'DisableCocreator', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint', value: 'DisableGenerativeFill', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Edge', value: 'HubsSidebarEnabled', type: REG_DWORD, data: '0', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Edge', value: 'CopilotPageContext', type: REG_DWORD, data: '0', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Edge', value: 'EdgeHistoryAISearchEnabled', type: REG_DWORD, data: '0', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Edge', value: 'ComposeInlineEnabled', type: REG_DWORD, data: '0', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Edge', value: 'GenAILocalFoundationalModelSettings', type: REG_DWORD, data: '1', option: 'remove-ai'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization',              value: 'RestrictImplicitInkCollection', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization',              value: 'AllowInputPersonalization',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports',   value: 'PreventHandwritingErrorReports', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\TabletPC',                  value: 'PreventHandwritingDataSharing',  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps',                      value: 'AllowUntriggeredNetworkTrafficOnSettingsPage', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps',                      value: 'AutoDownloadAndUpdateMapData',  type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\TIPC',                                 value: 'Enabled',               type: REG_DWORD, data: '0'}
+  - !powerShell: {command: '.\WidgetsPolicy.ps1', exeDir: true, wait: true, runas: currentUserElevated}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput',  value: 'AllowLinguisticDataCollection', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\EventLog\ProtectedEventLogging', value: 'EnableProtectedEventLogging', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo', value: 'Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-338393Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-353694Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-353696Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-338387Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'ContentDeliveryAllowed', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy', value: 'HasAccepted', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Personalization\Settings', value: 'AcceptedPrivacyPolicy', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Siuf\Rules', value: 'NumberOfSIUFInPeriod', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\InputPersonalization\TrainedDataStore', value: 'HarvestContacts', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Input\TIPC', value: 'Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\WindowsAI', value: 'DisableAIDataAnalysis', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI', value: 'AllowRecallEnablement', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Siuf\Rules', value: 'PeriodInNanoSeconds', operation: delete}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Privacy', value: 'TailoredExperiencesWithDiagnosticDataEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent', value: 'DisableTailoredExperiencesWithDiagnosticData', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'EnableActivityFeed', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'PublishUserActivities', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'UploadUserActivities', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', value: 'DisableInventory', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', value: 'DisableUAR', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\MdmCommon\SettingValues', value: 'LocationSyncEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'AllowOnlineTips', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice', value: 'AllowFindMyDevice', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\InputPersonalization', value: 'RestrictImplicitInkCollection', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\InputPersonalization', value: 'RestrictImplicitTextCollection', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection', value: 'MaxTelemetryAllowed', type: REG_DWORD, data: '0'}
+  - !cmd: {command: 'setx DOTNET_CLI_TELEMETRY_OPTOUT 1 /M', wait: true}
+  - !cmd: {command: 'setx POWERSHELL_TELEMETRY_OPTOUT 1 /M', wait: true}
+
+  - !writeStatus: {status: 'Disabling Cloud Sync'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableSettingSync',                       type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableSettingSyncUserOverride',            type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableSyncOnPaidNetwork',                 type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'SyncPolicy',                               type: REG_DWORD, data: '5'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableApplicationSettingSync',            type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableApplicationSettingSyncUserOverride', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableAppSyncSettingSync',                type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableAppSyncSettingSyncUserOverride',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableDesktopThemeSettingSync',           type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableDesktopThemeSettingSyncUserOverride', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableStartLayoutSettingSync',            type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableStartLayoutSettingSyncUserOverride',type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableWebBrowserSettingSync',             type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableWebBrowserSettingSyncUserOverride', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableWindowsSettingSync',               type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync', value: 'DisableWindowsSettingSyncUserOverride',   type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Experience',                        value: 'AllowSyncMySettings',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync',                                   value: 'DisableCredentialsSettingSync',             type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync',                                   value: 'DisableCredentialsSettingSyncUserOverride',  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync',                                   value: 'DisablePersonalizationSettingSync',          type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync',                                   value: 'DisablePersonalizationSettingSyncUserOverride', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System',                                        value: 'AllowCrossDeviceClipboard',   type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Optimizing Windows Search'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'HistoryViewEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'DeviceHistoryEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Speech_OneCore\Preferences', value: 'VoiceActivationOn', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'VoiceShortcut', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Speech_OneCore\Preferences', value: 'VoiceActivationEnableAboveLockscreen', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Speech_OneCore\Preferences', value: 'ModelDownloadAllowed', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search', value: 'CortanaConsent', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search', value: 'CanCortanaBeEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'CortanaEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'ShowCortanaButton', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'DisableSearchBoxSuggestions', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'BingSearchEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings', value: 'IsDynamicSearchBoxEnabled', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SearchSettings', value: 'IsMSACloudSearchEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SearchSettings', value: 'IsAADCloudSearchEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Speech_OneCore\Preferences',                      value: 'VoiceActivationDefaultOn',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                 value: 'AllowCortanaAboveLock',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                 value: 'AllowCortana',               type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                 value: 'AllowCloudSearch',           type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                 value: 'AllowSearchToUseLocation',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE',                    value: 'DisableVoice',               type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\Experience\AllowCortana',  value: 'value',                      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Search',                  value: 'CortanaEnabled',             type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Search',                  value: 'CortanaInAmbientMode',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer',                                      value: 'DisableSearchBoxSuggestions', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                                value: 'EnableDynamicContentInWSB',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer', value: 'DisableSearchBoxSuggestions', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', value: 'ConnectedSearchUseWeb', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows Search',                                                    value: 'SetupCompletedSuccessfully',  type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                                   value: 'PreventIndexingLowDiskSpaceMB', type: REG_DWORD, data: '2048'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                                   value: 'DisableBackoff',              type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                                   value: 'DisableRemovableDriveIndexing', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                                   value: 'PreventIndexOnBattery',       type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search',                                   value: 'PreventIndexingOutlook',      type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Configuring Windows Update'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      errorAction: Ignore
+      command: >-
+        $log = Join-Path $env:ProgramData 'AME\Logs\XOS-Scripts.log';
+        function Write-XosLog([string]$m) { try { if (!(Test-Path (Split-Path $log -Parent))) { New-Item -Path (Split-Path $log -Parent) -ItemType Directory -Force | Out-Null }; ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] WindowsUpdateLegacy: ' + $m) | Out-File -FilePath $log -Append -Encoding utf8 } catch { } };
+        $ux = 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings';
+        $pol = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate';
+        $mau = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU';
+        $uau = 'HKCU:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU';
+        function Get-XosValue([string]$k, [string]$n) { try { $i = Get-Item -LiteralPath $k -ErrorAction Stop; $v = $i.GetValue($n, $null, 'DoNotExpandEnvironmentNames'); if ($null -eq $v) { return $null }; return @{ Kind = [string]$i.GetValueKind($n); Value = $v } } catch { return $null } };
+        function Test-XosSz([string]$k, [string]$n, [string[]]$w) { $r = Get-XosValue $k $n; return ($null -ne $r -and $r.Kind -eq 'String' -and $w -ccontains [string]$r.Value) };
+        function Test-XosDw([string]$k, [string]$n, [int[]]$w) { $r = Get-XosValue $k $n; return ($null -ne $r -and $r.Kind -eq 'DWord' -and $w -contains [int]$r.Value) };
+        $end = @('2038-01-19T03:14:07Z');
+        $start = @('2025-01-01T00:00:00Z');
+        $del = New-Object System.Collections.ArrayList;
+        function Add-XosDelete([string]$k, [string]$n) { foreach ($x in $del) { if ($x[0] -eq $k -and $x[1] -eq $n) { return } }; [void]$del.Add(@($k, $n)) };
+        $expiry = Test-XosSz $ux 'PauseUpdatesExpiryTime' $end;
+        $featureEnd = Test-XosSz $ux 'PauseFeatureUpdatesEndTime' $end;
+        $qualityEnd = Test-XosSz $ux 'PauseQualityUpdatesEndTime' $end;
+        $securityOnly = Test-XosDw $ux 'BranchReadinessLevel' @(20);
+        $mauNoAuto = Get-XosValue $mau 'NoAutoUpdate';
+        if ($expiry) { Add-XosDelete $ux 'PauseUpdatesExpiryTime' };
+        if ($featureEnd) { Add-XosDelete $ux 'PauseFeatureUpdatesEndTime' };
+        if ($qualityEnd) { Add-XosDelete $ux 'PauseQualityUpdatesEndTime' };
+        foreach ($n in @('PauseUpdatesStartTime', 'PauseFeatureUpdatesStartTime', 'PauseQualityUpdatesStartTime', 'PausedFeatureDate', 'PausedQualityDate')) { if (Test-XosSz $ux $n $start) { Add-XosDelete $ux $n } };
+        if (Test-XosDw $ux 'FlightSettingsMaxPauseDays' @(5269)) { Add-XosDelete $ux 'FlightSettingsMaxPauseDays' };
+        if ($featureEnd -and (Test-XosDw $ux 'PausedFeatureStatus' @(1))) { Add-XosDelete $ux 'PausedFeatureStatus' };
+        if ($qualityEnd -and (Test-XosDw $ux 'PausedQualityStatus' @(1))) { Add-XosDelete $ux 'PausedQualityStatus' };
+        if ($expiry -and (Test-XosDw $ux 'DeferFeatureUpdatesPeriodInDays' @(365))) { Add-XosDelete $ux 'DeferFeatureUpdatesPeriodInDays' };
+        if ($expiry -and (Test-XosDw $ux 'DeferQualityUpdatesPeriodInDays' @(30))) { Add-XosDelete $ux 'DeferQualityUpdatesPeriodInDays' };
+        if ($securityOnly) { Add-XosDelete $ux 'BranchReadinessLevel'; if (Test-XosDw $ux 'DeferFeatureUpdates' @(1)) { Add-XosDelete $ux 'DeferFeatureUpdates' }; if (Test-XosDw $ux 'DeferFeatureUpdatesPeriodInDays' @(365)) { Add-XosDelete $ux 'DeferFeatureUpdatesPeriodInDays' }; if (Test-XosDw $ux 'DeferQualityUpdates' @(1)) { Add-XosDelete $ux 'DeferQualityUpdates' }; if (Test-XosDw $ux 'DeferQualityUpdatesPeriodInDays' @(7)) { Add-XosDelete $ux 'DeferQualityUpdatesPeriodInDays' }; if ($null -eq $mauNoAuto -and (Test-XosDw $mau 'AUOptions' @(2))) { Add-XosDelete $mau 'AUOptions' } };
+        if ($null -eq (Get-XosValue $pol 'DeferFeatureUpdates') -and (Test-XosDw $pol 'DeferFeatureUpdatesPeriodInDays' @(365))) { Add-XosDelete $pol 'DeferFeatureUpdatesPeriodInDays' };
+        if ($null -eq (Get-XosValue $pol 'DeferQualityUpdates') -and (Test-XosDw $pol 'DeferQualityUpdatesPeriodInDays' @(30))) { Add-XosDelete $pol 'DeferQualityUpdatesPeriodInDays' };
+        if (Test-XosDw $uau 'NoAutoUpdate' @(1)) { Add-XosDelete $uau 'NoAutoUpdate'; if (Test-XosDw $uau 'AUOptions' @(1)) { Add-XosDelete $uau 'AUOptions' } };
+        if ((Test-XosDw $mau 'NoAutoUpdate' @(1)) -and (Test-XosDw $mau 'AUOptions' @(1))) { Add-XosDelete $mau 'AUOptions' };
+        foreach ($d in $del) { $was = (Get-XosValue $d[0] $d[1]).Value; Remove-ItemProperty -LiteralPath $d[0] -Name $d[1] -Force -ErrorAction SilentlyContinue | Out-Null; if ($null -eq (Get-XosValue $d[0] $d[1])) { Write-XosLog ('removed old XOS value ' + $d[0] + '\' + $d[1] + ' (was ' + $was + ')') } else { Write-XosLog ('FAILED to remove old XOS value ' + $d[0] + '\' + $d[1] + ' (still ' + $was + ')') } }
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU',              value: 'NoAutoUpdate',               type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate',                 value: 'DisableDualScan',            type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate',                 value: 'ExcludeWUDriversInQualityUpdate', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching',         value: 'SearchOrderConfig',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching',         value: 'DontSearchWindowsUpdate',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\DriverSearching',               value: 'SearchOrderConfig',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\DriverSearching',               value: 'DontPromptForWindowsUpdate', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\DriverSearching',               value: 'DontSearchWindowsUpdate',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\DriverSearching',               value: 'DriverUpdateWizardWuSearchEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\DriverSearching',               value: 'DontPromptForWindowsUpdate', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata',         value: 'PreventDeviceMetadataFromNetwork', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata',               value: 'PreventDeviceMetadataFromNetwork', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\Maps',                                                       value: 'AutoUpdateEnabled',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsStore\WindowsUpdate', value: 'AutoDownload',            type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\WindowsStore',                          value: 'AutoDownload',               type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\WindowsStore',                          value: 'DisableOSUpgrade',           type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Speech',                                value: 'AllowSpeechModelUpdate',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization',          value: 'DODownloadMode',             type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config', value: 'DODownloadMode',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds',                 value: 'EnableExperimentation',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds',                 value: 'EnableConfigFlighting',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds',                 value: 'AllowBuildPreview',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\WindowsSelfHost\UI\Visibility',                  value: 'HideInsiderPage',            type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\System\AllowExperimentation', value: 'value',                  type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', value: 'ScheduledInstallTime', operation: delete}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', value: 'ScheduledInstallDay',  operation: delete}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU',                             value: 'NoAUShutdownOption',             type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\WindowsUpdate\AU',                             value: 'NoAUShutdownOption',             type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU',                             value: 'AlwaysAutoRebootAtScheduledTime',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU',                             value: 'AutoInstallMinorUpdates',        type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU',                             value: 'UseWUServer',                    type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Removing Update Health Tools'}
+  - !cmd: {exeDir: true, command: 'UPDHEALTH.bat', runas: trustedInstaller, wait: true}
+
+  - !writeStatus: {status: 'Configuring Windows Features'}
+  - !powerShell:
+      exeDir: true
+      wait: true
+      option: 'disable-printing'
+      command: '.\OptionalFeatures.ps1 -PrintingFeatures Printing-Foundation-Features,Printing-Foundation-InternetPrinting-Client,Printing-PrintToPDFServices-Features,Printing-XPSServices-Features'
+  - !powerShell: {command: '.\OptionalFeatures.ps1', exeDir: true, wait: true, option: 'keep-printing'}
+
+  - !writeStatus: {status: 'Disabling Fault Tolerant Heap'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\FTH', value: 'Enabled', type: REG_DWORD, data: '0'}
+  - !run: {exe: 'rundll32.exe', args: 'fthsvc.dll,FthSysprepSpecialize'}
+
+  - !writeStatus: {status: 'Removing Bloatware'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\Microsoft.SecHealthUI_8wekyb3d8bbwe', operation: delete}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy', operation: delete}
+
+  - !writeStatus: {status: 'Disabling Services'}
+  - !service: {name: 'dmwappushservice', operation: change, startup: 4}
+  - !service: {name: 'diagnosticshub.standardcollector.service', operation: change, startup: 4}
+  - !service: {name: 'RetailDemo', operation: change, startup: 4}
+  - !service: {name: 'MapsBroker', operation: change, startup: 4}
+  - !service: {name: 'CSC', operation: change, startup: 4}
+  - !service: {name: 'CSCSERVICE', operation: change, startup: 4}
+  - !service: {name: 'Telemetry', operation: change, startup: 4}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 4}
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 4}
+  - !service: {name: 'troubleshootingsvc', operation: change, startup: 4}
+  - !service: {name: 'diagsvc', operation: change, startup: 4}
+  - !service: {name: 'svsvc', operation: change, startup: 4}
+  - !service: {name: 'diagtrack', operation: change, startup: 4}
+  - !service: {name: 'wercplsupport', operation: change, startup: 4}
+  - !service: {name: 'dps', operation: change, startup: 4}
+  - !service: {name: 'GraphicsPerfSvc', operation: change, startup: 4}
+  - !service: {name: 'Ndu', operation: change, startup: 4}
+  - !service: {name: 'pcasvc', operation: change, startup: 4}
+  - !service: {name: 'dusmsvc', operation: change, startup: 4}
+  - !service: {name: 'DSSvc', operation: change, startup: 4}
+  - !service: {name: 'wisvc', operation: change, startup: 4}
+  - !service: {name: 'InventorySvc', operation: change, startup: 4}
+  - !service: {name: 'WSAIFabricSvc', operation: change, startup: 4}
+  - !service: {name: 'amdfendr', operation: change, startup: 4}
+  - !service: {name: 'amdfendrmgr', operation: change, startup: 4}
+  - !service: {name: 'McpManagementService', operation: change, startup: 4}
+  - !service: {name: 'Spooler', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'printworkflowusersvc', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'stisvc', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'PrintNotify', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'usbprint', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'PrintScanBrokerService', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'PrintDeviceConfigurationService', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'TermService', operation: change, startup: 4}
+  - !service: {name: 'UmRdpService', operation: change, startup: 4}
+  - !service: {name: 'SessionEnv', operation: change, startup: 4}
+  - !service: {name: 'gencounter', operation: change, startup: 4}
+  - !service: {name: 'hyperkbd', operation: change, startup: 4}
+  - !service: {name: 'hypervideo', operation: change, startup: 4}
+  - !service: {name: 'vmgid', operation: change, startup: 4}
+  - !service: {name: 'vid', operation: change, startup: 4}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      command: >-
+        $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue;
+        $guest = (-not $cs) -or ($cs.Manufacturer -eq 'Microsoft Corporation' -and $cs.Model -eq 'Virtual Machine');
+        $backup = 'HKLM:\SOFTWARE\XOSToolkit\HyperVServiceBackup';
+        foreach ($svc in @(@('storflt', 0), @('spaceparser', 3), @('bttflt', $null), @('vpci', $null))) {
+          $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $svc[0];
+          if ($null -eq (Get-ItemProperty -LiteralPath $path -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          if ($guest -and $svc[0] -ne 'spaceparser') { Write-Output ('Hyper-V: ' + $svc[0] + ' left enabled because ' + $(if ($cs) { 'Windows runs as a Hyper-V guest' } else { 'the computer model could not be read' })); continue };
+          if ($null -ne $svc[1]) {
+            if (-not (Test-Path $backup)) { New-Item -Path $backup -Force | Out-Null };
+            New-ItemProperty -Path $backup -Name $svc[0] -PropertyType DWord -Value $svc[1] -Force -ErrorAction SilentlyContinue | Out-Null;
+            if ((Get-ItemProperty -Path $backup -Name $svc[0] -ErrorAction SilentlyContinue).($svc[0]) -ne $svc[1]) { Write-Output ('Hyper-V: FAILED: the restore value for ' + $svc[0] + ' could not be recorded') }
+          };
+          New-ItemProperty -LiteralPath $path -Name 'Start' -PropertyType DWord -Value 4 -Force -ErrorAction SilentlyContinue | Out-Null;
+          if ((Get-ItemProperty -LiteralPath $path -Name 'Start' -ErrorAction SilentlyContinue).Start -ne 4) { Write-Output ('Hyper-V: FAILED: Start 4 could not be set on ' + $svc[0]) }
+        }
+  - !service: {name: 'dam', operation: change, startup: 4}
+  - !service: {name: 'GpuEnergyDrv', operation: change, startup: 4}
+  - !service: {name: 'UCPD', operation: change, startup: 4}
+  - !service: {name: 'MSDTC', operation: change, startup: 3}
+  - !service: {name: 'midisrv', operation: change, startup: 4}
+  - !service: {name: 'MicrosoftCopilotElevationService', operation: change, startup: 4, option: 'remove-ai'}
+
+  - !writeStatus: {status: 'Optimizing NTFS'}
+  - !cmd: {command: 'fsutil behavior set disable8dot3 1', wait: true, runas: trustedInstaller}
+  - !cmd: {command: 'fsutil behavior set disabledeletenotify 0', wait: true, runas: trustedInstaller}
+  - !cmd: {command: 'fsutil behavior set disablelastaccess 1', wait: true, runas: trustedInstaller}
+  - !cmd: {command: 'fsutil behavior set encryptpagingfile 0', wait: true, runas: trustedInstaller}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', value: 'LongPathsEnabled', type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Disabling Reserved Storage'}
+  - !powerShell: {command: '.\ReservedStorage.ps1 -Mode Apply', exeDir: true, wait: true, errorAction: Ignore}
+
+  - !writeStatus: {status: 'Blocking App Reinstalls'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\CurrentVersion\Communications', value: 'ConfigureChatAutoInstall', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SilentInstalledAppsEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'OemPreInstalledAppsEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'PreInstalledAppsEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'PreInstalledAppsEverEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'FeatureManagementEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'RotatingLockScreenEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'RotatingLockScreenOverlayEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SoftLandingEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SystemPaneSuggestionsEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-310093Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-338388Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-338389Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', value: 'SubscribedContent-353698Enabled', type: REG_DWORD, data: '0'}
+
+  - !writeStatus: {status: 'Disabling Game Bar'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\GameBar', value: 'AllowAutoGameMode', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\GameBar', value: 'AutoGameModeEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\GameBar', value: 'ShowStartupPanel', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\GameBar', value: 'UseNexusForGameBarEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR', value: 'AppCaptureEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR', value: 'AudioCaptureEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR', value: 'CursorCaptureEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR', value: 'GameDVR_Enabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR', value: 'AllowGameDVR', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarPresenceWriter.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\bcastdvr.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GamePanel.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBar.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarFTServer.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarFT.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\XboxGameBarWidgets.exe', value: 'Debugger', type: REG_SZ, data: '%SystemRoot%\System32\systray.exe'}
+  - !registryValue: {path: 'HKCU\System\GameConfigStore', value: 'GameDVR_DSEBehavior', operation: delete}
+  - !registryValue: {path: 'HKCU\System\GameConfigStore', value: 'GameDVR_FSEBehavior', operation: delete}
+  - !registryValue: {path: 'HKCU\System\GameConfigStore', value: 'GameDVR_FSEBehaviorMode', operation: delete}
+  - !registryValue: {path: 'HKCU\System\GameConfigStore', value: 'GameDVR_DXGIHonorFSEWindowsCompatible', operation: delete}
+  - !registryValue: {path: 'HKCU\System\GameConfigStore', value: 'GameDVR_EFSEFeatureFlags', operation: delete}
+  - !registryValue: {path: 'HKCU\System\GameConfigStore', value: 'GameDVR_HonorUserFSEBehaviorMode', operation: delete}
+
+  - !writeStatus: {status: 'Disabling MPO'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\Dwm', value: 'OverlayTestMode', type: REG_DWORD, data: '5'}
+
+  - !writeStatus: {status: 'Disabling CEIP'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications', value: 'NoCloudApplicationNotification', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\SQMClient\Windows',               value: 'CEIPEnable',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\SQMClient\Windows',                        value: 'CEIPEnable',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\SQMClient',                                value: 'UploadDisableFlag', type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Optimizing Boot Configuration'}
+  - !run: {exe: 'bcdedit.exe', args: '/deletevalue useplatformclock', wait: true, errorAction: Ignore, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/deletevalue useplatformtick',  wait: true, errorAction: Ignore, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/set bootmenupolicy legacy',    wait: true, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/timeout 10',                   wait: true, showOutput: false, showError: false}
+  - !cmd: {command: 'label %SystemDrive% XOS', wait: true, runas: trustedInstaller}
+  - !run: {exe: 'bcdedit.exe', args: '/set {current} description "XOS-Playbook-V0.825"', wait: true, showOutput: false, showError: false}
+
+  - !writeStatus: {status: 'Disabling DMA Remapping'}
+  - !powerShell:
+      wait: true
+      weight: 5
+      command: >-
+        $policyPath = 'HKLM:\SOFTWARE\Microsoft\PolicyManager\default\DmaGuard\DeviceEnumerationPolicy';
+        try { if (-not (Test-Path $policyPath)) { New-Item -Path $policyPath -Force | Out-Null }; Set-ItemProperty -Path $policyPath -Name 'value' -Value 2 -Force -ErrorAction SilentlyContinue } catch {};
+        $nicServices = @{};
+        try {
+          foreach ($bus in @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Enum' -ErrorAction SilentlyContinue)) {
+            foreach ($dev in @(Get-ChildItem -LiteralPath $bus.PSPath -ErrorAction SilentlyContinue)) {
+              foreach ($inst in @(Get-ChildItem -LiteralPath $dev.PSPath -ErrorAction SilentlyContinue)) {
+                $props = Get-ItemProperty -LiteralPath $inst.PSPath -ErrorAction SilentlyContinue;
+                if ($props -and $props.ClassGUID -eq '{4d36e972-e325-11ce-bfc1-08002be10318}' -and $props.Service) { $nicServices[([string]$props.Service).ToLowerInvariant()] = $true }
+              }
+            }
+          }
+        } catch {};
+        $dmaBackup = 'HKLM:\SOFTWARE\XOSToolkit\DmaRemappingBackup';
+        try {
+          Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | ForEach-Object {
+            if ($nicServices.ContainsKey($_.PSChildName.ToLowerInvariant())) { return };
+            $paramsPath = $_.PSPath + '\Parameters';
+            if (Test-Path $paramsPath) {
+              try {
+                $val = (Get-ItemProperty -Path $paramsPath -Name 'DmaRemappingCompatible' -ErrorAction SilentlyContinue).DmaRemappingCompatible;
+                if ($null -ne $val) {
+                  if (([int]$val -ne 0) -and -not (Test-Path -LiteralPath $dmaBackup)) { New-Item -Path $dmaBackup -Force | Out-Null };
+                  if (([int]$val -ne 0) -and ($null -eq (Get-ItemProperty -LiteralPath $dmaBackup -Name $_.PSChildName -ErrorAction SilentlyContinue).($_.PSChildName))) { New-ItemProperty -LiteralPath $dmaBackup -Name $_.PSChildName -PropertyType DWord -Value ([int]$val) -Force -ErrorAction SilentlyContinue | Out-Null };
+                  Set-ItemProperty -Path $paramsPath -Name 'DmaRemappingCompatible' -Value 0 -Force -ErrorAction SilentlyContinue
+                }
+              } catch {}
+            }
+          }
+        } catch {}
+
+  - !writeStatus: {status: 'Optimizing Devices'}
+  - !powerShell:
+      wait: true
+      weight: 5
+      command: >-
+        $chassisType = 3;
+        try { $chassis = (Get-WmiObject -Class Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes; if ($chassis -and $chassis.Length -gt 0) { $chassisType = [int]$chassis[0] } } catch {};
+        if ($chassisType -gt 7) { exit 0 };
+        $devices = @('ACPI Processor Aggregator','ACPI Wake Alarm','AMD Crash Defender','High Precision Event Timer','Intel(R) Platform Monitoring Technology Device');
+        foreach ($name in $devices) {
+          try {
+            $sq = [char]39; $sanitized = $name -replace $sq, ($sq + $sq);
+            Get-WmiObject -Class Win32_PnPEntity -Filter ('Name LIKE ' + $sq + '%' + $sanitized + '%' + $sq) -ErrorAction SilentlyContinue | ForEach-Object {
+              $did = $_.DeviceID; try { $r = $_.Disable(); if ($r.ReturnValue -ne 0) { pnputil /disable-device $did 2>$null | Out-Null } } catch { pnputil /disable-device $did 2>$null | Out-Null }
+            }
+          } catch {}
+        }
+
+  - !writeStatus: {status: 'Enabling MSI Mode'}
+  - !powerShell:
+      wait: true
+      weight: 15
+      command: >-
+        function Set-MSIForClass { param([string]$WmiClass, [int]$MsiValue); foreach ($device in @(Get-WmiObject -Class $WmiClass -ErrorAction SilentlyContinue | Where-Object { $_.PNPDeviceID -like 'PCI\VEN_*' })) { try { $instanceId = [string]$device.PNPDeviceID; $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Enum\' + $instanceId + '\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties'; if (-not (Test-Path -LiteralPath $regPath)) { continue }; $current = Get-ItemProperty -LiteralPath $regPath -Name 'MSISupported' -ErrorAction SilentlyContinue; if ($null -eq $current -or $null -eq $current.MSISupported) { continue }; $currentValue = [int]$current.MSISupported; if ($currentValue -notin @(0,1)) { continue }; if ($currentValue -ne $MsiValue) { $msiBackup = 'HKLM:\SOFTWARE\XOSToolkit\MsiModeBackup'; if (-not (Test-Path -LiteralPath $msiBackup)) { New-Item -Path $msiBackup -Force | Out-Null }; if ($null -eq (Get-ItemProperty -LiteralPath $msiBackup -Name $instanceId -ErrorAction SilentlyContinue).$instanceId) { New-ItemProperty -LiteralPath $msiBackup -Name $instanceId -PropertyType DWord -Value $currentValue -Force | Out-Null } }; Set-ItemProperty -LiteralPath $regPath -Name 'MSISupported' -Value $MsiValue -Force -ErrorAction Stop; $affinityPath = 'HKLM:\SYSTEM\CurrentControlSet\Enum\' + $instanceId + '\Device Parameters\Interrupt Management\Affinity Policy'; if (Test-Path -LiteralPath $affinityPath) { Remove-ItemProperty -LiteralPath $affinityPath -Name 'DevicePriority' -ErrorAction SilentlyContinue } } catch {} } };
+        Set-MSIForClass 'Win32_IDEController' 1;
+        Set-MSIForClass 'Win32_VideoController' 1;
+        Set-MSIForClass 'Win32_NetworkAdapter' 1;
+
+  - !powerShell: {command: '.\EventChannelBackup.ps1', exeDir: true, wait: true, errorAction: Ignore}
+  - !writeStatus: {status: 'Optimizing Event Channels'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      weight: 10
+      command: >-
+        $state = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\XOSToolkit\EventChannelState' -ErrorAction Stop;
+        if ($state.CaptureStatus -ne 'Complete') { throw 'Event-channel backup was not complete.' };
+        try {
+          $root = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels', $true);
+          if ($root) {
+            foreach ($name in $root.GetSubKeyNames()) {
+              $sub = $null;
+              try {
+                $sub = $root.OpenSubKey($name, $true);
+                if ($sub -and ($sub.GetValue('Enabled') -eq 1)) { $sub.SetValue('Enabled', 0, 'DWord') }
+              } catch {} finally { if ($sub) { $sub.Close() } }
+            }
+            $root.Close()
+          }
+        } catch { throw }
+
+  - !writeStatus: {status: 'Disabling Process Mitigations'}
+  - !powerShell:
+      wait: true
+      weight: 10
+      command: >-
+        $WarningPreference = 'SilentlyContinue'; try { ForEach ($v in (Get-Command -Name 'Set-ProcessMitigation').Parameters['Disable'].Attributes.ValidValues) { Set-ProcessMitigation -SYSTEM -Disable $v.ToString() -ErrorAction SilentlyContinue } } catch {};
+        $kernelKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel';
+        $maskLength = 38;
+        try { $existing = (Get-ItemProperty -Path $kernelKey -ErrorAction SilentlyContinue).MitigationAuditOptions; if ($existing -and $existing.Length -gt 0) { $maskLength = $existing.Length } } catch {};
+        $mask = [byte[]]::new($maskLength);
+        for ($i = 0; $i -lt $maskLength; $i++) { $mask[$i] = 0x22 };
+        $exes = @('fontdrvhost.exe','dwm.exe','lsass.exe','svchost.exe','WmiPrvSE.exe','winlogon.exe','csrss.exe','ntoskrnl.exe','services.exe');
+        foreach ($exe in $exes) {
+          $path = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\' + $exe;
+          try { if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $path -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}
+        };
+        try { if (-not (Test-Path $kernelKey)) { New-Item -Path $kernelKey -Force | Out-Null }; Set-ItemProperty -Path $kernelKey -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $kernelKey -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}
+
+  - !writeStatus: {status: 'Installing XOS'}
+  - !cmd:
+      command: 'taskkill /f /im XOS-CpuService.exe >nul 2>&1'
+      wait: true
+      errorAction: Ignore
+  - !run:
+      exeDir: true
+      exe: 'XOS-Toolkit-Setup.exe'
+      args: '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon,startmenuicon"'
+      wait: true
+      runas: currentUserElevated
+
+  - !writeStatus: {status: 'Applying Device-Specific Settings'}
+  - !service: {name: 'bam', operation: change, startup: 3}
+  - !run: {exeDir: true, exe: 'laptop-desktop.bat', wait: true}
+  
+  - !writeStatus: {status: 'Applying Version-Specific Settings'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue;
+        if (([string]$cv.EditionID -like 'Core*') -and ([int]$cv.CurrentBuildNumber -lt 22000)) {
+          $dirs = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'));
+          try { $dirs += (Join-Path ([Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList').Default)) 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup') }
+          catch { Write-Output ('FAILED News and interests: the Default user profile path could not be read: ' + $_.Exception.Message) };
+          foreach ($dir in $dirs) {
+            try {
+              New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop | Out-Null;
+              Copy-Item '.\feeds-home.bat' -Destination (Join-Path $dir 'feeds-home.bat') -Force -ErrorAction Stop;
+              if (-not (Test-Path -LiteralPath (Join-Path $dir 'feeds-home.bat'))) { Write-Output ('FAILED News and interests: the logon step is not in ' + $dir) }
+            }
+            catch { Write-Output ('FAILED News and interests: the logon step could not be staged in ' + $dir + ': ' + $_.Exception.Message) }
+          }
+        }
+  - !powerShell: {command: '.\detect-windows-build.ps1', exeDir: true, wait: true, runas: currentUserElevated}
+
+  - !writeStatus: {status: 'Optimizing Scheduled Tasks'}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode Core', exeDir: true, wait: true, runas: trustedInstaller, errorAction: Ignore}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode AI', exeDir: true, wait: true, runas: trustedInstaller, option: 'remove-ai', errorAction: Ignore}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode Printing', exeDir: true, wait: true, runas: trustedInstaller, option: 'disable-printing', errorAction: Ignore}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\OutlookUpdate', operation: delete}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\DevHomeUpdate', operation: delete}
+  - !powerShell:
+      wait: true
+      command: >-
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue;
+        $ver = if ($cv.DisplayVersion) { $cv.DisplayVersion } elseif ($cv.ReleaseId) { $cv.ReleaseId } else { $null };
+        if ($ver) {
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate';
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force -ErrorAction SilentlyContinue | Out-Null };
+          New-ItemProperty -Path $key -Name 'TargetReleaseVersionInfo' -Value $ver -PropertyType String -Force -ErrorAction SilentlyContinue | Out-Null
+        }
+
+
+  - !writeStatus: {status: 'Optimizing Network Settings'}
+  - !cmd: {command: '"network.bat"', exeDir: true, wait: true, runas: trustedInstaller}
+
+  - !writeStatus: {status: 'Removing PC Health Check'}
+  - !powerShell: {command: '.\PCHealthCheck.ps1', exeDir: true, wait: true, runas: currentUserElevated, errorAction: Ignore}
+
+  - !writeStatus: {status: 'Removing AppX Packages'}
+  - !taskKill: {name: 'msteams*', errorAction: Ignore, option: 'remove-teams'}
+  - !taskKill: {name: 'Widgets', errorAction: Ignore}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      weight: 70
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'asimov',
+          'assembly.net',
+          'ceip',
+          'clipchamp',
+          'clouddesktop',
+          'desktopimgdownldr',
+          'enterprisedataprotection',
+          'errorreporting',
+          'flipgridpwa',
+          'manifestbackup',
+          'mapcontrol',
+          'microsoft.applicationcompatibilityenhancements',
+          'microsoft.av1videoextension',
+          'microsoft.avcencodervideoextension',
+          'microsoft.3dbuilder',
+          'microsoft.microsoft3dviewer',
+          'microsoft.549981C3F5F10',
+          'microsoft.bingfinance',
+          'microsoft.bingnews',
+          'microsoft.bingsearch',
+          'microsoft.bingsports',
+          'microsoft.bingweather',
+          'microsoft.windowscommunicationsapps',
+          'microsoft.gethelp',
+          'microsoft.getstarted',
+          'microsoft.heifimageextension',
+          'microsoft.hevcvideoextension',
+          'microsoft.microsoftofficehub',
+          'microsoft.microsoftsolitairecollection',
+          'microsoft.microsoftstickynotes',
+          'microsoft.mpeg2videoextension',
+          'microsoft.people',
+          'microsoft.powerautomatedesktop',
+          'microsoft.rawimageextension',
+          'microsoft.startexperiencesapp',
+          'microsoft.todos',
+          'microsoft.wallet',
+          'microsoft.vp9videoextensions',
+          'microsoft.webmediaextensions',
+          'microsoft.webpimageextension',
+          'microsoft.widgetsplatformruntime',
+          'microsoft.windows.contentdeliverymanager',
+          'microsoft.windows.devhome',
+          'microsoft.windows.parentalcontrols',
+          'microsoft.mspaint',
+          'microsoft.windowsalarms',
+          'microsoft.windowscamera',
+          'microsoft.windowsfeedbackhub',
+          'microsoft.windowsmaps',
+          'microsoft.windowssoundrecorder',
+          'microsoft.windowsterminal',
+          'microsoft.yourphone',
+          'microsoft.zunevideo',
+          'microsoft.zunemusic',
+          'microsoft.6365217CE6EB4',
+          'microsoftcorporationii.microsoftfamily',
+          'microsoftcorporationii.quickassist',
+          'MicrosoftWindows.Client.WebExperience',
+          'microsoftwindows.crossdevice',
+          'outlookpwa',
+          'pluton',
+          'retaildemo',
+          'settingsync',
+          'skypeortc',
+          'Microsoft.SkypeApp',
+          'Microsoft.Office.OneNote',
+          'Microsoft.MixedReality',
+          'Microsoft.OutlookForWindows',
+          'stepsrecorder',
+          'webthreatdefense',
+          'whesvc',
+          'widgetsplatformruntimeapp',
+          'windowstogo',
+          'wuqisvc',
+          'Microsoft.OneConnect',
+          'Microsoft.Print3D',
+          'Microsoft.Messaging',
+          'CrossDeviceResume'
+        )
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      errorAction: Ignore
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.heifimageextension',
+          'microsoft.vp9videoextensions',
+          'microsoft.webpimageextension',
+          'microsoft.outlookforwindows'
+        )
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Microsoft\Windows\WinX\Group3'),(Join-Path $env:SystemDrive 'Users\Default\AppData\Local\Microsoft\Windows\WinX\Group3') -ErrorAction SilentlyContinue)) {
+          Get-ChildItem $g3.FullName -Filter '*Terminal*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+          $d = $g3.FullName; $ps = $env:windir + '\System32\WindowsPowerShell\v1.0\powershell.exe'; $cmd = $env:windir + '\System32\cmd.exe'; $wsh = New-Object -ComObject WScript.Shell;
+          $lnk = $wsh.CreateShortcut($d + '\01 - Windows PowerShell.lnk'); $lnk.TargetPath = $ps; $lnk.Save();
+          $lnk = $wsh.CreateShortcut($d + '\01b - Windows PowerShell.lnk'); $lnk.TargetPath = $ps; $lnk.Save();
+          $p = $d + '\01b - Windows PowerShell.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b);
+          $lnk = $wsh.CreateShortcut($d + '\02 - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();
+          $lnk = $wsh.CreateShortcut($d + '\02b - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();
+          $p = $d + '\02b - Command Prompt.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b)
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        @('Microsoft-Windows-Subsystem-Linux','VirtualMachinePlatform','HypervisorPlatform') |
+        ForEach-Object { Disable-WindowsOptionalFeature -Online -FeatureName $_ -NoRestart -ErrorAction SilentlyContinue | Out-Null }
+  - !service: {name: 'WslService', operation: change, startup: 4, errorAction: Ignore, option: 'remove-wsl'}
+  - !cmd: {command: 'net stop WslService >nul 2>&1 & taskkill /f /im wslservice.exe >nul 2>&1 & taskkill /f /im wsl.exe >nul 2>&1', wait: true, runas: trustedInstaller, errorAction: Ignore, option: 'remove-wsl'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-wsl'
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @('microsoftcorporationii.windowssubsystemforlinux')
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{B2B4A4D1-2754-4140-A2EB-9A76D9D7CDC6}'; if ((Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).'(Default)' -eq 'Linux') { Remove-Item -Path $k -Force -ErrorAction SilentlyContinue }
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Applications' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Config' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Remove-Item ($env:ProgramData + '\Microsoft\Windows\Start Menu\Programs\WSL') -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem ($env:ProgramData + '\Microsoft\Windows\Start Menu\Programs') -Filter '*Linux*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem ($env:ProgramData + '\Microsoft\Windows\Start Menu\Programs') -Filter '*WSL*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter '*Linux*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter '*WSL*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-Item 'Registry::HKEY_Users\S-1-5-21*\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages\*WindowsSubsystemForLinux*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem 'HKLM:\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Staged' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-ai'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'copilotpwa',
+           'microsoft.copilot'
+        )
+  - !powerShell:
+      wait: true
+      option: 'remove-ai'
+      command: >-
+        $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall');
+        foreach ($p in $paths) {
+          Get-ChildItem $p -ErrorAction SilentlyContinue | ForEach-Object {
+            $dn = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName;
+            if ($dn -and $dn -match '(?i)^copilot$') {
+              Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+        }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-edge'
+      weight: 10
+      runas: trustedInstaller
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.microsoftedge',
+          'microsoft.microsoftedgedevtoolsclient',
+          'microsoft.edge.gameassist'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-teams'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'msteams',
+          'MicrosoftTeams'
+        )
+  - !powerShell:
+      wait: true
+      option: 'remove-teams'
+      command: >-
+        $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall');
+        foreach ($p in $paths) {
+          Get-ChildItem $p -ErrorAction SilentlyContinue | ForEach-Object {
+            $dn = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName;
+            if ($dn -and $dn -match '(?i)teams meeting add-in') {
+              Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+        }
+  - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook (new).lnk', option: 'cleanup-taskbar'}
+  - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook.lnk', option: 'cleanup-taskbar'}
+  - !powerShell:
+      wait: true
+      option: 'cleanup-taskbar'
+      command: >-
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter 'Outlook*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\Default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter 'Outlook*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-onedrive'
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @('onedrive')
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @('microsoft.windows.photos')
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 10
+      command: >-
+        $base='HKLM:\SOFTWARE\Classes\Applications\photoviewer.dll';
+        New-Item "$base\shell\open\command" -Force|Out-Null;
+        New-Item "$base\shell\open\DropTarget" -Force|Out-Null;
+        New-Item "$base\shell\print\command" -Force|Out-Null;
+        New-Item "$base\shell\print\DropTarget" -Force|Out-Null;
+        Set-ItemProperty "$base\shell\open" -Name 'MuiVerb' -Value '@photoviewer.dll,-3043';
+        $cmd='%SystemRoot%\System32\rundll32.exe ' + [char]34 + '%ProgramFiles%\Windows Photo Viewer\PhotoViewer.dll' + [char]34 + ', ImageView_Fullscreen %1';
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Applications\photoviewer.dll\shell\open\command', '', $cmd, [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        Set-ItemProperty "$base\shell\open\DropTarget" -Name 'Clsid' -Value '{FFE2A43C-56B9-4bf5-9A79-CC6D4285608A}';
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Applications\photoviewer.dll\shell\print\command', '', $cmd, [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        Set-ItemProperty "$base\shell\print\DropTarget" -Name 'Clsid' -Value '{60fd46de-f830-4894-a628-6fa81bc0190d}'
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 5
+      command: >-
+        $p='HKLM:\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff';
+        New-Item "$p\shell\open\command" -Force|Out-Null;
+        New-Item "$p\shell\open\DropTarget" -Force|Out-Null;
+        New-Item "$p\DefaultIcon" -Force|Out-Null;
+         [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff', 'FriendlyTypeName', '@%ProgramFiles%\Windows Photo Viewer\photoviewer.dll,-3058', [Microsoft.Win32.RegistryValueKind]::ExpandString);
+         [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff\shell\open', 'MuiVerb', '@%ProgramFiles%\Windows Photo Viewer\photoviewer.dll,-3043', [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        $cmd='%SystemRoot%\System32\rundll32.exe ' + [char]34 + '%ProgramFiles%\Windows Photo Viewer\PhotoViewer.dll' + [char]34 + ', ImageView_Fullscreen %1';
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff\shell\open\command', '', $cmd, [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff\DefaultIcon', '', '%SystemRoot%\System32\imageres.dll,-122', [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        Set-ItemProperty "$p\shell\open\DropTarget" -Name 'Clsid' -Value '{FFE2A43C-56B9-4bf5-9A79-CC6D4285608A}'
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 5
+      command: >-
+        $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif','.tiff','.tif');
+        foreach($e in $exts){ $k = 'HKLM:\SOFTWARE\Classes\' + $e + '\OpenWithProgids'; if(-not(Test-Path $k)){New-Item -Path $k -Force|Out-Null}; New-ItemProperty -Path $k -Name 'PhotoViewer.FileAssoc.Tiff' -PropertyType None -Value ([byte[]]@()) -Force -ErrorAction SilentlyContinue|Out-Null }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      runas: currentUserElevated
+      option: 'remove-photos'
+      command: >-
+        $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif','.tiff','.tif','.ico');
+        foreach($e in $exts){ [Microsoft.Win32.Registry]::SetValue('HKEY_CURRENT_USER\Software\Classes\' + $e, '', 'PhotoViewer.FileAssoc.Tiff'); [Microsoft.Win32.Registry]::SetValue('HKEY_USERS\S-1-5-18\Software\Classes\' + $e, '', 'PhotoViewer.FileAssoc.Tiff'); [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations', $e, 'PhotoViewer.FileAssoc.Tiff') }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-xbox'
+      weight: 15
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.xboxapp',
+          'microsoft.gamingtapp',
+          'microsoft.xbox.tcui',
+          'microsoft.xboxgamecallableui',
+          'microsoft.xboxgameoverlay',
+          'microsoft.xboxidentityprovider',
+          'microsoft.xboxspeechtotext'
+        )
+
+  - !appx: {operation: clearCache, name: '*Microsoft.Windows.SecHealthUI*'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      runas: currentUserElevated
+      command: >-
+        $manifests=@();
+        $manifests+=Get-ChildItem "$env:windir\SystemApps\*SecHealthUI*\AppxManifest.xml" -File -ErrorAction SilentlyContinue;
+        Get-AppxPackage -AllUsers|Where-Object{$_.Name -like '*SecHealthUI*'}|ForEach-Object{$p=Join-Path $_.InstallLocation 'AppxManifest.xml';if(Test-Path $p){$manifests+=Get-Item $p}};
+        foreach($manifest in ($manifests|Sort-Object FullName -Unique)){try{Add-AppxPackage -Register $manifest.FullName -DisableDevelopmentMode -ErrorAction Stop}catch{}}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', value: 'LetAppsRunInBackground', type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications', value: 'GlobalUserOverride', type: REG_DWORD, data: '1'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      runas: currentUserElevated
+      command: >-
+        $b=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber;
+        if($b -ge 26200){exit 0};
+        $p='HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications\MicrosoftWindows.Client.CBS_cw5n1h2txyewy';
+        if(-not(Test-Path $p)){New-Item $p -Force|Out-Null};
+         Set-ItemProperty $p -Name 'Disabled' -Value 1 -Force;
+         Set-ItemProperty $p -Name 'DisabledByUser' -Value 1 -Force
+
+  - !cmd: {command: 'reg import TakeOwnership.reg >nul 2>&1', exeDir: true, wait: true, runas: currentUserElevated}
+  - !powerShell:
+      wait: true
+      command: >-
+        if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Directory\shell\TakeOwnership')) { Write-Warning 'TakeOwnership.reg was not imported: the Take Ownership entries are missing'; exit 0 };
+        $drive = $env:SystemDrive.TrimEnd('\');
+        $excluded = @(($drive + '\Users'), $env:ProgramData, $env:SystemRoot, (Join-Path $env:SystemRoot 'System32'), $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ };
+        $directoryAppliesTo = 'NOT (' + (($excluded | ForEach-Object { 'System.ItemPathDisplay:=' + [char]34 + $_ + [char]34 }) -join ' OR ') + ')';
+        $directoryKey = 'Registry::HKEY_CLASSES_ROOT\Directory\shell\TakeOwnership';
+        if (Test-Path -LiteralPath $directoryKey) { Set-ItemProperty -LiteralPath $directoryKey -Name 'AppliesTo' -Value $directoryAppliesTo -Force -ErrorAction SilentlyContinue };
+        $driveAppliesTo = 'NOT (System.ItemPathDisplay:=' + [char]34 + $drive + '\' + [char]34 + ')';
+        $driveKey = 'Registry::HKEY_CLASSES_ROOT\Drive\shell\runas';
+        if (Test-Path -LiteralPath $driveKey) { Set-ItemProperty -LiteralPath $driveKey -Name 'AppliesTo' -Value $driveAppliesTo -Force -ErrorAction SilentlyContinue }
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        $classes = @('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellScript.1', 'regfile', 'Folder');
+        foreach ($root in @('HKLM:\SOFTWARE\Classes', 'HKCU:\Software\Classes')) {
+          foreach ($class in $classes) {
+            $verb = $root + '\' + $class + '\shell\setdesktopwallpaper';
+            $commandKey = Get-Item -LiteralPath ($verb + '\command') -ErrorAction SilentlyContinue;
+            if ($commandKey -and ([string]$commandKey.GetValue('')) -like '*Registry::HKCR\RunAsTI*') {
+              Remove-Item -LiteralPath $verb -Recurse -Force -ErrorAction SilentlyContinue;
+              if (Test-Path -LiteralPath $verb) { Write-Warning ('The old Run as TrustedInstaller entry could not be removed: ' + $verb) }
+            }
+          };
+          $data = $root + '\RunAsTI';
+          if (Test-Path -LiteralPath $data) {
+            Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue;
+            if (Test-Path -LiteralPath $data) { Write-Warning ('The old RunAsTI data key could not be removed: ' + $data) }
+          }
+        }
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        $pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles };
+        $xsudo = Join-Path $pf 'XSudo\XSudo.exe';
+        if (-not (Test-Path -LiteralPath $xsudo)) { Write-Warning ('XSudo is missing, so the TrustedInstaller right-click entries were not added: ' + $xsudo); exit 0 };
+        $output = & $xsudo --ContextMenu=On 2>&1;
+        $code = $LASTEXITCODE;
+        $prefix = [char]34 + $xsudo + [char]34 + ' ';
+        $missing = @(@('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellScript.1', 'regfile', 'Folder') | Where-Object { $key = Get-Item -LiteralPath ('HKLM:\SOFTWARE\Classes\' + $_ + '\shell\XSudoRunAsTI\command') -ErrorAction SilentlyContinue; -not $key -or -not ([string]$key.GetValue('')).StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) });
+        if ($code -ne 0 -or $missing.Count -gt 0) { Write-Warning ('XSudo --ContextMenu=On did not add every TrustedInstaller right-click entry (exit ' + $code + ', missing: ' + ($missing -join ', ') + '): ' + (($output | ForEach-Object { [string]$_ }) -join ' ')) }
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseSpeed', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold1', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold2', type: REG_SZ, data: '0'}
+
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        $executableFilename = 'DeviceCensus.exe';
+        $registryPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\DisallowRun';
+
+        if (-not (Test-Path $registryPath)) { New-Item -Path $registryPath -Force | Out-Null };
+
+        $entries = Get-ItemProperty -Path $registryPath -ErrorAction SilentlyContinue;
+        if ($entries -and ($entries.PSObject.Properties | Where-Object { $_.Value -eq $executableFilename })) {
+            Write-Output ('Skipping: ' + $executableFilename + ' is already blocked.');
+            exit 0
+        };
+
+        $index = 1;
+        if ($entries) {
+            $usedIndexes = $entries.PSObject.Properties | Where-Object { $_.Name -match '^\d+$' } | Select-Object -ExpandProperty Name;
+            while ($usedIndexes -contains $index) { $index++ };
+        };
+
+        New-ItemProperty -Path $registryPath -Name $index -Value $executableFilename -PropertyType String -Force | Out-Null;
+
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'DisallowRun', type: REG_DWORD, data: 1}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\DeviceCensus.exe',        value: 'Debugger', type: REG_SZ, data: '%SYSTEMROOT%\System32\taskkill.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume',              value: 'value',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell\ShellUIHosts\CrossDeviceResumeHost', value: 'ProcessPath',        type: REG_SZ,    data: '%SystemRoot%\system32\ShellHost.exe'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides',                        value: '1387020943',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'EnabledState',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'EnabledStateOptions', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'Variant',             type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'VariantPayload',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'VariantPayloadKind',  type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings', value: 'DownloadMode', type:  REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization', value: 'SystemSettingsDownloadMode', type:  REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Language', value: 'Enabled', type: REG_DWORD, data: '0'}
+  
+  - !writeStatus: {status: 'Removing Microsoft Edge', option: 'remove-edge'}
+  - !taskKill: {name: 'MicrosoftEdgeUpdate', errorAction: Ignore, option: 'remove-edge'}
+  - !taskKill: {name: 'msedge', errorAction: Ignore, option: 'remove-edge'}
+  - !taskKill: {name: 'msedgewebview2', errorAction: Ignore, option: 'remove-edge'}
+  - !taskKill: {name: 'setup', pathContains: '\Edge', errorAction: Ignore, option: 'remove-edge'}
+  - !powerShell:
+      command: >-
+        $ErrorActionPreference = 'Stop';
+        try {
+          try {
+            & '.\RemoveEdge.ps1' -Action SpoofRegion
+          } catch {
+            Write-Output ('Region spoof unavailable; continuing with verified Edge removal fallback: ' + $_.Exception.Message)
+          };
+          foreach ($action in @('Browser','Runtime')) { & '.\RemoveEdge.ps1' -Action $action }
+        } finally {
+          & '.\RemoveEdge.ps1' -Action RestoreRegion
+        }
+      exeDir: true
+      wait: true
+      option: 'remove-edge'
+  - !powerShell: {command: '.\RemoveEdge.ps1 -Action BlockUpdater', exeDir: true, wait: true, option: 'remove-edge'}
+  - !service: {name: 'MicrosoftEdgeElevationService', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'InstallDefault', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'UpdateDefault', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'CreateDesktopShortcutDefault', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'DoNotUpdateToEdgeWithChromium', type: REG_DWORD, data: '1', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{65C35B14-6C1D-4122-AC46-7148CC9D6497}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{65C35B14-6C1D-4122-AC46-7148CC9D6497}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !file: {path: '%SystemDrive%\Users\Public\Desktop\Microsoft Edge.lnk', option: 'remove-edge'}
+  - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk', option: 'remove-edge'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-edge'
+      command: >-
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar') -Filter '*Edge*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\Desktop') -Filter '*Edge*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\Default\Desktop') -Filter '*Edge*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-edge'
+      command: >-
+        $cmd = 'cmd.exe /c del /F /Q ' + [char]34 + '%USERPROFILE%\Desktop\Microsoft Edge.lnk' + [char]34 + ' & del /F /Q ' + [char]34 + '%APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Microsoft Edge.lnk' + [char]34;
+        New-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'XOS-EdgeCleanup' -Value $cmd -PropertyType String -Force -ErrorAction SilentlyContinue
+  - !file: {path: '%windir%\system32\MicrosoftEdgeBCHost.exe', option: 'remove-edge'}
+  - !file: {path: '%windir%\system32\MicrosoftEdgeCP.exe', option: 'remove-edge'}
+  - !file: {path: '%windir%\system32\MicrosoftEdgeDevTools.exe', option: 'remove-edge'}
+  - !file: {path: '%windir%\system32\MicrosoftEdgeSH.exe', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles(x86)%\Microsoft\Edge', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles%\Microsoft\Edge', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles(x86)%\Microsoft\EdgeCore', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles%\Microsoft\EdgeCore', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles(x86)%\Internet Explorer', option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarMigratedBrowserPin', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\Interface\{C9C2B807-7731-4F34-81B7-44FF7779522B}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\TypeLib\{C9C2B807-7731-4F34-81B7-44FF7779522B}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\MSEdgePDF', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\MSEdgeMHT', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\{628ACE20-B77A-456F-A88D-547DB6CEEDD5}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\WOW6432Node\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\ie_to_edge_bho.dll', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\{31575964-95F7-414B-85E4-0E9A93699E13}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\WOW6432Node\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\ie_to_edge_bho.IEToEdgeBHO', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\ie_to_edge_bho.IEToEdgeBHO.1', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.htm\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.html\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.shtml\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.svg\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.xht\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.xhtml\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.webp\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.xml\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.pdf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}', value: '(Default)', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\RegisteredApplications', value: 'Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.htm\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.html\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.shtml\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.svg\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.xht\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.xhtml\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.webp\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts', value: 'MSEdgeHTM_microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts', value: 'MSEdgeHTM_microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\RegisteredApplications', value: 'Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers', value: '{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\MediaPlayer\ShimInclusionList\msedge.exe', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode', value: 'MSEdgePath', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !powerShell:
+      wait: true
+      option: 'remove-edge'
+      command: >-
+        $adapterRoot = 'HKLM:\SOFTWARE\Microsoft\Internet Explorer\EdgeIntegration\AdapterLocations';
+        if (Test-Path $adapterRoot) {
+          Get-ChildItem -Path $adapterRoot -ErrorAction SilentlyContinue | ForEach-Object {
+            $application = (Get-ItemProperty -LiteralPath $_.PSPath -Name 'Application' -ErrorAction SilentlyContinue).Application;
+            if ($application -and $application -like '*\Microsoft\Edge*') { Remove-ItemProperty -LiteralPath $_.PSPath -Name 'Application' -Force -ErrorAction SilentlyContinue }
+          }
+        }
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Ext\PreApproved\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID', value: '{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\Software\OEM\MicrosoftEdge',             value: 'AutoLaunchOnLogonBehavior',    type: REG_DWORD, data: '0', option: 'remove-edge'}
+
+  - !writeStatus: {status: 'Optimizing Accessibility'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Narrator\NoRoam', value: 'WinEnterLaunchEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\StickyKeys', value: 'Flags', type: REG_SZ, data: '506'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\Keyboard Response', value: 'Flags', type: REG_SZ, data: '2'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\ToggleKeys', value: 'Flags', type: REG_SZ, data: '34'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\MouseKeys', value: 'Flags', type: REG_SZ, data: '130'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\HighContrast', value: 'Flags', type: REG_SZ, data: '4194'}
+  
+  
+  - !registryValue: {path: 'HKU\.DEFAULT\Control Panel\Desktop', value: 'CriticalAppShutdownCleanupTimeout', type: REG_DWORD, data: '5000'}
+  - !registryValue: {path: 'HKU\.DEFAULT\Control Panel\Desktop', value: 'CriticalAppShutdownTimeout', type: REG_DWORD, data: '5000'}
+  - !registryValue: {path: 'HKU\.DEFAULT\Control Panel\Desktop', value: 'WaitToKillTimeout', type: REG_DWORD, data: '5000'}
+  
+  - !powerShell: {command: 'if ([int](Get-ItemProperty ''HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'').CurrentBuildNumber -le 19045) { & ''.\W10STARTMENU.ps1'' }', exeDir: true, wait: true, runas: currentUserElevated, option: 'cleanup-taskbar'}
+  - !powerShell: {command: 'if ([int](Get-ItemProperty ''HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'').CurrentBuildNumber -ge 22000) { & ''.\W11STARTMENU.ps1'' }', exeDir: true, wait: true, runas: currentUserElevated, option: 'cleanup-taskbar'}
+
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'dontdisplaylastusername', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'dontdisplaylastusername', type: REG_DWORD, data: '0'}
+  
+  
+  - !writeStatus: {status: 'Cleaning Up Taskbar'}
+  - !cmd: {exeDir: true, command: 'copy /y "taskbar.bat" "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"', runas: currentUserElevated, option: 'cleanup-taskbar', wait: true}
+
+  - !writeStatus: {status: 'Cleaning Up Locked Leftovers'}
+  - !powerShell:
+      wait: true
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.HEVCVideoExtension*'),
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.MicrosoftSolitaireCollection*'),
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.WindowsTerminal*'),
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.SkypeApp*'),
+           ($env:SystemDrive + '\Users\*\AppData\Local\Packages\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\MicrosoftCorporationII.WindowsSubsystemForLinux*')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-teams'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\MSTeams_*'),
+           ($env:SystemDrive + '\Users\*\AppData\Local\Packages\MSTeams_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+
+  - !powerShell:
+      wait: true
+      option: 'remove-edge'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ([Environment]::GetFolderPath('ProgramFilesX86') + '\Microsoft\Edge\Application'),
+          ([Environment]::GetFolderPath('ProgramFiles') + '\Microsoft\Edge\Application'),
+          ($env:windir + '\SystemApps\Microsoft.MicrosoftEdgeDevToolsClient_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+
+  - !powerShell:
+      wait: true
+      option: 'cleanup-taskbar'
+      command: >-
+        $pending = @();
+        Get-ChildItem ($env:SystemDrive + '\Users\*\AppData\Local\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy') -ErrorAction SilentlyContinue | ForEach-Object {
+          $tempState = Join-Path $_.FullName 'TempState';
+          $localState = Join-Path $_.FullName 'LocalState';
+          if (Test-Path $tempState) { Get-ChildItem $tempState -Filter 'TileCache*' -Force -ErrorAction SilentlyContinue | ForEach-Object { $pending += ('\??\' + $_.FullName); $pending += '' } };
+          if (Test-Path $localState) { Get-ChildItem $localState -Filter 'start*.bin' -Force -ErrorAction SilentlyContinue | ForEach-Object { $pending += ('\??\' + $_.FullName); $pending += '' } }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+
+  - !writeStatus: {status: 'Synchronizing System Time'}
+  - !cmd: {command: 'sc config w32time start=demand & net stop w32time >nul 2>&1 & w32tm /unregister & w32tm /register & net start w32time & w32tm /config /manualpeerlist:"time.windows.com,0x9 pool.ntp.org,0x9 time.nist.gov,0x9" /syncfromflags:manual /reliable:yes /update & net stop w32time >nul 2>&1 & net start w32time & w32tm /resync /rediscover', runas: trustedInstaller, wait: true, errorAction: Ignore}
+
+  - !writeStatus: {status: 'Applying New Account Defaults'}
+  - !powerShell:
+      wait: true
+      command: >-
+        $profileDir = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList').Default);
+        $hive = Join-Path $profileDir 'NTUSER.DAT';
+        $mount = 'HKU\XOS_DefaultUser';
+        $values = @(
+          @('Software\Microsoft\Windows\CurrentVersion\PushNotifications', 'ToastEnabled', 1),
+          @('Software\Microsoft\Clipboard', 'EnableClipboardHistory', 1),
+          @('Software\Microsoft\GameBar', 'AllowAutoGameMode', 0),
+          @('Software\Microsoft\GameBar', 'AutoGameModeEnabled', 0),
+          @('Software\Microsoft\GameBar', 'ShowStartupPanel', 0),
+          @('Software\Microsoft\GameBar', 'UseNexusForGameBarEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AppCaptureEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AudioCaptureEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'CursorCaptureEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'GameDVR_Enabled', 0));
+        $out = reg.exe load $mount $hive 2>&1;
+        if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: ' + $hive + ' could not be loaded, new accounts keep the Windows values: ' + ($out -join ' ')) } else {
+          foreach ($v in $values) {
+            reg.exe add ($mount + '\' + $v[0]) /v $v[1] /t REG_DWORD /d $v[2] /f 2>&1 | Out-Null;
+            $read = Get-ItemProperty -Path ('Registry::HKEY_USERS\XOS_DefaultUser\' + $v[0]) -Name $v[1] -ErrorAction SilentlyContinue;
+            if (-not $read -or $read.($v[1]) -ne $v[2]) { Write-Output ('FAILED Default user profile: ' + $v[0] + '\' + $v[1] + ' could not be set to ' + $v[2]) }
+          };
+          $read = $null; [gc]::Collect(); [gc]::WaitForPendingFinalizers();
+          $out = reg.exe unload $mount 2>&1;
+          if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 3; [gc]::Collect(); $out = reg.exe unload $mount 2>&1 };
+          if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: the hive could not be unloaded: ' + ($out -join ' ')) }
+        }
+
+  - !writeStatus: {status: 'Applying Service Grouping'}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      command: >-
+        foreach ($name in @('BFE','DcomLaunch','mpssvc','PlugPlay','Power','SamSs','EventSystem','CryptSvc','Dhcp','Dnscache','DisplayEnhancementService','PcaSvc','WdiSystemHost','AudioEndpointBuilder','Appinfo','BITS','gpsvc','SENS','ShellHWDetection','TrkWks','Winmgmt','EventLog','FontCache','Schedule','SessionEnv','Themes','W32Time')) {
+          $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $name;
+          if ($null -eq (Get-ItemProperty -LiteralPath $path -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          New-ItemProperty -LiteralPath $path -Name 'SvcHostSplitDisable' -PropertyType DWord -Value 1 -Force -ErrorAction SilentlyContinue | Out-Null;
+          if ((Get-ItemProperty -LiteralPath $path -Name 'SvcHostSplitDisable' -ErrorAction SilentlyContinue).SvcHostSplitDisable -ne 1) { Write-Output ('Service grouping: SvcHostSplitDisable could not be set on ' + $name) }
+        }
+
+  - !writeStatus: {status: 'Removing Microsoft Edge Startup Entry'}
+  - !powerShell: {command: '.\RemoveEdgeStartup.ps1', exeDir: true, wait: true, runas: trustedInstaller}
+
+  - !writeStatus: {status: 'Removing Leftovers'}
+  - !powerShell:
+      wait: true
+      command: >-
+        Get-ChildItem -Path $env:TEMP | Where-Object { $_.Name -ne 'AME' } | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue;
+        $winTemp = [Environment]::GetFolderPath('Windows') + '\Temp\*'; Remove-Item -Path $winTemp -Force -Recurse -ErrorAction SilentlyContinue;
+        wevtutil el | ForEach-Object { $n = $_; wevtutil cl $n } 2>&1 | Out-Null;
+
+  - !powerShell: {command: '.\InstallDiagnostics.ps1 -Phase Finish', exeDir: true, wait: true, errorAction: Ignore}

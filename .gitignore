@@ -1,0 +1,11 @@
+# Build output
+target/
+# Third-party files, download them as described in README.md
+Source/ToolkitRs/resources/chocolatey-*.msi
+Source/ToolkitRs/resources/Nvidia Profile Inspector/nvidiaProfileInspector.exe
+Source/ToolkitRs/resources/Nvidia Profile Inspector/nvidiaProfileInspector.exe.config
+Source/ToolkitRs/resources/Nvidia Profile Inspector/nvidiaProfileInspector.pdb
+Source/ToolkitRs/resources/Nvidia Profile Inspector/Reference.xml
+# Installer built from the Toolkit, embedded by hand into a playbook package
+Source/Playbook/Executables/XOS-Toolkit-Setup.exe
+*.apbx

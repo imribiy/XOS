@@ -1,0 +1,74 @@
+import { Theme } from "theme.slint";
+
+export component FirstBootWindow inherits Window {
+    in property <string> title-text: "Setting up XOS";
+    in property <string> subtitle-text: "Your PC restarts when it is done.";
+    in property <string> step-text;
+    in property <string> detail-text;
+    in property <float> progress: 0;
+    in property <bool> indeterminate: true;
+    in property <bool> kiosk: true;
+
+    title: "XOS Setup";
+    no-frame: root.kiosk;
+    full-screen: root.kiosk;
+    always-on-top: true;
+    background: Theme.bg-dark;
+    default-font-family: Theme.font;
+    preferred-width: 960px;
+    preferred-height: 600px;
+    min-width: 640px;
+    min-height: 420px;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 14px;
+        padding: 40px;
+
+        Text {
+            text: root.title-text;
+            color: Theme.text-primary;
+            font-size: 40px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.subtitle-text;
+            color: Theme.text-secondary;
+            font-size: 18px;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: 18px; }
+        Text {
+            text: root.step-text;
+            color: Theme.text-primary;
+            font-size: 18px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 560px;
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.bg-elevated;
+                clip: true;
+                Rectangle {
+                    height: parent.height;
+                    border-radius: 4px;
+                    background: Theme.accent-blue;
+                    width: root.indeterminate ? 160px : parent.width * Math.min(1.0, Math.max(0.0, root.progress));
+                    x: root.indeterminate ? (parent.width + 160px) * Math.mod(animation-tick() / 1.6s, 1.0) - 160px : 0px;
+                }
+            }
+        }
+        Text {
+            text: root.detail-text;
+            color: Theme.text-muted;
+            font-size: 13px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
