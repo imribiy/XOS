@@ -1,0 +1,19 @@
+[package]
+name = "xos-isobuild"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+xos-core.workspace = true
+xos-sys.workspace = true
+xos-playbook = { path = "../xos-playbook" }
+anyhow.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+windows.workspace = true
+winreg.workspace = true
+
+[dev-dependencies]
+roxmltree.workspace = true

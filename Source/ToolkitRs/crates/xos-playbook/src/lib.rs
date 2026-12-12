@@ -1,0 +1,27 @@
+pub mod cli;
+pub mod conf;
+pub mod exec;
+pub mod host;
+pub mod identity;
+pub mod log;
+pub mod model;
+pub mod payload;
+pub mod plan;
+pub mod runner;
+pub mod state;
+pub mod sysinfo;
+pub mod tasksched;
+pub mod toolkit_setup;
+pub mod wmi;
+pub mod yaml;
+
+pub use conf::{default_options, parse_conf, FeatureOption, FeaturePage, PageKind, PlaybookConf};
+pub use model::{
+    Action, ActionKind, AppxKind, AppxOp, ErrorAction, Gates, ParseError, ProcessSpec, RegKeyOp, RegType,
+    RegValueOp, RunAs, ServiceOp,
+};
+pub use payload::{
+    embedded_conf, embedded_file, embedded_files, extract_to, load, LoadedPlaybook, PayloadSource, APBX_PASSWORD,
+};
+pub use plan::{make_plan, render_text, summarize, Plan, PlannedAction};
+pub use yaml::{parse_bytes, parse_str, ParsedYaml};

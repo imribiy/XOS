@@ -1,24 +1,28 @@
 # XOS
 
-XOS is a Windows optimization suite for gaming and privacy. It removes bloat, turns off telemetry and background noise, and tunes Windows for low latency, while keeping every change reversible from its companion app.
+XOS is a Windows optimization suite for gaming and privacy. It removes bloat, turns off telemetry and background noise, and tunes Windows for low latency, while keeping every change reversible from the XOS app.
 
 ## Download
 
-**[Get the latest XOS release](https://github.com/imribiy/xos-playbook/releases/latest)**: download `XOS V<version>.apbx` and open it with [AME Wizard](https://ameliorated.io). Earlier releases are on the [releases page](https://github.com/imribiy/xos-playbook/releases). The XOS Toolkit installer is also available on its own from [Toolkit releases](https://github.com/imribiy/xos-toolkit/releases).
+**[Get the latest XOS release](https://github.com/imribiy/XOS/releases/latest)**: download `XOS-Installer-<version>.exe`. Earlier releases are on the [releases page](https://github.com/imribiy/XOS/releases).
 
 > [!WARNING]
-> **Developer betas are for advanced users only.** New builds are tested first as betas in **[xos-beta](https://github.com/imribiy/xos-beta/releases)**. They are tested only in virtual machines, not on real hardware: expect bugs, back up important files and keep a Windows setup USB at hand in case the system no longer starts. If you are not sure, use the stable release above. A beta build's AME Wizard **Updates** button offers newer betas; a stable build's offers only stable releases.
+> **Developer betas are for advanced users only.** New builds are tested first as betas: releases tagged `v<version>-beta` and marked Pre-release on the [releases page](https://github.com/imribiy/XOS/releases). They are tested only in virtual machines, not on real hardware: expect bugs, back up important files and keep a Windows setup USB at hand in case the system no longer starts. If you are not sure, use the stable release above. XOS updates itself on the channel you installed: a beta build offers newer betas, a stable build offers only stable releases.
 
 Questions and bug reports go to GitHub issues; read [Problems](#problems) before opening one.
 
 ## The project
 
-| Repository | What it is |
+This repository holds everything public about XOS.
+
+| Folder | What it is |
 |---|---|
-| [xos-playbook](https://github.com/imribiy/xos-playbook) | The AME Wizard playbook that installs XOS, and the releases |
-| [xos-beta](https://github.com/imribiy/xos-beta) | Developer beta builds, for advanced users who accept bugs |
-| [xos-toolkit](https://github.com/imribiy/xos-toolkit) | XOS Toolkit, the desktop app for applying and undoing XOS tweaks one at a time, with the XOS-CpuService CPU affinity companion |
-| XOS (this repository) | Branding, wallpapers and general information |
+| `Source/Playbook` | The XOS playbook: the configuration and helper scripts XOS applies to Windows. It is built into XOS |
+| `Source/ToolkitRs` | XOS, the desktop app for applying and undoing XOS tweaks one at a time, with the XOS-CpuService CPU affinity companion |
+| `XSudo` | XSudo, the elevation helper that runs programs as TrustedInstaller |
+| `.github` | The bug report form |
+
+Developer betas live on the `dev` branch, stable source on `main`.
 
 ## Installation guide
 
@@ -26,12 +30,12 @@ Based on Naene's guide. Apply XOS to a stock Windows installation, ideally a fre
 
 ### 1. Before you start
 
-1. **Get the files.** Download [AME Wizard](https://ameliorated.io) and the latest `XOS V<version>.apbx` from the [releases page](https://github.com/imribiy/xos-playbook/releases/latest).
+1. **Get XOS.** Download `XOS-Installer-<version>.exe` from the [releases page](https://github.com/imribiy/XOS/releases/latest). It is the only file you need. If you reinstall Windows first, keep it on a USB drive.
 2. **Pick a supported Windows version.** XOS installs only on these builds:
    - Windows 10 22H2 (build 19045)
    - Windows 11 23H2 (22631), 25H2 (26200) and 26H2 (26300)
 
-   Any other version, including older Windows 10 releases, Windows 11 24H2 and the device-only Windows 11 26H1, is refused by AME Wizard. Use the **Pro** edition if you can: on Home, Windows ignores the policy XOS uses to turn off automatic updates.
+   Any other version, including older Windows 10 releases, Windows 11 24H2 and the device-only Windows 11 26H1, is refused by XOS. Use the **Pro** edition if you can: on Home, Windows ignores the policy XOS uses to turn off automatic updates.
 3. **Get a stock ISO.** Download Windows from Microsoft: [Windows 11](https://www.microsoft.com/software-download/windows11) or [Windows 10](https://www.microsoft.com/software-download/windows10). Microsoft only offers the current release. For an older build, or if the Microsoft download fails, these sites offer stock images:
    - [MASSgrave](https://massgrave.dev/genuine-installation-media)
    - [OSclick](https://os.click/en) (downloads can be slow)
@@ -47,23 +51,23 @@ Based on Naene's guide. Apply XOS to a stock Windows installation, ideally a fre
 
 1. **Stay offline.** Disconnect the network cable and don't join Wi-Fi before the first boot. This avoids updates during setup and lets you make a local account. If you want updates during setup, stay connected, but you will need the next step to avoid a Microsoft account.
 2. **Create a local account.** On Windows 11, when setup asks for a network or a Microsoft account, press `Shift + F10` and run `start ms-cxh:localonly`, then create a local account. On older Windows 11 builds where that does nothing, run `oobe\bypassnro` instead; the PC restarts and offers "I don't have internet". On Windows 10, choose "Offline account" (or "Domain join instead" on Pro).
-3. **Turn off Smart App Control** (Windows 11): Windows Security > App & browser control > Smart App Control settings > Off. When it is on, AME Wizard can fail while loading the playbook with a `FileNotFoundException` error; turn it off and restart AME Wizard. Once off, Smart App Control can only be turned back on by reinstalling Windows.
+3. **Turn off Smart App Control** (Windows 11): Windows Security > App & browser control > Smart App Control settings > Off. When it is on, it can block XOS, which has no paid signing certificate. Once off, Smart App Control can only be turned back on by reinstalling Windows.
 
 ### 3. Apply XOS
 
-1. Uninstall any third-party antivirus; AME Wizard refuses to run while one is installed.
-2. Open AME Wizard, drag `XOS V<version>.apbx` into it and follow its steps. It walks you through turning off Defender's protections, which it needs before it can apply anything.
-3. Pick your options (Defender, UAC, Edge, wallpaper, printing and the optional removals), apply, and restart when it finishes. XOS Toolkit is installed with the playbook.
+1. Uninstall any third-party antivirus; XOS does not install while one is registered.
+2. Run `XOS-Installer-<version>.exe` and open XOS. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+3. Open **XOS Setup** in XOS's sidebar. Under **Requirements**, click **Open Windows Security**, turn off **Tamper Protection** and **Real-time protection** there, go back to XOS and click **Re-check**. Every requirement must show OK.
+4. Pick your options (Defender, UAC, Edge, wallpaper, printing and the optional removals). The defaults suit most people.
+5. Save your work, close your other apps and click **Install**. It can take a while; don't turn the PC off. Windows restarts by itself at the end, unless you untick **Restart automatically when finished**.
 
-Video guide, applying the XOS playbook:
-
-https://github.com/user-attachments/assets/db590f07-9ce6-4f55-963a-44e9f7b77b4f
+Already using XOS? The same page shows **Upgrade** when it has a newer playbook than the one on your PC. XOS also tells you when a new version of itself or of the playbook is out.
 
 ### 4. After installation
 
 1. **Connect and set the clock.** Connect to the internet, set your time zone, and use **Sync now** under Settings > Time & language > Date & time.
-2. **Install runtimes and apps.** In XOS Toolkit, open **App Installer** and install everything under **Essential Runtimes**. If you removed Edge, install a browser from the same page.
-3. **Choose an update policy.** XOS Toolkit's **Updates** page has four modes:
+2. **Install runtimes and apps.** In XOS, open **App Installer** and install everything under **Essential Runtimes**. If you removed Edge, install a browser from the same page.
+3. **Choose an update policy.** XOS's **Updates** page has four modes:
    - **Normal** turns Windows Update fully back on. Choose it if you use the Microsoft Store or play on FACEIT or ESEA.
    - **Security Focused** delays feature upgrades and previews.
    - **Disabled**, the XOS default, stops automatic updates; you update yourself from Settings.
@@ -71,12 +75,12 @@ https://github.com/user-attachments/assets/db590f07-9ce6-4f55-963a-44e9f7b77b4f
 
    Driver updates through Windows Update are a separate switch under **Driver & Store Updates**.
 4. **Install your graphics driver.**
-   - **NVIDIA:** install the latest driver from NVIDIA and choose a custom installation, or strip it down with [NVCleanstall](https://www.techpowerup.com/nvcleanstall/) (run it as administrator). If you need ShadowPlay, tick ShadowPlay in NVCleanstall and accept its component dependencies. Then open XOS Toolkit's **Gaming** page and click **Apply XOS.nip** under NVIDIA Profile Inspector.
+   - **NVIDIA:** install the latest driver from NVIDIA and choose a custom installation, or strip it down with [NVCleanstall](https://www.techpowerup.com/nvcleanstall/) (run it as administrator). If you need ShadowPlay, tick ShadowPlay in NVCleanstall and accept its component dependencies. Then open XOS's **Gaming** page and click **Apply XOS.nip** under NVIDIA Profile Inspector.
    - **AMD:** for RDNA2 (RX 6000) and older cards, [Radeon-ID drivers](https://rdn-id.com/) are a good choice. For newer cards, use AMD's latest driver, optionally trimmed with [Radeon Software Slimmer](https://github.com/GSDragoon/RadeonSoftwareSlimmer). Optionally, apply **Safe** under AMD Radeon GPU Tweaks on the **Gaming** page and restart. **Experimental** goes further and may not suit every system.
 
 ### Problems
 
-Read the [FAQ](#faq) below, then search the existing issues, since your question may already be answered: [playbook issues](https://github.com/imribiy/xos-playbook/issues) for installing XOS, [Toolkit issues](https://github.com/imribiy/xos-toolkit/issues) for the app. To report a problem, click **Report a Problem** on XOS Toolkit's **Troubleshooting** page: it creates a diagnostic bundle with personal details removed and opens a bug report with your Toolkit and Windows versions filled in. Drag the ZIP into the report; reports are public, so look through it first.
+Read the [FAQ](#faq) below, then search the [existing issues](https://github.com/imribiy/XOS/issues), since your question may already be answered. To report a problem, click **Report a Problem** on XOS's **Troubleshooting** page: it creates a diagnostic bundle with personal details removed and opens a bug report with your XOS and Windows versions filled in. Drag the ZIP into the report; reports are public, so look through it first.
 
 ## FAQ
 
@@ -99,48 +103,54 @@ If you dual-boot, [InstallWindowsWithoutUSB](https://github.com/imribiy/InstallW
 https://github.com/user-attachments/assets/29b0c219-ed0b-4ef0-baef-7e72aed6499c
 
 **Why a playbook instead of a custom ISO?**
-A playbook is a script that AME Wizard runs on your own installation of stock Windows; it applies all of XOS's optimizations, removals and tweaks in one go. Because Windows itself is untouched, drivers and Windows Update work far better than on a modified ISO, and both Home and Pro editions are supported. The trade-off is that stock Windows installs some extra apps and drivers of its own before you apply XOS. XOS no longer ships ISOs.
+A playbook is a script that XOS runs on your own installation of stock Windows; it applies all of XOS's optimizations, removals and tweaks in one go. Because Windows itself is untouched, drivers and Windows Update work far better than on a modified ISO, and both Home and Pro editions are supported. The trade-off is that stock Windows installs some extra apps and drivers of its own before you apply XOS. XOS no longer ships ISOs.
 
 **Can I update XOS without reinstalling Windows?**
-Yes. That is why XOS moved to the AME Wizard playbook format: run the newer playbook over your current installation. Running it again also helps after a large Windows update, which can reset some settings or bring back removed apps.
+Yes. Update XOS when it offers a new version, then open **XOS Setup** and click **Upgrade** to apply the newer playbook over your current installation. Running it again also helps after a large Windows update, which can reset some settings or bring back removed apps.
+
+**I installed XOS with AME Wizard. What changes for me?**
+You don't need AME Wizard any more: XOS now installs and upgrades itself. Install the newest `XOS-Installer-<version>.exe` over your current XOS, open **XOS Setup** and click **Upgrade**. Your Windows stays as it is; don't uninstall anything first.
+
+**What are the `XOS-Playbook-<version>.apbx` files?**
+A new playbook released without a new version of XOS. XOS offers and downloads them itself, so you normally don't need to. They are for XOS only, through **Load .apbx...** on the **XOS Setup** page; AME Wizard would apply them without installing XOS.
 
 **Where is the source?**
-The playbook source is in [xos-playbook](https://github.com/imribiy/xos-playbook) and the Toolkit source in [xos-toolkit](https://github.com/imribiy/xos-toolkit), under the [license](#license) below.
+In this repository, under the [license](#license) below. [Building from source](#building-from-source) explains how to compile it.
 
 ### Drivers and broken features
 
 **My internet, Bluetooth or second monitor doesn't work.**
-XOS pauses Windows Update, so Windows doesn't install drivers for you. Either download the drivers yourself from your motherboard maker's site (or your laptop or prebuilt PC's model page), or open XOS Toolkit's **Updates** page and turn on Windows Update with **Driver & Store Updates**.
+XOS pauses Windows Update, so Windows doesn't install drivers for you. Either download the drivers yourself from your motherboard maker's site (or your laptop or prebuilt PC's model page), or open XOS's **Updates** page and turn on Windows Update with **Driver & Store Updates**.
 
 **A Windows feature is missing or broken.**
-This is usually a disabled service. If the feature isn't on the unsupported list, open XOS Toolkit's **Troubleshooting** page, choose **Windows Defaults** under Restore Service Defaults, and restart your PC.
+This is usually a disabled service. If the feature isn't on the unsupported list, open XOS's **Troubleshooting** page, choose **Windows Defaults** under Restore Service Defaults, and restart your PC.
 
 **An app's pop-ups, overlay or new-message alerts don't show.**
-Most apps with overlays or pop-ups need **Notifications** or **Background Apps**, both on XOS Toolkit's **System** page; browsers in particular. Restart after changing either.
+Most apps with overlays or pop-ups need **Notifications** or **Background Apps**, both on XOS's **System** page; browsers in particular. Restart after changing either.
 
 - **Notifications:** NVIDIA App, WhatsApp, Clipboard History, Xbox Game Bar, the Xbox app, and Windows' own reminder and timer apps.
 - **Background Apps:** WhatsApp, Telegram, Signal Desktop, Microsoft Teams and Discord (for message pop-ups while it is closed).
 - **Xbox Game Bar** also needs **Enable Game Bar Only** under **Game Bar & Full Screen Mode** on the **Gaming** page.
 
 **An app won't start or shows an empty window.**
-Many apps need the Microsoft Edge WebView2 Runtime, among them the Microsoft Store, Microsoft Teams, Outlook, WhatsApp, Discord and Spotify. Install **Edge WebView2 Runtime** from **Essential Runtimes** on XOS Toolkit's **App Installer** page, or get it from [Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2).
+Many apps need the Microsoft Edge WebView2 Runtime, among them the Microsoft Store, Microsoft Teams, Outlook, WhatsApp, Discord and Spotify. Install **Edge WebView2 Runtime** from **Essential Runtimes** on XOS's **App Installer** page, or get it from [Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2).
 
 **A script or app complains that it is running as administrator.**
-With User Account Control off, every program you start runs with administrator rights. Some PowerShell commands refuse that; Spicetify is a known case. Turn on **User Account Control (UAC)** on XOS Toolkit's **System** page and restart.
+With User Account Control off, every program you start runs with administrator rights. Some PowerShell commands refuse that; Spicetify is a known case. Turn on **User Account Control (UAC)** on XOS's **System** page and restart.
 
 **My Xbox controller doesn't work over Bluetooth.**
-Click **Enable Bluetooth** on XOS Toolkit's **Network** page, install your Bluetooth driver and restart. If the controller still doesn't work, install or update [Xbox Accessories](https://apps.microsoft.com/detail/9nblggh30xj3) from the Microsoft Store (see the Microsoft Store answer below if the Store doesn't open).
+Click **Enable Bluetooth** on XOS's **Network** page, install your Bluetooth driver and restart. If the controller still doesn't work, install or update [Xbox Accessories](https://apps.microsoft.com/detail/9nblggh30xj3) from the Microsoft Store (see the Microsoft Store answer below if the Store doesn't open).
 
 **My laptop's touchpad or another built-in device doesn't work.**
-Click **Enable Serial Ports** on XOS Toolkit's **Peripherals** page and enable **Power Savings** on the **System** page, then restart your PC.
+Click **Enable Serial Ports** on XOS's **Peripherals** page and enable **Power Savings** on the **System** page, then restart your PC.
 
 **The Microsoft Store doesn't work.**
-Use AME Wizard 0.8.4 or newer to apply XOS, then choose **Normal** on XOS Toolkit's **Updates** page and restart your PC. On Windows 11 23H2 this can take several tries; the Store is more reliable on 25H2.
+Choose **Normal** on XOS's **Updates** page and restart your PC. On Windows 11 23H2 this can take several tries; the Store is more reliable on 25H2.
 
 ### Performance and tweaking (what not to do)
 
 **Can I add other tweak packs or .reg files?**
-No. Tweak packs and random `.reg` files conflict with XOS's own changes, and systems running them get no support. Use the options in XOS Toolkit.
+No. Tweak packs and random `.reg` files conflict with XOS's own changes, and systems running them get no support. Use the options in XOS.
 
 **Which Windows version is best?**
 Choose Windows 11 if any of these apply:
@@ -167,16 +177,79 @@ Go through this checklist in order; each step needs the one before it.
 2. **BIOS mode is UEFI**, not Legacy or CSM. If it is Legacy, check whether your Windows drive is MBR or GPT (Disk Management, the disk's Properties, Volumes tab). An MBR drive must be converted to GPT first (Windows' `mbr2gpt` tool); then switch the BIOS to UEFI. Don't change Secure Boot settings until the BIOS mode is UEFI.
 3. **Secure Boot** is enabled in your BIOS.
 4. **CPU virtualization** (SVM on AMD, VT-x on Intel) and **IOMMU** (on Intel boards often listed as VT-d) are enabled in your BIOS.
-5. Turn on **Virtualization-Based Security (VBS)** and then **Memory Integrity (HVCI)** on XOS Toolkit's **System** page, and restart your PC.
+5. Turn on **Virtualization-Based Security (VBS)** and then **Memory Integrity (HVCI)** on XOS's **System** page, and restart your PC.
 
 **FiveM doesn't start or doesn't work properly.**
-FiveM needs some services that XOS turns off. Click **Enable FiveM Services** on XOS Toolkit's **Gaming** page and restart. If it still fails, also enable **GPU & Network Monitoring** and **System Usage & Diagnostics Reporting** on the **System** page.
+FiveM needs some services that XOS turns off. Click **Enable FiveM Services** on XOS's **Gaming** page and restart. If it still fails, also enable **GPU & Network Monitoring** and **System Usage & Diagnostics Reporting** on the **System** page.
+
+## What XOS does
+
+Most items show their current state and have their own apply, enable, disable or restore control. You can undo one change without resetting the rest. The app is written in Rust with a [Slint](https://slint.dev) interface and asks for administrator rights on launch.
+
+- **System:** Defender, UAC, notifications, power savings, the XOS power plan, hibernation, virtualization (VBS/HVCI), Hyper-V, RDP, Windows Search and service grouping.
+- **Visuals:** themes, Alt-Tab style, Widgets, shell folder entries, the power plan context menu, Open-Shell with the XOS skin, and file security prompts.
+- **Gaming:** Game Bar, fullscreen and windowed-game optimizations, CPU/GPU priorities, hardware-accelerated GPU scheduling, VRR, Auto HDR, overlays, and Nvidia/AMD GPU tweaks.
+- **CPU affinity:** per-process CPU Set or affinity rules through `XOS-CpuService`, with presets for hybrid and multi-CCD CPUs.
+- **Network and peripherals:** Wi-Fi, Bluetooth, VPN, adapter tweaks, Edge auto-install, WebView2 install/removal, USB power saving, printing, serial ports and clipboard features.
+- **Apps and cleanup:** Chocolatey installs, AppX removal, startup entries, driver store cleanup and disk cleanup.
+- **Updates:** update policy, delivery optimization, restart behaviour, Known Game List metadata and root certificates.
+- **Repair:** network reset, shell folder repair, time sync, Windows or XOS service defaults, a diagnostic ZIP, and XOS uninstall.
+- **Backup and monitoring:** JSON configuration export/import with a diff preview, and critical/error events from the System and Application logs.
+
+Some changes need a restart. When they do, the app asks for one or restarts the PC.
+
+### XOS-CpuService
+
+XOS creates the CPU rules and the service applies them. A scheduled task named `XOS CPU Service` starts it at sign-in with elevated rights, and it polls for matching processes. CPU Set is the default and works with most games and anti-cheat software. Affinity is stricter, but most anti-cheats block or override it, and it is limited to 64 logical processors. Presets cover P-cores/E-cores, 3D V-Cache and CCD layouts, and physical or logical cores. Turn the service on or off and export or import rules from the CPU Affinity page.
+
+### XSudo
+
+XSudo is XOS's own helper that runs programs as TrustedInstaller; its source is in `XSudo`. The installer puts it in `%ProgramFiles%\XSudo` with an "XSudo" Start menu shortcut. Its Explorer right-click entries (Run, Import and Open as TrustedInstaller) are off on a standalone install; turn them on in XSudo's Options menu. The XOS playbook turns them on. Uninstalling XOS removes XSudo, its shortcut and its right-click entries; your saved XSudo list in `%AppData%\XSudo` is kept. [XSudo's README](XSudo/README.md) has the details.
+
+### Open-Shell skin
+
+XOS ships its own skin for [Open-Shell](https://open-shell.github.io/Open-Shell-Menu/), `XOS.skin7`, in `Source/ToolkitRs/resources`. The Visuals page applies it. The skin is part of XOS and covered by the XOS license.
+
+### Uninstall
+
+XOS's **Troubleshooting > Uninstall XOS** and the restore controls on each page return XOS-changed settings to Windows defaults. That does not restore your previous configuration, and removed Store apps have to be reinstalled by hand. XOS writes to services, drivers, scheduled tasks and the registry: use it on a system you can reinstall if something goes wrong.
+
+## Building from source
+
+Install:
+
+- [Rust](https://rustup.rs) (stable, MSVC toolchain)
+- Visual Studio 2022 Build Tools with the C++ workload (linker and Windows SDK)
+- [Inno Setup 6](https://jrsoftware.org/isinfo.php), for the installer only
+
+Third-party files are not in the repository. XOS embeds them at compile time, so add them first:
+
+| File | Source | Put it in |
+|---|---|---|
+| `nvidiaProfileInspector.exe`, `nvidiaProfileInspector.exe.config`, `Reference.xml` | [Nvidia Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) | `Source/ToolkitRs/resources/Nvidia Profile Inspector/` |
+| `chocolatey-2.7.1.0.msi` (installer only) | [Chocolatey](https://chocolatey.org/install) | `Source/ToolkitRs/resources/` |
+
+`Source/Playbook/Executables/XSudo.exe` is XSudo as built from `XSudo`; to rebuild it, run `XSudo\build.ps1 -Install`. The build embeds the whole `Source/Playbook` folder in the app. Then, from `Source/ToolkitRs`:
+
+```powershell
+cargo build --release --locked -p xos-toolkit -p xos-cpuservice
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
+```
+
+The executables land in `target\release`, the installer in `target\installer`.
 
 ## Branding
 
-Wallpapers (`xos-modern-wallpaper.jpg`, `xos-legacy-wallpaper.jpg`, `xos-babyblue.jpg`, `xos_2026wallpaper.jpg`, `phone_wallpaper.jpg`) and the source artwork (`XOS.psd`) are in this repository. The XOS NVIDIA profile (`XOS.nip`) is part of [xos-toolkit](https://github.com/imribiy/xos-toolkit), which applies it from the Gaming page.
+Wallpapers (`xos-modern-wallpaper.jpg`, `xos-legacy-wallpaper.jpg`, `xos-babyblue.jpg`, `xos_2026wallpaper.jpg`, `phone_wallpaper.jpg`) and the source artwork (`XOS.psd`) are in this repository. The XOS NVIDIA profile (`XOS.nip`) is in `Source/ToolkitRs/resources/Nvidia Profile Inspector`; XOS applies it from the Gaming page.
 
 The XOS name and logo belong to the project. Please don't use them for other projects or modified builds.
+
+## Credits
+
+- Nvidia Profile Inspector by Orbmu2k (MIT) and the Chocolatey installer (Apache 2.0) are bundled in the XOS installer; each keeps its own licence.
+- `DefenderOFF.ps1` is based on LeanAndMean by AveYo (MIT).
+- The playbook format comes from [AME Wizard](https://ameliorated.io) by Ameliorated; XOS runs it with its own engine.
+- XSudo and the XOS Open-Shell skin are part of XOS and covered by the XOS license.
 
 ## License
 

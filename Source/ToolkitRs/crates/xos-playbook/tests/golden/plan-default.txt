@@ -1,0 +1,809 @@
+options: disable-defender, enable-uac, remove-edge, change-wallpaper, disable-printing, cleanup-taskbar, remove-onedrive, remove-teams, remove-wsl, remove-photos, remove-ai
+actions: 807 total, 797 in, 10 out, weight 959
+0001 L3     writeStatus   in  Initializing
+0002 L4     powerShell    in  as ti wait=true .\InstallDiagnostics.ps1 -Phase Start [errorAction=Ignore]
+0003 L5     powerShell    in  as user-elevated wait=true .\StockValueCapture.ps1 [errorAction=Ignore]
+0004 L6     registryValue in  delete HKLM\SOFTWARE\XOSToolkit\StockHardware [RestoredToStock] [errorAction=Ignore]
+0005 L7     registryValue in  delete HKLM\SOFTWARE\XOSToolkit\StockHardware [RestoredToStockUtc] [errorAction=Ignore]
+0006 L8     writeStatus   in  Closing conflicting system processes
+0007 L9     taskKill      in  explorer [errorAction=Ignore]
+0008 L10    taskKill      in  ShellExperienceHost [errorAction=Ignore]
+0009 L11    taskKill      in  StartMenuExperienceHost [errorAction=Ignore]
+0010 L12    taskKill      in  SearchApp [errorAction=Ignore]
+0011 L13    taskKill      in  SearchHost [errorAction=Ignore]
+0012 L14    taskKill      in  SearchUI [errorAction=Ignore]
+0013 L15    taskKill      in  RuntimeBroker [errorAction=Ignore]
+0014 L16    taskKill      in  TextInputHost [errorAction=Ignore]
+0015 L17    taskKill      in  backgroundTaskHost [errorAction=Ignore]
+0016 L18    taskKill      in  Widgets [errorAction=Ignore]
+0017 L19    powerShell    in  as ti wait=true .\RemoveEdge.ps1 -Action PrepareRuntime
+0018 L21    cmd           in  as ti wait=true xcopy "Windows" "%windir%" /E /I /Y
+0019 L24    powerShell    in  as ti wait=true .\DeviceStateBackup.ps1 [errorAction=Ignore]
+0020 L26    powerShell    in  as ti wait=true powercfg /x monitor-timeout-ac 0; powercfg /x disk-timeout-ac 0; powercfg /x sta...
+0021 L34    registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation [Manufacturer] Sz = XOS
+0022 L35    registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation [SupportURL] Sz = https://github.com/imribiy/XOS
+0023 L37    powerShell    in  as user-elevated wait=true .\SetWallpaper.ps1 -Mode Desktop -ImagePath $env:systemroot\Web\Wallpaper\XOS\im...
+0024 L38    powerShell    in  as user-elevated wait=true .\SetWallpaper.ps1 -Mode LockScreen -ImagePath $env:systemroot\Web\Wallpaper\XOS...
+0025 L41    writeStatus   in  Applying Visual Settings
+0026 L42    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [ShowTaskViewButton] Dword = 0
+0027 L43    registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced [TaskbarMn] Dword = 0
+0028 L44    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Hidden] Dword = 1
+0029 L45    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [HideFileExt] Dword = 0
+0030 L46    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [SearchboxTaskbarMode] Dword = 1
+0031 L47    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize [SystemUsesLightTheme] Dword = 0
+0032 L48    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize [AppsUseLightTheme] Dword = 0
+0033 L49    registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize [EnableTransparency] Dword = 0
+0034 L50    registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer [ShowRecommendations] Dword = 0
+0035 L51    registryValue in  set HKLM\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked [{e2bf9676-5f8f-435c-97eb-11607a5bedf7}] Sz = 
+0036 L52    registryValue in  set HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked [{e2bf9676-5f8f-435c-97eb-11607a5bedf7}] Sz = 
+0037 L53    registryValue in  set HKLM\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked [{596AB062-B4D2-4215-9F74-E9109B0A8153}] Sz = 
+0038 L54    registryValue in  set HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked [{596AB062-B4D2-4215-9F74-E9109B0A8153}] Sz = 
+0039 L55    run           in  as user wait=true powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "if (-not (Get... [errorAction=Ignore]
+0040 L58    writeStatus   in  Removing OneDrive
+0041 L59    run           in  as ti wait=true onedrive.bat 
+0042 L60    powerShell    in  as user-elevated wait=true Get-AppxPackage -Name '*OneDrive*' -AllUsers -ErrorAction SilentlyContinue | Rem...
+0043 L68    registryValue in  set HKLM\SOFTWARE\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6} [System.IsPinnedToNameSpaceTree] Dword = 0
+0044 L69    registryValue in  set HKLM\SOFTWARE\Classes\WOW6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6} [System.IsPinnedToNameSpaceTree] Dword = 0
+0045 L70    registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{018D5C66-4533-4307-9B53-224DE2ED1FE6}
+0046 L71    registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{018D5C66-4533-4307-9B53-224DE2ED1FE6}
+0047 L72    powerShell    in  as user-elevated wait=true $bases = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\Nam...
+0048 L81    writeStatus   in  Disabling Defender
+0049 L82    run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0050 L83    powerShell    in  as ti wait=true .\DefenderOFF.ps1
+0051 L85    writeStatus   in  Disabling Defender: Core Services
+0052 L86    powerShell    in  as ti wait=true foreach ($name in @('MDCoreSvc','WinDefend','WdFilter','WdBoot','WdNisDrv','WdNi... [errorAction=Ignore]
+0053 L96    run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Micros... [errorAction=Ignore]
+0054 L97    run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Micros... [errorAction=Ignore]
+0055 L98    run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0056 L99    run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0057 L101   powerShell    in  as ti wait=true $logDir = Join-Path $env:ProgramData 'AME\Logs'; if (!(Test-Path $logDir)) { New...
+0058 L111   writeStatus   in  Disabling Defender: Stopping Engine
+0059 L112   powerShell    in  as ti wait=true $t = 30; while ((Get-Process -Name 'MsMpEng' -ErrorAction SilentlyContinue) -and...
+0060 L118   writeStatus   in  Disabling Defender: Registry Entries
+0061 L119   powerShell    in  as ti wait=true foreach ($name in @('Sense','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','wtd'... [errorAction=Ignore]
+0062 L130   writeStatus   in  Disabling Defender: Policies
+0063 L131   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components [ServiceEnabled] Dword = 0
+0064 L132   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components [CaptureThreatWindow] Dword = 0
+0065 L133   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components [NotifyMalicious] Dword = 0
+0066 L134   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components [NotifyPasswordReuse] Dword = 0
+0067 L135   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components [NotifyUnsafeApp] Dword = 0
+0068 L136   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components [ServiceEnabled] Dword = 0
+0069 L137   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components [CaptureThreatWindow] Dword = 0
+0070 L138   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components [NotifyMalicious] Dword = 0
+0071 L139   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components [NotifyPasswordReuse] Dword = 0
+0072 L140   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components [NotifyUnsafeApp] Dword = 0
+0073 L141   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags [BlockUxDisabled] Dword = 1
+0074 L142   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags [TelemetryCallsEnabled] Dword = 0
+0075 L143   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer [SmartScreenEnabled] Sz = Off
+0076 L144   registryValue in  set HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer [SmartScreenEnabled] Sz = Off
+0077 L145   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [EnableSmartScreen] Dword = 0
+0078 L146   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [ShellSmartScreenLevel] Sz = Warn
+0079 L147   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost [Enabled] Dword = 0
+0080 L148   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost [PreventOverride] Dword = 0
+0081 L149   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\AppHost [EnableWebContentEvaluation] Dword = 0
+0082 L150   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer [AicEnabled] Sz = Anywhere
+0083 L151   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\smartscreen.exe [Debugger] Sz = %SYSTEMROOT%\System32\taskkill.exe
+0084 L152   taskKill      in  smartscreen [errorAction=Ignore]
+0085 L153   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet... [errorAction=Ignore]
+0086 L154   powerShell    in  as ti wait=true Get-Item 'Registry::HKEY_Users\S-1-5-21*\Software\Microsoft' -ErrorAction Silent...
+0087 L167   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet [SubmitSamplesConsent] Dword = 0
+0088 L168   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0089 L169   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0090 L170   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0091 L171   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0092 L172   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0093 L173   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0094 L174   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore]
+0095 L175   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Micros... [errorAction=Ignore]
+0096 L176   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity [Enabled] Dword = 0
+0097 L177   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard [ConfigureSystemGuardLaunch] Dword = 2
+0098 L178   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard [Enabled] Dword = 0
+0099 L179   powerShell    in  as ti wait=true .\DefenderRunBackup.ps1 [errorAction=Ignore]
+0100 L180   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run [SecurityHealth]
+0101 L181   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run [WindowsDefender]
+0102 L182   powerShell    in  as ti wait=true $p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\R...
+0103 L188   writeStatus   in  Disabling Defender: Finalizing
+0104 L189   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo sc.exe stop MDCoreSvc [errorAction=Ignore]
+0105 L190   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo sc.exe stop WinDefend [errorAction=Ignore]
+0106 L191   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo sc.exe stop WdNisSvc [errorAction=Ignore]
+0107 L192   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo sc.exe stop Sense [errorAction=Ignore]
+0108 L193   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo sc.exe stop SecurityHealthService [errorAction=Ignore]
+0109 L194   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo sc.exe stop wscsvc [errorAction=Ignore]
+0110 L195   powerShell    in  as ti wait=true foreach ($name in @('MDCoreSvc','Sense','WinDefend','WdFilter','WdBoot','WdNisDr... [errorAction=Ignore]
+0111 L206   writeStatus   in  Disabling Defender: Boot Safety
+0112 L207   powerShell    in  as ti wait=true $s = 'sc.exe stop MDCoreSvc; sc.exe stop WinDefend; sc.exe stop WdNisSvc; Start-...
+0113 L216   cmd           in  as ti wait=true schtasks /create /ru SYSTEM /rl HIGHEST /sc ONSTART /tn XOS-DefenderDisable /tr ...
+0114 L222   writeStatus   in  Disabling Defender: Tasks
+0115 L223   powerShell    in  as ti wait=true .\DisableScheduledTasks.ps1 -Mode Defender [errorAction=Ignore]
+0116 L225   writeStatus   in  Disabling Defender: Logging
+0117 L226   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet... [errorAction=Ignore]
+0118 L227   run           in  as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet... [errorAction=Ignore]
+0119 L228   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [SettingsPageVisibility] Sz = hide:windowsdefender
+0120 L231   writeStatus   out Configuring Windows Defender (option enable-defender not satisfied)
+0121 L232   registryValue out set HKLM\Software\Policies\Microsoft\Windows Defender\Reporting [DisableGenericRePorts] Dword = 1 (option enable-defender not satisfied)
+0122 L233   registryValue out set HKLM\Software\Policies\Microsoft\Windows Defender\Signature Updates [DisableScheduledSignatureUpdateOnBattery] Dword = 1 (option enable-defender not satisfied)
+0123 L234   run           out as ti wait=true XSudo.exe --TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windo... [errorAction=Ignore] (option enable-defender not satisfied)
+0124 L235   powerShell    out as ti wait=true $ErrorActionPreference = 'SilentlyContinue'; $p = Join-Path $env:ProgramData 'Mi... (option enable-defender not satisfied)
+0125 L277   registryValue in  set HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen [ConfigureAppInstallControlEnabled] Dword = 1
+0126 L278   registryValue in  set HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen [ConfigureAppInstallControl] Sz = Anywhere
+0127 L279   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Systray [HideSystray] Dword = 1
+0128 L281   writeStatus   in  Configuring UAC
+0129 L282   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [EnableLUA] Dword = 1
+0130 L283   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [PromptOnSecureDesktop] Dword = 1
+0131 L284   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [ConsentPromptBehaviorAdmin] Dword = 5
+0132 L285   registryValue out set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [EnableLUA] Dword = 0 (option disable-uac not satisfied)
+0133 L286   registryValue out set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [PromptOnSecureDesktop] Dword = 0 (option disable-uac not satisfied)
+0134 L287   registryValue out set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [ConsentPromptBehaviorAdmin] Dword = 0 (option disable-uac not satisfied)
+0135 L288   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [ValidateAdminCodeSignatures] Dword = 0
+0136 L290   writeStatus   in  Optimizing Kernel & Memory
+0137 L291   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows [DesktopHeapLogging] Dword = 0
+0138 L292   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows [TimerCoalescing] Dword = 0
+0139 L293   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile [NoLazyMode] Dword = 1
+0140 L294   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile [NetworkThrottlingIndex] Dword = 10
+0141 L295   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile [SystemResponsiveness] Dword = 10
+0142 L296   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Psched [TimerResolution] Dword = 10
+0143 L297   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl [Win32PrioritySeparation] Dword = 38
+0144 L298   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management [DisablePageCombining] Dword = 1
+0145 L299   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management [FeatureSettingsOverride] Dword = 3
+0146 L300   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management [FeatureSettingsOverrideMask] Dword = 3
+0147 L301   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power [CoalescingTimerInterval] Dword = 0
+0148 L302   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control [SvcHostSplitThresholdInKB] Dword = 3670016
+0149 L303   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control [WaitToKillServiceTimeout] Sz = 2000
+0150 L304   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager [Segment Heap] Dword = 1
+0151 L305   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager [BackgroundLoadKnownDlls] Dword = 1
+0152 L306   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager [BootExecuteNoPnpSync] Dword = 1
+0153 L307   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager [TaskhostTimeout] Dword = 2000
+0154 L308   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Quota System [EnableCpuQuota] Dword = 0
+0155 L309   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\SCMConfig [EnableSvchostMitigationPolicy] Dword = 0
+0156 L310   registryValue in  set HKLM\SOFTWARE\Microsoft\EventSystem [ParallelFiringTimeoutEnabled] Dword = 1
+0157 L311   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio [AudioHealthMonitorLimit] Dword = 0
+0158 L312   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager [ComServerShutdownDelayMs] Dword = 1000
+0159 L313   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [DelayedDesktopSwitchTimeout] Dword = 0
+0160 L314   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [RunLogonScriptSync] Dword = 0
+0161 L315   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [RunStartupScriptSync] Dword = 0
+0162 L316   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [CopyFileBufferedSynchronousIo] Dword = 1
+0163 L317   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters [DefaultTriggerCoalescingTime] Dword = 0
+0164 L318   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters [DisableTriggerCoalescing] Dword = 1
+0165 L319   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power [SleepStudyDisabled] Dword = 1
+0166 L320   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power [HiberbootEnabled] Dword = 0
+0167 L321   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Lsa [TokenLeakDetectDelaySecs] Dword = 30
+0168 L322   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\Appx [AllowAutomaticAppArchiving] Dword = 0
+0169 L324   writeStatus   in  Optimizing Input
+0170 L325   registryValue in  set HKLM\SOFTWARE\Microsoft\Input [IsInputAppPreloadEnabled] Dword = 0
+0171 L326   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings [BluebirdDTWMultiplier] Dword = 0
+0172 L327   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings [DisablePersonalizationGTKM] Dword = 1
+0173 L328   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings [DynamicAutocorrectionAllowed] Dword = 0
+0174 L329   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings [INLINEPREDICTIONMINPREDICTIONLENGTH] Dword = 0
+0175 L330   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings [INLINEPREDICTIONMINPREFIXLENGTH] Dword = 0
+0176 L331   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism [ClosestInteractiveBoundsUpdateIntervalInMilliseconds] Dword = 0
+0177 L332   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism [SearchHeightInDIPS] Dword = 0
+0178 L333   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism [SearchWidthInDIPS] Dword = 0
+0179 L334   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1 [BluebirdDTWMultiplier] Dword = 0
+0180 L335   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1 [DynamicAutocorrectionAllowed] Dword = 0
+0181 L336   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [AUTOCORRECTIONTRIGGERS] Dword = 0
+0182 L337   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [AUTOCORRECTSUPPRESSPREVCHARS] Dword = 0
+0183 L338   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [BluebirdDTWMultiplier] Dword = 0
+0184 L339   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [DynamicAutocorrectionAllowed] Dword = 0
+0185 L340   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [PERIODSHORTCUTCHARS] Dword = 0
+0186 L341   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [PERIODSHORTCUTDELAY] Dword = 0
+0187 L342   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409 [PERIODSHORTCUTDELAYCANDSELECTION] Dword = 0
+0188 L343   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [AUTOCORRECTIONTRIGGERS] Dword = 0
+0189 L344   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [AUTOCORRECTSUPPRESSPREVCHARS] Dword = 0
+0190 L345   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [BluebirdDTWMultiplier] Dword = 0
+0191 L346   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [COMMONEMOJIPRETERMINATORS] Dword = 0
+0192 L347   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [COMMONEMOJITERMINATORS] Dword = 0
+0193 L348   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [DynamicAutocorrectionAllowed] Dword = 0
+0194 L349   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [PERIODSHORTCUTCHARS] Dword = 0
+0195 L350   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [PERIODSHORTCUTDELAY] Dword = 0
+0196 L351   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1 [PERIODSHORTCUTDELAYCANDSELECTION] Dword = 0
+0197 L353   writeStatus   in  Optimizing Logging & Diagnostics
+0198 L354   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KeyGuard [DisableTelemetry] Dword = 1
+0199 L355   registryValue in  set HKLM\SOFTWARE\Microsoft\Cryptography\CatalogDB [EnablePerformanceCounters] Dword = 0
+0200 L356   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows Media Foundation\Platform [CallStackTracingEnabled] Dword = 0
+0201 L357   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows Media Foundation\Platform [CallStackTracingNoisy] Dword = 0
+0202 L358   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Configuration [AdapterLoggingEnabled] Dword = 0
+0203 L359   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Configuration [EnableAt] Dword = 0
+0204 L360   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SecEdit [PolicyDebugLevel] Dword = 0
+0205 L361   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows [GDIEnableReferenceStackTraces] Dword = 0
+0206 L362   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows [USERExtraInstrumentations] Dword = 0
+0207 L363   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows [USERPostMortemLogging] Dword = 0
+0208 L364   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\Win32kWPP\Parameters [VerboseOn] Dword = 0
+0209 L365   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon [NoDebugThread] Dword = 1
+0210 L366   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon [RsopLogging] Dword = 0
+0211 L367   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI [EnableMessageSQM] Dword = 0
+0212 L368   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Audit [EtwDirect] Dword = 0
+0213 L369   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Tracing [TracingDisabled] Dword = 1
+0214 L370   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Wdf [WdfGlobalLogsDisabled] Dword = 1
+0215 L371   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Wdf [WdfGlobalSleepStudyDisabled] Dword = 1
+0216 L372   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\Diagnostics\Performance [DisableDiagnosticTracing] Dword = 1
+0217 L373   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [DesktopLivePreviewHoverTime] Dword = 250
+0218 L374   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_NotifyNewApps] Dword = 0
+0219 L375   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackCachedFileUpdaterContract] Dword = 0
+0220 L376   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackConnectedSearchHistory] Dword = 0
+0221 L377   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackEnabled] Dword = 0
+0222 L378   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackOpenPickerContract] Dword = 0
+0223 L379   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackSavePickerContract] Dword = 0
+0224 L380   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackSearchContract] Dword = 0
+0225 L381   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackShareContractMFU] Dword = 0
+0226 L382   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [ThumbnailLivePreviewHoverTime] Dword = 250
+0227 L383   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoLowDiskSpaceChecks] Dword = 1
+0228 L384   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoNetCrawling] Dword = 1
+0229 L385   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoRemoteChangeNotify] Dword = 1
+0230 L386   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoRemoteRecursiveEvents] Dword = 1
+0231 L387   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [TurnOffSPIAnimations] Dword = 1
+0232 L388   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer [DisableThumbsDBOnNetworkFolders] Dword = 1
+0233 L390   writeStatus   in  Optimizing Desktop Visuals
+0234 L391   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\Dwm [DisableProjectedShadows] Dword = 1
+0235 L392   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\Dwm [MousewheelAnimationDurationMs] Dword = 0
+0236 L393   registryValue in  set HKLM\SOFTWARE\Microsoft\XAML [DisableGlobalAnimations] Dword = 1
+0237 L394   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [DisableLogonBackgroundImage] Dword = 1
+0238 L395   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications [InitializePlatformOnStartup] Dword = 0
+0239 L396   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications [ToastEnabled] Dword = 1
+0240 L397   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [AllowClipboardHistory] Dword = 1
+0241 L398   registryValue in  set HKCU\Software\Microsoft\Clipboard [EnableClipboardHistory] Dword = 1
+0242 L399   registryValue in  set HKLM\SOFTWARE\Microsoft\SchedulingAgent [ViewHiddenTasks] Dword = 1
+0243 L400   registryValue in  set HKCU\Control Panel\Cursors [PenVisualization] Dword = 0
+0244 L401   registryValue in  set HKCU\Control Panel\Desktop [AutoColorization] Dword = 0
+0245 L402   registryValue in  set HKCU\Control Panel\Desktop [SmoothScroll] Dword = 0
+0246 L403   registryValue in  set HKCU\Control Panel\Keyboard [PrintScreenKeyForSnippingEnabled] Dword = 0
+0247 L404   registryValue in  set HKCU\Control Panel\Personalization\Desktop Slideshow [AnimationDuration] Dword = 0
+0248 L405   registryValue in  set HKCU\SOFTWARE\Microsoft\Clipboard [CloudClipboardAutomaticUpload] Dword = 0
+0249 L406   registryValue in  set HKCU\SOFTWARE\Microsoft\Clipboard [CloudClipRDPOverride] Dword = 0
+0250 L407   registryValue in  set HKCU\SOFTWARE\Microsoft\Input [IsInputAppPreloadEnabled] Dword = 0
+0251 L408   registryValue in  set HKCU\SOFTWARE\Microsoft\Input\Settings [Insights] Dword = 0
+0252 L409   registryValue in  set HKCU\SOFTWARE\Microsoft\Input\Settings [UserStatsEnabled] Dword = 0
+0253 L410   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [DisablePreviewDesktop] Dword = 1
+0254 L411   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [DisablePreviewWindow] Dword = 1
+0255 L412   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [NoNetCrawling] Dword = 1
+0256 L413   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackCachedFileUpdaterContract] Dword = 0
+0257 L414   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackConnectedSearchHistory] Dword = 0
+0258 L415   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackEnabled] Dword = 0
+0259 L416   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackOpenPickerContract] Dword = 0
+0260 L417   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackSavePickerContract] Dword = 0
+0261 L418   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackSearchContract] Dword = 0
+0262 L419   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [Start_TrackShareContractMFU] Dword = 0
+0263 L420   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [TaskbarFlashOverrideBreatheCount] Dword = 0
+0264 L421   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\BamThrottling [DisableWindowHinting] Dword = 1
+0265 L422   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoNetCrawling] Dword = 1
+0266 L423   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoRecentDocsMenu] Dword = 1
+0267 L424   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoRemoteChangeNotify] Dword = 1
+0268 L425   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoRemoteRecursiveEvents] Dword = 1
+0269 L426   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [NoSMHelp] Dword = 1
+0270 L427   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [TurnOffSPIAnimations] Dword = 1
+0271 L428   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications [HourlyTelemetyThreshold] Dword = 0
+0272 L429   registryValue in  set HKCU\SOFTWARE\Policies\Microsoft\Windows\EdgeUI [DisableCharms] Dword = 1
+0273 L430   registryValue in  set HKCU\SOFTWARE\Policies\Microsoft\Windows\EdgeUI [DisableRecentApps] Dword = 1
+0274 L431   registryValue in  set HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer [DisableThumbsDBOnNetworkFolders] Dword = 1
+0275 L432   registryValue in  set HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer [SkipNetworkShieldCheck] Dword = 1
+0276 L434   writeStatus   in  Optimizing Network Settings
+0277 L435   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient [MaxNegativeCacheTtl] Dword = 5
+0278 L436   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Options [CollectNetEvents] Dword = 0
+0279 L438   writeStatus   in  Optimizing Graphics Drivers
+0280 L439   powerShell    in  as ti wait=true if ([int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion')...
+0281 L440   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers [MiracastForceDisable] Dword = 1
+0282 L441   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers [TdrDelay] Dword = 12
+0283 L442   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers [WarpSupportsResourceResidency] Dword = 1
+0284 L444   writeStatus   in  Configuring PowerShell
+0285 L445   registryValue in  set HKLM\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell [ExecutionPolicy] Sz = Unrestricted
+0286 L446   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ModuleLogging [EnableModuleLogging] Dword = 0
+0287 L447   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging [EnableScriptBlockLogging] Dword = 0
+0288 L448   cmd           in  as ti wait=true ftype Microsoft.PowerShellScript.1="%windir%\System32\WindowsPowerShell\v1.0\pow...
+0289 L449   registryValue in  set HKCR\Microsoft.PowerShellScript.1\Shell [] Sz = Open
+0290 L450   registryValue in  set HKCR\Microsoft.PowerShellScript.1\Shell\Open\Command [] ExpandSz = "%SystemRoot%\System32\WindowsPowerShell...
+0291 L451   registryValue in  set HKCR\Microsoft.PowerShellScript.1\Shell\RunAs [HasLUAShield] Sz = 
+0292 L452   registryValue in  set HKCR\Microsoft.PowerShellScript.1\Shell\RunAs\Command [] ExpandSz = "%SystemRoot%\System32\WindowsPowerShell...
+0293 L453   registryValue in  set HKCR\.psm1 [] Sz = Microsoft.PowerShellModule.1
+0294 L454   registryValue in  set HKCR\Microsoft.PowerShellModule.1\Shell [] Sz = Open
+0295 L455   registryKey   in  delete HKCR\.psm1\OpenWithProgids
+0296 L456   registryKey   in  delete HKCR\.ps1\OpenWithProgids
+0297 L458   writeStatus   in  Reducing Telemetry
+0298 L459   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent [DisableSoftLanding] Dword = 1
+0299 L460   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent [DisableWindowsSpotlightFeatures] Dword = 1
+0300 L461   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent [DisableCloudOptimizedContent] Dword = 1
+0301 L462   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent [DisableWindowsConsumerFeatures] Dword = 1
+0302 L463   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo [DisabledByGroupPolicy] Dword = 1
+0303 L464   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [AllowDesktopAnalyticsProcessing] Dword = 0
+0304 L465   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [AllowDeviceNameInTelemetry] Dword = 0
+0305 L466   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [MicrosoftEdgeDataOptIn] Dword = 0
+0306 L467   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [AllowWUfBCloudProcessing] Dword = 0
+0307 L468   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [AllowUpdateComplianceProcessing] Dword = 0
+0308 L469   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [AllowCommercialDataPipeline] Dword = 0
+0309 L470   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [AllowTelemetry] Dword = 0
+0310 L471   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [DisableOneSettingsDownloads] Dword = 1
+0311 L472   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection [DoNotShowFeedbackNotifications] Dword = 1
+0312 L473   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection [AllowTelemetry] Dword = 0
+0313 L474   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection [DoNotShowFeedbackNotifications] Dword = 1
+0314 L475   registryValue in  set HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform [NoGenTicket] Dword = 1
+0315 L476   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\Windows Error Reporting [Disabled] Dword = 1
+0316 L477   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\Windows Error Reporting [Disabled] Dword = 1
+0317 L478   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting [Disabled] Dword = 1
+0318 L479   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting [DontSendAdditionalData] Dword = 1
+0319 L480   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting [LoggingDisabled] Dword = 1
+0320 L481   registryValue in  set HKLM\Software\Microsoft\Windows\Windows Error Reporting\Consent [DefaultConsent] Dword = 1
+0321 L482   registryValue in  set HKLM\Software\Microsoft\Windows\Windows Error Reporting\Consent [DefaultOverrideBehavior] Dword = 1
+0322 L483   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting [Disabled] Dword = 1
+0323 L484   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting [LoggingDisabled] Dword = 1
+0324 L485   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting [DisableArchive] Dword = 1
+0325 L486   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting [DisableWerUpload] Dword = 1
+0326 L487   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI [DisableAIDataAnalysis] Dword = 1
+0327 L488   registryValue in  set HKCU\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot [TurnOffWindowsCopilot] Dword = 1
+0328 L489   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot [TurnOffWindowsCopilot] Dword = 1
+0329 L490   registryValue in  set HKCU\Software\Microsoft\Windows\Shell\Copilot\BingChat [IsUserEligible] Dword = 0
+0330 L491   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings [AutoOpenCopilotLargeScreens] Dword = 0
+0331 L492   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced [ShowCopilotButton] Dword = 0
+0332 L493   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FeatureUsage\ShowJumpView [Microsoft.Copilot_8wekyb3d8bbwe!App] Dword = 1
+0333 L494   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI [DisableClickToDo] Dword = 1
+0334 L495   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\WindowsAI [DisableClickToDo] Dword = 1
+0335 L496   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI [DisableSettingsAgent] Dword = 1
+0336 L497   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy [LetAppsAccessSystemAIModels] Dword = 2
+0337 L498   registryValue in  set HKLM\SOFTWARE\Policies\WindowsNotepad [DisableAIFeatures] Dword = 1
+0338 L499   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint [DisableImageCreator] Dword = 1
+0339 L500   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint [DisableCocreator] Dword = 1
+0340 L501   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint [DisableGenerativeFill] Dword = 1
+0341 L502   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Edge [HubsSidebarEnabled] Dword = 0
+0342 L503   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Edge [CopilotPageContext] Dword = 0
+0343 L504   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Edge [EdgeHistoryAISearchEnabled] Dword = 0
+0344 L505   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Edge [ComposeInlineEnabled] Dword = 0
+0345 L506   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Edge [GenAILocalFoundationalModelSettings] Dword = 1
+0346 L507   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization [RestrictImplicitInkCollection] Dword = 1
+0347 L508   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization [AllowInputPersonalization] Dword = 0
+0348 L509   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports [PreventHandwritingErrorReports] Dword = 1
+0349 L510   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\TabletPC [PreventHandwritingDataSharing] Dword = 1
+0350 L511   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps [AllowUntriggeredNetworkTrafficOnSettingsPage] Dword = 0
+0351 L512   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Maps [AutoDownloadAndUpdateMapData] Dword = 0
+0352 L513   registryValue in  set HKLM\SOFTWARE\Microsoft\Input\TIPC [Enabled] Dword = 0
+0353 L514   powerShell    in  as user-elevated wait=true .\WidgetsPolicy.ps1
+0354 L515   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput [AllowLinguisticDataCollection] Dword = 0
+0355 L516   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\EventLog\ProtectedEventLogging [EnableProtectedEventLogging] Dword = 0
+0356 L517   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo [Enabled] Dword = 0
+0357 L518   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-338393Enabled] Dword = 0
+0358 L519   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-353694Enabled] Dword = 0
+0359 L520   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-353696Enabled] Dword = 0
+0360 L521   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-338387Enabled] Dword = 0
+0361 L522   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [ContentDeliveryAllowed] Dword = 0
+0362 L523   registryValue in  set HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy [HasAccepted] Dword = 0
+0363 L524   registryValue in  set HKCU\SOFTWARE\Microsoft\Personalization\Settings [AcceptedPrivacyPolicy] Dword = 0
+0364 L525   registryValue in  set HKCU\SOFTWARE\Microsoft\Siuf\Rules [NumberOfSIUFInPeriod] Dword = 0
+0365 L526   registryValue in  set HKCU\SOFTWARE\Microsoft\InputPersonalization\TrainedDataStore [HarvestContacts] Dword = 0
+0366 L527   registryValue in  set HKCU\SOFTWARE\Microsoft\Input\TIPC [Enabled] Dword = 0
+0367 L528   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\WindowsAI [DisableAIDataAnalysis] Dword = 1
+0368 L529   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI [AllowRecallEnablement] Dword = 0
+0369 L530   registryValue in  delete HKCU\SOFTWARE\Microsoft\Siuf\Rules [PeriodInNanoSeconds]
+0370 L531   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Privacy [TailoredExperiencesWithDiagnosticDataEnabled] Dword = 0
+0371 L532   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent [DisableTailoredExperiencesWithDiagnosticData] Dword = 1
+0372 L533   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [EnableActivityFeed] Dword = 0
+0373 L534   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [PublishUserActivities] Dword = 0
+0374 L535   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [UploadUserActivities] Dword = 0
+0375 L536   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat [DisableInventory] Dword = 1
+0376 L537   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat [DisableUAR] Dword = 1
+0377 L538   registryValue in  set HKLM\SOFTWARE\Microsoft\MdmCommon\SettingValues [LocationSyncEnabled] Dword = 0
+0378 L539   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer [AllowOnlineTips] Dword = 0
+0379 L540   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice [AllowFindMyDevice] Dword = 0
+0380 L541   registryValue in  set HKCU\SOFTWARE\Microsoft\InputPersonalization [RestrictImplicitInkCollection] Dword = 1
+0381 L542   registryValue in  set HKCU\SOFTWARE\Microsoft\InputPersonalization [RestrictImplicitTextCollection] Dword = 1
+0382 L543   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection [MaxTelemetryAllowed] Dword = 0
+0383 L544   cmd           in  as ti wait=true setx DOTNET_CLI_TELEMETRY_OPTOUT 1 /M
+0384 L545   cmd           in  as ti wait=true setx POWERSHELL_TELEMETRY_OPTOUT 1 /M
+0385 L547   writeStatus   in  Disabling Cloud Sync
+0386 L548   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableSettingSync] Dword = 2
+0387 L549   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableSettingSyncUserOverride] Dword = 1
+0388 L550   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableSyncOnPaidNetwork] Dword = 1
+0389 L551   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [SyncPolicy] Dword = 5
+0390 L552   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableApplicationSettingSync] Dword = 2
+0391 L553   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableApplicationSettingSyncUserOverride] Dword = 1
+0392 L554   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableAppSyncSettingSync] Dword = 2
+0393 L555   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableAppSyncSettingSyncUserOverride] Dword = 1
+0394 L556   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableDesktopThemeSettingSync] Dword = 2
+0395 L557   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableDesktopThemeSettingSyncUserOverride] Dword = 1
+0396 L558   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableStartLayoutSettingSync] Dword = 2
+0397 L559   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableStartLayoutSettingSyncUserOverride] Dword = 1
+0398 L560   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableWebBrowserSettingSync] Dword = 2
+0399 L561   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableWebBrowserSettingSyncUserOverride] Dword = 1
+0400 L562   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableWindowsSettingSync] Dword = 2
+0401 L563   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableWindowsSettingSyncUserOverride] Dword = 1
+0402 L564   registryValue in  set HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Experience [AllowSyncMySettings] Dword = 0
+0403 L565   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableCredentialsSettingSync] Dword = 1
+0404 L566   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisableCredentialsSettingSyncUserOverride] Dword = 1
+0405 L567   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisablePersonalizationSettingSync] Dword = 1
+0406 L568   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync [DisablePersonalizationSettingSyncUserOverride] Dword = 1
+0407 L569   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [AllowCrossDeviceClipboard] Dword = 0
+0408 L571   writeStatus   in  Optimizing Windows Search
+0409 L572   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [HistoryViewEnabled] Dword = 0
+0410 L573   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [DeviceHistoryEnabled] Dword = 0
+0411 L574   registryValue in  set HKCU\Software\Microsoft\Speech_OneCore\Preferences [VoiceActivationOn] Dword = 0
+0412 L575   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [VoiceShortcut] Dword = 0
+0413 L576   registryValue in  set HKCU\Software\Microsoft\Speech_OneCore\Preferences [VoiceActivationEnableAboveLockscreen] Dword = 0
+0414 L577   registryValue in  set HKCU\Software\Microsoft\Speech_OneCore\Preferences [ModelDownloadAllowed] Dword = 0
+0415 L578   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Search [CortanaConsent] Dword = 0
+0416 L579   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Search [CanCortanaBeEnabled] Dword = 0
+0417 L580   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [CortanaEnabled] Dword = 0
+0418 L581   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced [ShowCortanaButton] Dword = 0
+0419 L582   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [DisableSearchBoxSuggestions] Dword = 1
+0420 L583   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [BingSearchEnabled] Dword = 0
+0421 L584   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings [IsDynamicSearchBoxEnabled] Dword = 1
+0422 L585   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SearchSettings [IsMSACloudSearchEnabled] Dword = 0
+0423 L586   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SearchSettings [IsAADCloudSearchEnabled] Dword = 0
+0424 L587   registryValue in  set HKLM\Software\Microsoft\Speech_OneCore\Preferences [VoiceActivationDefaultOn] Dword = 0
+0425 L588   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [AllowCortanaAboveLock] Dword = 0
+0426 L589   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [AllowCortana] Dword = 0
+0427 L590   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [AllowCloudSearch] Dword = 0
+0428 L591   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [AllowSearchToUseLocation] Dword = 0
+0429 L592   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE [DisableVoice] Dword = 1
+0430 L593   registryValue in  set HKLM\SOFTWARE\Microsoft\PolicyManager\default\Experience\AllowCortana [value] Dword = 0
+0431 L594   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [CortanaEnabled] Dword = 0
+0432 L595   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Search [CortanaInAmbientMode] Dword = 0
+0433 L596   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer [DisableSearchBoxSuggestions] Dword = 1
+0434 L597   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [EnableDynamicContentInWSB] Dword = 0
+0435 L598   registryValue in  set HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer [DisableSearchBoxSuggestions] Dword = 1
+0436 L599   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [ConnectedSearchUseWeb] Dword = 0
+0437 L600   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows Search [SetupCompletedSuccessfully] Dword = 0
+0438 L601   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [PreventIndexingLowDiskSpaceMB] Dword = 2048
+0439 L602   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [DisableBackoff] Dword = 0
+0440 L603   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [DisableRemovableDriveIndexing] Dword = 1
+0441 L604   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [PreventIndexOnBattery] Dword = 1
+0442 L605   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search [PreventIndexingOutlook] Dword = 1
+0443 L607   writeStatus   in  Configuring Windows Update
+0444 L608   powerShell    in  as user-elevated wait=true $log = Join-Path $env:ProgramData 'AME\Logs\XOS-Scripts.log'; function Write-Xos... [errorAction=Ignore]
+0445 L646   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU [NoAutoUpdate] Dword = 1
+0446 L647   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate [DisableDualScan] Dword = 1
+0447 L648   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate [ExcludeWUDriversInQualityUpdate] Dword = 1
+0448 L649   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching [SearchOrderConfig] Dword = 0
+0449 L650   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching [DontSearchWindowsUpdate] Dword = 1
+0450 L651   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\DriverSearching [SearchOrderConfig] Dword = 0
+0451 L652   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\DriverSearching [DontPromptForWindowsUpdate] Dword = 1
+0452 L653   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\DriverSearching [DontSearchWindowsUpdate] Dword = 1
+0453 L654   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\DriverSearching [DriverUpdateWizardWuSearchEnabled] Dword = 0
+0454 L655   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\DriverSearching [DontPromptForWindowsUpdate] Dword = 1
+0455 L656   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata [PreventDeviceMetadataFromNetwork] Dword = 1
+0456 L657   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata [PreventDeviceMetadataFromNetwork] Dword = 1
+0457 L658   registryValue in  set HKLM\SYSTEM\Maps [AutoUpdateEnabled] Dword = 0
+0458 L659   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsStore\WindowsUpdate [AutoDownload] Dword = 2
+0459 L660   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\WindowsStore [AutoDownload] Dword = 2
+0460 L661   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\WindowsStore [DisableOSUpgrade] Dword = 1
+0461 L662   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Speech [AllowSpeechModelUpdate] Dword = 0
+0462 L663   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization [DODownloadMode] Dword = 0
+0463 L664   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config [DODownloadMode] Dword = 0
+0464 L665   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds [EnableExperimentation] Dword = 0
+0465 L666   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds [EnableConfigFlighting] Dword = 0
+0466 L667   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds [AllowBuildPreview] Dword = 0
+0467 L668   registryValue in  set HKLM\SOFTWARE\Microsoft\WindowsSelfHost\UI\Visibility [HideInsiderPage] Dword = 1
+0468 L669   registryValue in  set HKLM\SOFTWARE\Microsoft\PolicyManager\default\System\AllowExperimentation [value] Dword = 0
+0469 L670   registryValue in  delete HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU [ScheduledInstallTime]
+0470 L671   registryValue in  delete HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU [ScheduledInstallDay]
+0471 L672   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU [NoAUShutdownOption] Dword = 1
+0472 L673   registryValue in  set HKCU\Software\Policies\Microsoft\Windows\WindowsUpdate\AU [NoAUShutdownOption] Dword = 1
+0473 L674   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU [AlwaysAutoRebootAtScheduledTime] Dword = 0
+0474 L675   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU [AutoInstallMinorUpdates] Dword = 0
+0475 L676   registryValue in  set HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU [UseWUServer] Dword = 0
+0476 L678   writeStatus   in  Removing Update Health Tools
+0477 L679   cmd           in  as ti wait=true UPDHEALTH.bat
+0478 L681   writeStatus   in  Configuring Windows Features
+0479 L682   powerShell    in  as ti wait=true .\OptionalFeatures.ps1 -PrintingFeatures Printing-Foundation-Features,Printing-F...
+0480 L687   powerShell    out as ti wait=true .\OptionalFeatures.ps1 (option keep-printing not satisfied)
+0481 L689   writeStatus   in  Disabling Fault Tolerant Heap
+0482 L690   registryValue in  set HKLM\SOFTWARE\Microsoft\FTH [Enabled] Dword = 0
+0483 L691   run           in  as ti wait=true rundll32.exe fthsvc.dll,FthSysprepSpecialize
+0484 L693   writeStatus   in  Removing Bloatware
+0485 L694   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\Microsoft.SecHealthUI_8wekyb3d8bbwe
+0486 L695   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy
+0487 L697   writeStatus   in  Disabling Services
+0488 L698   service       in  dmwappushservice Change startup=4
+0489 L699   service       in  diagnosticshub.standardcollector.service Change startup=4
+0490 L700   service       in  RetailDemo Change startup=4
+0491 L701   service       in  MapsBroker Change startup=4
+0492 L702   service       in  CSC Change startup=4
+0493 L703   service       in  CSCSERVICE Change startup=4
+0494 L704   service       in  Telemetry Change startup=4
+0495 L705   service       in  WdiSystemHost Change startup=4
+0496 L706   service       in  WdiServiceHost Change startup=4
+0497 L707   service       in  troubleshootingsvc Change startup=4
+0498 L708   service       in  diagsvc Change startup=4
+0499 L709   service       in  svsvc Change startup=4
+0500 L710   service       in  diagtrack Change startup=4
+0501 L711   service       in  wercplsupport Change startup=4
+0502 L712   service       in  dps Change startup=4
+0503 L713   service       in  GraphicsPerfSvc Change startup=4
+0504 L714   service       in  Ndu Change startup=4
+0505 L715   service       in  pcasvc Change startup=4
+0506 L716   service       in  dusmsvc Change startup=4
+0507 L717   service       in  DSSvc Change startup=4
+0508 L718   service       in  wisvc Change startup=4
+0509 L719   service       in  InventorySvc Change startup=4
+0510 L720   service       in  WSAIFabricSvc Change startup=4
+0511 L721   service       in  amdfendr Change startup=4
+0512 L722   service       in  amdfendrmgr Change startup=4
+0513 L723   service       in  McpManagementService Change startup=4
+0514 L724   service       in  Spooler Change startup=4
+0515 L725   service       in  printworkflowusersvc Change startup=4
+0516 L726   service       in  stisvc Change startup=4
+0517 L727   service       in  PrintNotify Change startup=4
+0518 L728   service       in  usbprint Change startup=4
+0519 L729   service       in  PrintScanBrokerService Change startup=4
+0520 L730   service       in  PrintDeviceConfigurationService Change startup=4
+0521 L731   service       in  TermService Change startup=4
+0522 L732   service       in  UmRdpService Change startup=4
+0523 L733   service       in  SessionEnv Change startup=4
+0524 L734   service       in  gencounter Change startup=4
+0525 L735   service       in  hyperkbd Change startup=4
+0526 L736   service       in  hypervideo Change startup=4
+0527 L737   service       in  vmgid Change startup=4
+0528 L738   service       in  vid Change startup=4
+0529 L739   powerShell    in  as ti wait=true $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyConti...
+0530 L758   service       in  dam Change startup=4
+0531 L759   service       in  GpuEnergyDrv Change startup=4
+0532 L760   service       in  UCPD Change startup=4
+0533 L761   service       in  MSDTC Change startup=3
+0534 L762   service       in  midisrv Change startup=4
+0535 L763   service       in  MicrosoftCopilotElevationService Change startup=4
+0536 L765   writeStatus   in  Optimizing NTFS
+0537 L766   cmd           in  as ti wait=true fsutil behavior set disable8dot3 1
+0538 L767   cmd           in  as ti wait=true fsutil behavior set disabledeletenotify 0
+0539 L768   cmd           in  as ti wait=true fsutil behavior set disablelastaccess 1
+0540 L769   cmd           in  as ti wait=true fsutil behavior set encryptpagingfile 0
+0541 L770   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FileSystem [LongPathsEnabled] Dword = 1
+0542 L772   writeStatus   in  Disabling Reserved Storage
+0543 L773   powerShell    in  as ti wait=true .\ReservedStorage.ps1 -Mode Apply [errorAction=Ignore]
+0544 L775   writeStatus   in  Blocking App Reinstalls
+0545 L776   registryValue in  set HKLM\Software\Microsoft\Windows\CurrentVersion\Communications [ConfigureChatAutoInstall] Dword = 0
+0546 L777   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SilentInstalledAppsEnabled] Dword = 0
+0547 L778   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [OemPreInstalledAppsEnabled] Dword = 0
+0548 L779   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [PreInstalledAppsEnabled] Dword = 0
+0549 L780   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [PreInstalledAppsEverEnabled] Dword = 0
+0550 L781   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [FeatureManagementEnabled] Dword = 0
+0551 L782   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [RotatingLockScreenEnabled] Dword = 0
+0552 L783   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [RotatingLockScreenOverlayEnabled] Dword = 0
+0553 L784   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SoftLandingEnabled] Dword = 0
+0554 L785   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SystemPaneSuggestionsEnabled] Dword = 0
+0555 L786   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-310093Enabled] Dword = 0
+0556 L787   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-338388Enabled] Dword = 0
+0557 L788   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-338389Enabled] Dword = 0
+0558 L789   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager [SubscribedContent-353698Enabled] Dword = 0
+0559 L791   writeStatus   in  Disabling Game Bar
+0560 L792   registryValue in  set HKCU\Software\Microsoft\GameBar [AllowAutoGameMode] Dword = 0
+0561 L793   registryValue in  set HKCU\Software\Microsoft\GameBar [AutoGameModeEnabled] Dword = 0
+0562 L794   registryValue in  set HKCU\Software\Microsoft\GameBar [ShowStartupPanel] Dword = 0
+0563 L795   registryValue in  set HKCU\Software\Microsoft\GameBar [UseNexusForGameBarEnabled] Dword = 0
+0564 L796   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR [AppCaptureEnabled] Dword = 0
+0565 L797   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR [AudioCaptureEnabled] Dword = 0
+0566 L798   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR [CursorCaptureEnabled] Dword = 0
+0567 L799   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR [GameDVR_Enabled] Dword = 0
+0568 L800   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR [AllowGameDVR] Dword = 0
+0569 L801   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarPresenceWriter.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0570 L802   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\bcastdvr.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0571 L803   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GamePanel.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0572 L804   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBar.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0573 L805   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarFTServer.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0574 L806   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\GameBarFT.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0575 L807   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\XboxGameBarWidgets.exe [Debugger] Sz = %SystemRoot%\System32\systray.exe
+0576 L808   registryValue in  delete HKCU\System\GameConfigStore [GameDVR_DSEBehavior]
+0577 L809   registryValue in  delete HKCU\System\GameConfigStore [GameDVR_FSEBehavior]
+0578 L810   registryValue in  delete HKCU\System\GameConfigStore [GameDVR_FSEBehaviorMode]
+0579 L811   registryValue in  delete HKCU\System\GameConfigStore [GameDVR_DXGIHonorFSEWindowsCompatible]
+0580 L812   registryValue in  delete HKCU\System\GameConfigStore [GameDVR_EFSEFeatureFlags]
+0581 L813   registryValue in  delete HKCU\System\GameConfigStore [GameDVR_HonorUserFSEBehaviorMode]
+0582 L815   writeStatus   in  Disabling MPO
+0583 L816   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\Dwm [OverlayTestMode] Dword = 5
+0584 L818   writeStatus   in  Disabling CEIP
+0585 L819   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications [NoCloudApplicationNotification] Dword = 1
+0586 L820   registryValue in  set HKLM\Software\Policies\Microsoft\SQMClient\Windows [CEIPEnable] Dword = 0
+0587 L821   registryValue in  set HKLM\Software\Microsoft\SQMClient\Windows [CEIPEnable] Dword = 0
+0588 L822   registryValue in  set HKLM\Software\Microsoft\SQMClient [UploadDisableFlag] Dword = 1
+0589 L824   writeStatus   in  Optimizing Boot Configuration
+0590 L825   run           in  as ti wait=true bcdedit.exe /deletevalue useplatformclock [errorAction=Ignore]
+0591 L826   run           in  as ti wait=true bcdedit.exe /deletevalue useplatformtick [errorAction=Ignore]
+0592 L827   run           in  as ti wait=true bcdedit.exe /set bootmenupolicy legacy
+0593 L828   run           in  as ti wait=true bcdedit.exe /timeout 10
+0594 L829   cmd           in  as ti wait=true label %SystemDrive% XOS
+0595 L830   run           in  as ti wait=true bcdedit.exe /set {current} description "XOS-Playbook-V*"
+0596 L832   writeStatus   in  Disabling DMA Remapping
+0597 L833   powerShell    in  as ti wait=true $policyPath = 'HKLM:\SOFTWARE\Microsoft\PolicyManager\default\DmaGuard\DeviceEnu... [weight=5]
+0598 L868   writeStatus   in  Optimizing Devices
+0599 L869   powerShell    in  as ti wait=true $chassisType = 3; try { $chassis = (Get-WmiObject -Class Win32_SystemEnclosure -... [weight=5]
+0600 L886   writeStatus   in  Enabling MSI Mode
+0601 L887   powerShell    in  as ti wait=true function Set-MSIForClass { param([string]$WmiClass, [int]$MsiValue); foreach ($d... [weight=15]
+0602 L896   powerShell    in  as ti wait=true .\EventChannelBackup.ps1 [errorAction=Ignore]
+0603 L897   writeStatus   in  Optimizing Event Channels
+0604 L898   powerShell    in  as ti wait=true $state = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\XOSToolkit\EventChannelSt... [errorAction=Ignore] [weight=10]
+0605 L919   writeStatus   in  Disabling Process Mitigations
+0606 L920   powerShell    in  as ti wait=true $WarningPreference = 'SilentlyContinue'; try { ForEach ($v in (Get-Command -Name... [weight=10]
+0607 L937   writeStatus   in  Installing XOS
+0608 L938   cmd           in  as ti wait=true taskkill /f /im XOS-CpuService.exe >nul 2>&1 [errorAction=Ignore]
+0609 L942   run           in  as user-elevated wait=true XOS-Toolkit-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon,startmenu...
+0610 L949   writeStatus   in  Applying Device-Specific Settings
+0611 L950   service       in  bam Change startup=3
+0612 L951   run           in  as ti wait=true laptop-desktop.bat 
+0613 L953   writeStatus   in  Applying Version-Specific Settings
+0614 L954   powerShell    in  as user-elevated wait=true $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Err...
+0615 L973   powerShell    in  as user-elevated wait=true .\detect-windows-build.ps1
+0616 L975   writeStatus   in  Optimizing Scheduled Tasks
+0617 L976   powerShell    in  as ti wait=true .\DisableScheduledTasks.ps1 -Mode Core [errorAction=Ignore]
+0618 L977   powerShell    in  as ti wait=true .\DisableScheduledTasks.ps1 -Mode AI [errorAction=Ignore]
+0619 L978   powerShell    in  as ti wait=true .\DisableScheduledTasks.ps1 -Mode Printing [errorAction=Ignore]
+0620 L979   registryKey   in  delete HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\OutlookUpdate
+0621 L980   registryKey   in  delete HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\DevHomeUpdate
+0622 L981   powerShell    in  as ti wait=true $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Err...
+0623 L993   writeStatus   in  Optimizing Network Settings
+0624 L994   cmd           in  as ti wait=true "network.bat"
+0625 L996   writeStatus   in  Removing PC Health Check
+0626 L997   powerShell    in  as user-elevated wait=true .\PCHealthCheck.ps1 [errorAction=Ignore]
+0627 L999   writeStatus   in  Removing AppX Packages
+0628 L1000  taskKill      in  msteams* [errorAction=Ignore]
+0629 L1001  taskKill      in  Widgets [errorAction=Ignore]
+0630 L1002  powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Names @(   'asimov',   'assembly.net',   'ceip',   'clipchamp'... [errorAction=Ignore] [weight=70]
+0631 L1089  powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Names @(   'microsoft.heifimageextension',   'microsoft.vp9vid... [errorAction=Ignore]
+0632 L1101  powerShell    in  as user-elevated wait=true foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Mic...
+0633 L1115  powerShell    in  as ti wait=true @('Microsoft-Windows-Subsystem-Linux','VirtualMachinePlatform','HypervisorPlatfo...
+0634 L1121  service       in  WslService Change startup=4 [errorAction=Ignore]
+0635 L1122  cmd           in  as ti wait=true net stop WslService >nul 2>&1 & taskkill /f /im wslservice.exe >nul 2>&1 & taskk... [errorAction=Ignore]
+0636 L1123  powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Names @('microsoftcorporationii.windowssubsystemforlinux') [errorAction=Ignore]
+0637 L1131  powerShell    in  as ti wait=true $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace...
+0638 L1136  powerShell    in  as ti wait=true Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserS...
+0639 L1150  powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Names @(   'copilotpwa',    'microsoft.copilot' ) [errorAction=Ignore] [weight=10]
+0640 L1162  powerShell    in  as ti wait=true $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\S...
+0641 L1175  powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Names @(   'microsoft.microsoftedge',   'microsoft.microsofted... [errorAction=Ignore] [weight=10]
+0642 L1188  powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Names @(   'msteams',   'MicrosoftTeams' ) [errorAction=Ignore] [weight=10]
+0643 L1200  powerShell    in  as ti wait=true $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\S...
+0644 L1213  file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook (new).lnk
+0645 L1214  file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook.lnk
+0646 L1215  powerShell    in  as ti wait=true Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Win...
+0647 L1221  powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Names @('onedrive') [errorAction=Ignore]
+0648 L1229  powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Names @('microsoft.windows.photos') [errorAction=Ignore] [weight=10]
+0649 L1238  powerShell    in  as ti wait=true $base='HKLM:\SOFTWARE\Classes\Applications\photoviewer.dll'; New-Item "$base\she... [errorAction=Ignore] [weight=10]
+0650 L1255  powerShell    in  as ti wait=true $p='HKLM:\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff'; New-Item "$p\shell\open\... [errorAction=Ignore] [weight=5]
+0651 L1271  powerShell    in  as ti wait=true $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif',... [errorAction=Ignore] [weight=5]
+0652 L1279  powerShell    in  as user-elevated wait=true $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif',... [errorAction=Ignore]
+0653 L1287  powerShell    out as user-elevated wait=true .\RemoveAppx.ps1 -Names @(   'microsoft.xboxapp',   'microsoft.gamingtapp',   'm... [errorAction=Ignore] [weight=15] (option remove-xbox not satisfied)
+0654 L1305  appx          in  ClearCache *Microsoft.Windows.SecHealthUI*
+0655 L1306  powerShell    in  as user-elevated wait=true $manifests=@(); $manifests+=Get-ChildItem "$env:windir\SystemApps\*SecHealthUI*\... [errorAction=Ignore]
+0656 L1315  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy [LetAppsRunInBackground] Dword = 2
+0657 L1316  registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications [GlobalUserOverride] Dword = 1
+0658 L1317  powerShell    in  as user-elevated wait=true $b=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').... [errorAction=Ignore]
+0659 L1329  cmd           in  as user-elevated wait=true reg import TakeOwnership.reg >nul 2>&1
+0660 L1330  powerShell    in  as ti wait=true if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Directory\shell\Ta...
+0661 L1342  powerShell    in  as user-elevated wait=true $classes = @('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellSc...
+0662 L1362  powerShell    in  as user-elevated wait=true $pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }; $...
+0663 L1374  registryValue in  set HKCU\Control Panel\Mouse [MouseSpeed] Sz = 0
+0664 L1375  registryValue in  set HKCU\Control Panel\Mouse [MouseThreshold1] Sz = 0
+0665 L1376  registryValue in  set HKCU\Control Panel\Mouse [MouseThreshold2] Sz = 0
+0666 L1378  powerShell    in  as user-elevated wait=true $executableFilename = 'DeviceCensus.exe'; $registryPath = 'HKCU:\Software\Micros...
+0667 L1401  registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer [DisallowRun] Dword = 1
+0668 L1402  registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\DeviceCensus.exe [Debugger] Sz = %SYSTEMROOT%\System32\taskkill.exe
+0669 L1403  registryValue in  set HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume [value] Dword = 1
+0670 L1404  registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell\ShellUIHosts\CrossDeviceResumeHost [ProcessPath] Sz = %SystemRoot%\system32\ShellHost.exe
+0671 L1405  registryValue in  set HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides [1387020943] Dword = 0
+0672 L1406  registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [EnabledState] Dword = 1
+0673 L1407  registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [EnabledStateOptions] Dword = 0
+0674 L1408  registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [Variant] Dword = 0
+0675 L1409  registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [VariantPayload] Dword = 0
+0676 L1410  registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [VariantPayloadKind] Dword = 0
+0677 L1411  registryValue in  set HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings [DownloadMode] Dword = 0
+0678 L1412  registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization [SystemSettingsDownloadMode] Dword = 0
+0679 L1413  registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Language [Enabled] Dword = 0
+0680 L1415  writeStatus   in  Removing Microsoft Edge
+0681 L1416  taskKill      in  MicrosoftEdgeUpdate [errorAction=Ignore]
+0682 L1417  taskKill      in  msedge [errorAction=Ignore]
+0683 L1418  taskKill      in  msedgewebview2 [errorAction=Ignore]
+0684 L1419  taskKill      in  setup (path contains \Edge) [errorAction=Ignore]
+0685 L1420  powerShell    in  as ti wait=true $ErrorActionPreference = 'Stop'; try {   try {     & '.\RemoveEdge.ps1' -Action ...
+0686 L1436  powerShell    in  as ti wait=true .\RemoveEdge.ps1 -Action BlockUpdater
+0687 L1437  service       in  MicrosoftEdgeElevationService Delete
+0688 L1438  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [InstallDefault] Dword = 0
+0689 L1439  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [UpdateDefault] Dword = 0
+0690 L1440  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [CreateDesktopShortcutDefault] Dword = 0
+0691 L1441  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [DoNotUpdateToEdgeWithChromium] Dword = 1
+0692 L1442  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}] Dword = 0
+0693 L1443  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}] Dword = 0
+0694 L1444  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}] Dword = 0
+0695 L1445  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{65C35B14-6C1D-4122-AC46-7148CC9D6497}] Dword = 0
+0696 L1446  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}] Dword = 0
+0697 L1447  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}] Dword = 0
+0698 L1448  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}] Dword = 0
+0699 L1449  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{65C35B14-6C1D-4122-AC46-7148CC9D6497}] Dword = 0
+0700 L1450  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] Dword = 0
+0701 L1451  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] Dword = 0
+0702 L1452  file          in  delete %SystemDrive%\Users\Public\Desktop\Microsoft Edge.lnk
+0703 L1453  file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk
+0704 L1454  powerShell    in  as user-elevated wait=true Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Int...
+0705 L1462  powerShell    in  as user-elevated wait=true $cmd = 'cmd.exe /c del /F /Q ' + [char]34 + '%USERPROFILE%\Desktop\Microsoft Edg...
+0706 L1469  file          in  delete %windir%\system32\MicrosoftEdgeBCHost.exe
+0707 L1470  file          in  delete %windir%\system32\MicrosoftEdgeCP.exe
+0708 L1471  file          in  delete %windir%\system32\MicrosoftEdgeDevTools.exe
+0709 L1472  file          in  delete %windir%\system32\MicrosoftEdgeSH.exe
+0710 L1473  file          in  delete %ProgramFiles(x86)%\Microsoft\Edge
+0711 L1474  file          in  delete %ProgramFiles%\Microsoft\Edge
+0712 L1475  file          in  delete %ProgramFiles(x86)%\Microsoft\EdgeCore
+0713 L1476  file          in  delete %ProgramFiles%\Microsoft\EdgeCore
+0714 L1477  file          in  delete %ProgramFiles(x86)%\Internet Explorer
+0715 L1478  registryValue in  delete HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [TaskbarMigratedBrowserPin]
+0716 L1479  registryKey   in  delete HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}
+0717 L1480  registryKey   in  delete HKCR\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}
+0718 L1481  registryKey   in  delete HKCR\Interface\{C9C2B807-7731-4F34-81B7-44FF7779522B}
+0719 L1482  registryKey   in  delete HKCR\TypeLib\{C9C2B807-7731-4F34-81B7-44FF7779522B}
+0720 L1483  registryKey   in  delete HKCR\MSEdgeHTM
+0721 L1484  registryKey   in  delete HKCR\MSEdgePDF
+0722 L1485  registryKey   in  delete HKCR\MSEdgeMHT
+0723 L1486  registryKey   in  delete HKCR\AppID\{628ACE20-B77A-456F-A88D-547DB6CEEDD5}
+0724 L1487  registryKey   in  delete HKCR\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
+0725 L1488  registryKey   in  delete HKCR\WOW6432Node\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
+0726 L1489  registryKey   in  delete HKCR\AppID\ie_to_edge_bho.dll
+0727 L1490  registryKey   in  delete HKCR\AppID\{31575964-95F7-414B-85E4-0E9A93699E13}
+0728 L1491  registryKey   in  delete HKCR\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0729 L1492  registryKey   in  delete HKCR\WOW6432Node\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0730 L1493  registryKey   in  delete HKCR\ie_to_edge_bho.IEToEdgeBHO
+0731 L1494  registryKey   in  delete HKCR\ie_to_edge_bho.IEToEdgeBHO.1
+0732 L1495  registryValue in  delete HKCR\.htm\OpenWithProgIds [MSEdgeHTM]
+0733 L1496  registryValue in  delete HKCR\.html\OpenWithProgIds [MSEdgeHTM]
+0734 L1497  registryValue in  delete HKCR\.shtml\OpenWithProgids [MSEdgeHTM]
+0735 L1498  registryValue in  delete HKCR\.svg\OpenWithProgIds [MSEdgeHTM]
+0736 L1499  registryValue in  delete HKCR\.xht\OpenWithProgIds [MSEdgeHTM]
+0737 L1500  registryValue in  delete HKCR\.xhtml\OpenWithProgIds [MSEdgeHTM]
+0738 L1501  registryValue in  delete HKCR\.webp\OpenWithProgids [MSEdgeHTM]
+0739 L1502  registryValue in  delete HKCR\.xml\OpenWithProgIds [MSEdgeHTM]
+0740 L1503  registryValue in  delete HKCR\.pdf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f} [(Default)]
+0741 L1504  registryValue in  delete HKCU\SOFTWARE\RegisteredApplications [Microsoft Edge]
+0742 L1505  registryValue in  delete HKCU\SOFTWARE\Classes\.htm\OpenWithProgids [MSEdgeHTM]
+0743 L1506  registryValue in  delete HKCU\SOFTWARE\Classes\.html\OpenWithProgids [MSEdgeHTM]
+0744 L1507  registryValue in  delete HKCU\SOFTWARE\Classes\.shtml\OpenWithProgids [MSEdgeHTM]
+0745 L1508  registryValue in  delete HKCU\SOFTWARE\Classes\.svg\OpenWithProgids [MSEdgeHTM]
+0746 L1509  registryValue in  delete HKCU\SOFTWARE\Classes\.xht\OpenWithProgids [MSEdgeHTM]
+0747 L1510  registryValue in  delete HKCU\SOFTWARE\Classes\.xhtml\OpenWithProgids [MSEdgeHTM]
+0748 L1511  registryValue in  delete HKCU\SOFTWARE\Classes\.webp\OpenWithProgids [MSEdgeHTM]
+0749 L1512  registryValue in  delete HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts [MSEdgeHTM_microsoft-edge]
+0750 L1513  registryKey   in  delete HKCU\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
+0751 L1514  registryKey   in  delete HKCU\SOFTWARE\Microsoft\Edge
+0752 L1515  registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts [MSEdgeHTM_microsoft-edge]
+0753 L1516  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
+0754 L1517  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\Microsoft Edge
+0755 L1518  registryKey   in  delete HKLM\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge
+0756 L1519  registryValue in  delete HKLM\SOFTWARE\RegisteredApplications [Microsoft Edge]
+0757 L1520  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe
+0758 L1521  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Edge
+0759 L1522  registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Edge
+0760 L1523  registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers [{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}]
+0761 L1524  registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
+0762 L1525  registryKey   in  delete HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\Edge
+0763 L1526  registryKey   in  delete HKLM\SOFTWARE\Microsoft\MediaPlayer\ShimInclusionList\msedge.exe
+0764 L1527  registryValue in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode [MSEdgePath]
+0765 L1528  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}
+0766 L1529  registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}
+0767 L1530  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge
+0768 L1531  registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge
+0769 L1532  powerShell    in  as ti wait=true $adapterRoot = 'HKLM:\SOFTWARE\Microsoft\Internet Explorer\EdgeIntegration\Adapt...
+0770 L1543  registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0771 L1544  registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0772 L1545  registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Ext\PreApproved\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0773 L1546  registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID [{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}]
+0774 L1547  registryValue in  set HKLM\Software\OEM\MicrosoftEdge [AutoLaunchOnLogonBehavior] Dword = 0
+0775 L1549  writeStatus   in  Optimizing Accessibility
+0776 L1550  registryValue in  set HKCU\SOFTWARE\Microsoft\Narrator\NoRoam [WinEnterLaunchEnabled] Dword = 0
+0777 L1551  registryValue in  set HKCU\Control Panel\Accessibility\StickyKeys [Flags] Sz = 506
+0778 L1552  registryValue in  set HKCU\Control Panel\Accessibility\Keyboard Response [Flags] Sz = 2
+0779 L1553  registryValue in  set HKCU\Control Panel\Accessibility\ToggleKeys [Flags] Sz = 34
+0780 L1554  registryValue in  set HKCU\Control Panel\Accessibility\MouseKeys [Flags] Sz = 130
+0781 L1555  registryValue in  set HKCU\Control Panel\Accessibility\HighContrast [Flags] Sz = 4194
+0782 L1558  registryValue in  set HKU\.DEFAULT\Control Panel\Desktop [CriticalAppShutdownCleanupTimeout] Dword = 5000
+0783 L1559  registryValue in  set HKU\.DEFAULT\Control Panel\Desktop [CriticalAppShutdownTimeout] Dword = 5000
+0784 L1560  registryValue in  set HKU\.DEFAULT\Control Panel\Desktop [WaitToKillTimeout] Dword = 5000
+0785 L1562  powerShell    in  as user-elevated wait=true if ([int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion')...
+0786 L1563  powerShell    in  as user-elevated wait=true if ([int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion')...
+0787 L1565  registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System [dontdisplaylastusername] Dword = 0
+0788 L1566  registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\System [dontdisplaylastusername] Dword = 0
+0789 L1569  writeStatus   in  Cleaning Up Taskbar
+0790 L1570  cmd           in  as user-elevated wait=true copy /y "taskbar.bat" "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
+0791 L1572  writeStatus   in  Cleaning Up Locked Leftovers
+0792 L1573  powerShell    in  as ti wait=true $pending = @(); $dirs = @(   ($env:ProgramFiles + '\WindowsApps\Microsoft.HEVCVi...
+0793 L1598  powerShell    in  as ti wait=true $pending = @(); $dirs = @(   ($env:ProgramFiles + '\WindowsApps\MicrosoftCorpora...
+0794 L1620  powerShell    in  as ti wait=true $pending = @(); $dirs = @(   ($env:ProgramFiles + '\WindowsApps\MSTeams_*'),    ...
+0795 L1644  powerShell    in  as ti wait=true $pending = @(); $dirs = @(   ([Environment]::GetFolderPath('ProgramFilesX86') + ...
+0796 L1669  powerShell    in  as ti wait=true $pending = @(); Get-ChildItem ($env:SystemDrive + '\Users\*\AppData\Local\Packag...
+0797 L1687  writeStatus   in  Synchronizing System Time
+0798 L1688  cmd           in  as ti wait=true sc config w32time start=demand & net stop w32time >nul 2>&1 & w32tm /unregister ... [errorAction=Ignore]
+0799 L1690  writeStatus   in  Applying New Account Defaults
+0800 L1691  powerShell    in  as ti wait=true $profileDir = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:...
+0801 L1721  writeStatus   in  Applying Service Grouping
+0802 L1722  powerShell    in  as ti wait=true foreach ($name in @('BFE','DcomLaunch','mpssvc','PlugPlay','Power','SamSs','Even...
+0803 L1733  writeStatus   in  Removing Microsoft Edge Startup Entry
+0804 L1734  powerShell    in  as ti wait=true .\RemoveEdgeStartup.ps1
+0805 L1736  writeStatus   in  Removing Leftovers
+0806 L1737  powerShell    in  as ti wait=true Get-ChildItem -Path $env:TEMP | Where-Object { $_.Name -ne 'AME' } | Remove-Item...
+0807 L1744  powerShell    in  as ti wait=true .\InstallDiagnostics.ps1 -Phase Finish [errorAction=Ignore]
