@@ -240,7 +240,7 @@ The executables land in `target\release`, the installer in `target\installer`.
 
 ## Branding
 
-Wallpapers (`xos-modern-wallpaper.jpg`, `xos-legacy-wallpaper.jpg`, `xos-babyblue.jpg`, `xos_2026wallpaper.jpg`, `phone_wallpaper.jpg`) and the source artwork (`XOS.psd`) are in this repository. The XOS NVIDIA profile (`XOS.nip`) is in `Source/ToolkitRs/resources/Nvidia Profile Inspector`; XOS applies it from the Gaming page.
+Wallpapers (`xos-modern-wallpaper.jpg`, `xos-legacy-wallpaper.jpg`, `xos-babyblue.jpg`, `xos_2026wallpaper.jpg`, `xos-florida.png`, `phone_wallpaper.jpg`) and the source artwork (`XOS.psd`) are in [`branding/`](branding/). The XOS NVIDIA profile (`XOS.nip`) is in `Source/ToolkitRs/resources/Nvidia Profile Inspector`; XOS applies it from the Gaming page.
 
 The XOS name and logo belong to the project. Please don't use them for other projects or modified builds.
 
