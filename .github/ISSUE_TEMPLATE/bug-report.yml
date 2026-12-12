@@ -1,6 +1,7 @@
 name: Bug report
 description: Something in XOS does not work as expected.
 labels: ["bug"]
+assignees: ["imribiy"]
 body:
   - type: markdown
     attributes:
