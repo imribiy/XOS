@@ -30,6 +30,8 @@ Developer betas live on the `dev` branch, stable source on `main`.
 
 Based on Naene's guide. Apply XOS to a stock Windows installation, ideally a fresh one. Don't run it over another optimization playbook or a modified ISO. You can apply a newer XOS release over an existing XOS installation.
 
+The standard way is to install stock Windows and apply XOS from **XOS Setup** (steps 1 to 4). If you prefer installing Windows from a custom ISO, you can optionally build one yourself from your stock Windows ISO before step 2.
+
 ### 1. Before you start
 
 1. **Get XOS.** Download `XOS-Installer-<version>.exe` from the [releases page](https://github.com/imribiy/XOS/releases/latest). It is the only file you need. If you reinstall Windows first, keep it on a USB drive.
@@ -37,7 +39,7 @@ Based on Naene's guide. Apply XOS to a stock Windows installation, ideally a fre
    - Windows 10 22H2 (build 19045)
    - Windows 11 23H2 (22631), 25H2 (26200) and 26H2 (26300)
 
-   Any other version, including older Windows 10 releases, Windows 11 24H2 and the device-only Windows 11 26H1, is refused by XOS. Use the **Pro** edition if you can: on Home, Windows ignores the policy XOS uses to turn off automatic updates.
+   Any other version, including older Windows 10 releases, Windows 11 24H2 and the device-only Windows 11 26H1, is refused by XOS. Use the **Pro** edition if you can: on Home, Windows ignores the policy XOS uses to turn off automatic updates. XOS only tests Pro and Home editions.
 3. **Get a stock ISO.** Download Windows from Microsoft: [Windows 11](https://www.microsoft.com/software-download/windows11) or [Windows 10](https://www.microsoft.com/software-download/windows10). Microsoft only offers the current release. For an older build, or if the Microsoft download fails, these sites offer stock images:
    - [MASSgrave](https://massgrave.dev/genuine-installation-media)
    - [OSclick](https://os.click/en) (downloads can be slow)
@@ -47,19 +49,38 @@ Based on Naene's guide. Apply XOS to a stock Windows installation, ideally a fre
    - [Internet Archive](https://archive.org/details/english_windows_collection) (scroll down and use the side panel to browse the contents)
 
    Whichever source you use, pick one of the supported builds above.
-4. **Choose how to install Windows:** from a USB drive made with Ventoy (recommended) or [Rufus](https://rufus.ie/en/), or without a USB drive using InstallWindowsWithoutUSB. [Installation and setup](#installation-and-setup) in the FAQ explains both and has a video guide for each.
+4. **Choose how to install Windows:** from a USB drive made with Ventoy (recommended) or [Rufus](https://rufus.ie/en/), or without a USB drive using InstallWindowsWithoutUSB. [Installation and setup](#installation-and-setup) in the FAQ explains both and has a video guide for each. If you want to build a custom XOS ISO, do the optional step below before writing the ISO to a USB drive.
+
+### Optional: Build an XOS ISO
+
+> [!NOTE]
+> **This step is optional.** You do not need to build an ISO to use XOS. Installing stock Windows and applying XOS afterwards (steps 2 and 3) is still the standard and recommended method. The ISO builder is included for users who prefer installing Windows from a pre-configured ISO.
+
+**Video guide:** [Building an XOS ISO in XOS Setup (YouTube)](https://youtu.be/g_iKo4zio3Y)
+
+1. **Open the ISO builder.** Install and run XOS on an existing 64-bit Windows PC, open **XOS Setup** in the sidebar, and switch **Mode** from **Install on this PC** to **Build an XOS ISO**.
+2. **1. Source:** click **Choose ISO...** and select your stock 64-bit Windows ISO (one of the supported builds in step 1.2). Pick the **Edition** you want to keep (keeping one edition skips the edition and product key screens during setup and makes the ISO smaller; **Pro** is recommended if you have a license). Under **Playbook**, you can use the built-in playbook, click **Check for updates**, or load an `.apbx` file.
+3. **2. Windows Setup:** optionally configure a local account (no Microsoft account or internet needed), bypass Windows 11 hardware checks (TPM, Secure Boot, RAM, CPU), skip the privacy and region screens, and set your computer name or time zone.
+4. **3. Remove:** optionally tick **Remove XOS-removed apps from the image** and choose any Windows components to remove offline. Removed components cannot be restored without reinstalling Windows. **Deep removal (risky)** is opt-in and uses unsupported servicing changes that can break cumulative updates and cannot be undone by XOS; keeping removals minimal and configuring features later from the XOS app is recommended.
+5. **4. Add:** optionally select a **Drivers folder** and **Updates folder** (`.msu` or `.cab`) to integrate into the ISO, tick **Do not get drivers from Windows Update** if you want to block automatic driver downloads during setup, and choose any Windows features to turn on (such as `.NET Framework 3.5` or `DirectPlay`).
+6. **5. Customize:** pick your XOS playbook options (Defender, UAC, Edge, wallpaper, printing, taskbar and Start Menu cleanup, and optional app removals). Options already removed in step 3 are locked automatically.
+7. **6. Build:** review the **Summary**, optionally enable **Clean up the component store (ResetBase)** to make the ISO smaller, click **Save as...** to pick the output `.iso` path (requires roughly 25 GB or more of free disk space), and click **Build an XOS ISO**. Building takes roughly 5 to 30 minutes depending on your hardware.
+
+XOS never writes directly to a USB drive. Copy the built `.iso` onto a Ventoy USB drive (or write it with Rufus, or install it with InstallWindowsWithoutUSB) and install Windows from it. You do not need to download XOS or the playbook again: XOS installs and applies automatically on first sign-in, so you can skip step 3 and continue at [step 4](#4-after-installation).
 
 ### 2. Install Windows
 
 1. **Stay offline.** Disconnect the network cable and don't join Wi-Fi before the first boot. This avoids updates during setup and lets you make a local account. If you want updates during setup, stay connected, but you will need the next step to avoid a Microsoft account.
-2. **Create a local account.** On Windows 11, when setup asks for a network or a Microsoft account, press `Shift + F10` and run `start ms-cxh:localonly`, then create a local account. On older Windows 11 builds where that does nothing, run `oobe\bypassnro` instead; the PC restarts and offers "I don't have internet". On Windows 10, choose "Offline account" (or "Domain join instead" on Pro).
-3. **Turn off Smart App Control** (Windows 11): Windows Security > App & browser control > Smart App Control settings > Off. When it is on, it can block XOS, which has no paid signing certificate. Once off, Smart App Control can only be turned back on by reinstalling Windows.
+2. **Create a local account.** (Skip if you pre-configured a local account in an XOS ISO.) On Windows 11, when setup asks for a network or a Microsoft account, press `Shift + F10` and run `start ms-cxh:localonly`, then create a local account. On older Windows 11 builds where that does nothing, run `oobe\bypassnro` instead; the PC restarts and offers "I don't have internet". On Windows 10, choose "Offline account" (or "Domain join instead" on Pro).
+3. **Turn off Smart App Control** (Windows 11, stock install only): Windows Security > App & browser control > Smart App Control settings > Off. When it is on, it can block XOS, which has no paid signing certificate. Once off, Smart App Control can only be turned back on by reinstalling Windows.
 
 ### 3. Apply XOS
 
+> Skip this step if you installed Windows from an XOS ISO built in the optional step above: XOS installs and applies automatically on first sign-in.
+
 1. Uninstall any third-party antivirus; XOS does not install while one is registered.
 2. Run `XOS-Installer-<version>.exe` and open XOS. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
-3. Open **XOS Setup** in XOS's sidebar. Under **Requirements**, click **Open Windows Security**, turn off **Tamper Protection** and **Real-time protection** there, go back to XOS and click **Re-check**. Every requirement must show OK.
+3. Open **XOS Setup** in XOS's sidebar (keep **Mode** set to **Install on this PC**). Under **Requirements**, click **Open Windows Security**, turn off **Tamper Protection** and **Real-time protection** there, go back to XOS and click **Re-check**. Every requirement must show **Met** / OK.
 4. Pick your options (Defender, UAC, Edge, wallpaper, printing and the optional removals). The defaults suit most people.
 5. Save your work, close your other apps and click **Install**. It can take a while; don't turn the PC off. Windows restarts by itself at the end, unless you untick **Restart automatically when finished**.
 
@@ -105,7 +126,7 @@ If you dual-boot, [InstallWindowsWithoutUSB](https://github.com/imribiy/InstallW
 https://github.com/user-attachments/assets/29b0c219-ed0b-4ef0-baef-7e72aed6499c
 
 **Why a playbook instead of a custom ISO?**
-A playbook is a script that XOS runs on your own installation of stock Windows; it applies all of XOS's optimizations, removals and tweaks in one go. Because Windows itself is untouched, drivers and Windows Update work far better than on a modified ISO, and both Home and Pro editions are supported. The trade-off is that stock Windows installs some extra apps and drivers of its own before you apply XOS. XOS no longer ships ISOs.
+A playbook is a script that XOS runs on your own installation of stock Windows; it applies all of XOS's optimizations, removals and tweaks in one go. Because Windows itself is untouched, drivers and Windows Update work far better than on a modified ISO, and both Home and Pro editions are supported. The trade-off is that stock Windows installs some extra apps and drivers of its own before you apply XOS. XOS does not ship pre-built ISOs, and applying the playbook to stock Windows is still the recommended way. If you prefer installing from a custom ISO, you can optionally build one yourself from your stock Windows image using **Build an XOS ISO** in **XOS Setup** (see [Optional: Build an XOS ISO](#optional-build-an-xos-iso)).
 
 **Can I update XOS without reinstalling Windows?**
 Yes. Update XOS when it offers a new version, then open **XOS Setup** and click **Upgrade** to apply the newer playbook over your current installation. Running it again also helps after a large Windows update, which can reset some settings or bring back removed apps.
@@ -188,9 +209,11 @@ FiveM needs some services that XOS turns off. Click **Enable FiveM Services** on
 
 Most items show their current state and have their own apply, enable, disable or restore control. You can undo one change without resetting the rest. The app is written in Rust with a [Slint](https://slint.dev) interface and asks for administrator rights on launch.
 
+- **XOS Setup:** install or upgrade the XOS playbook on your PC, check for playbook updates, or optionally build a custom XOS Windows ISO from a stock image.
 - **System:** Defender, UAC, notifications, power savings, the XOS power plan, hibernation, virtualization (VBS/HVCI), Hyper-V, RDP, Windows Search and service grouping.
 - **Visuals:** themes, Alt-Tab style, Widgets, shell folder entries, the power plan context menu, Open-Shell with the XOS skin, and file security prompts.
 - **Gaming:** Game Bar, fullscreen and windowed-game optimizations, CPU/GPU priorities, hardware-accelerated GPU scheduling, VRR, Auto HDR, overlays, and Nvidia/AMD GPU tweaks.
+- **MSI Mode and Services:** configure Message Signaled Interrupts (MSI) and interrupt priority on supported PCI devices, and inspect or toggle Windows services.
 - **CPU affinity:** per-process CPU Set or affinity rules through `XOS-CpuService`, with presets for hybrid and multi-CCD CPUs.
 - **Network and peripherals:** Wi-Fi, Bluetooth, VPN, adapter tweaks, Edge auto-install, WebView2 install/removal, USB power saving, printing, serial ports and clipboard features.
 - **Apps and cleanup:** Chocolatey installs, AppX removal, startup entries, driver store cleanup and disk cleanup.
