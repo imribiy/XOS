@@ -845,6 +845,19 @@ pub fn run(pages: Vec<Arc<dyn Page>>) -> Result<(), slint::PlatformError> {
     }
     {
         let s = shell.clone();
+        ui.on_open_support(move || {
+            let host = s.host();
+            std::thread::spawn(move || {
+                log::log("[UI] Support XOS clicked");
+                if !xos_sys::shell_start(xos_core::github::KOFI_URL, "") {
+                    log::log(&format!("[UI] Could not open {}", xos_core::github::KOFI_URL));
+                    host.error(&format!("The browser could not be opened.\n\n{}", xos_core::github::KOFI_URL), "XOS");
+                }
+            });
+        });
+    }
+    {
+        let s = shell.clone();
         crate::settings::on_theme_changed(move |dark| {
             s.ui(move |me, ui| me.set_dark(dark, &ui));
         });

@@ -505,6 +505,16 @@ impl Page for AboutPage {
                 .actions(vec![Control::button("github", "Open GitHub", BtnStyle::Enable)]),
             )
             .card(
+                Card::new(
+                    "support",
+                    "Support XOS",
+                    "XOS has always been free and always will remain free. Donations are optional and help support ongoing development.",
+                )
+                .not_searchable()
+                .full_width()
+                .actions(vec![Control::button("kofi", "Support on Ko-fi", BtnStyle::Action)]),
+            )
+            .card(
                 Card::new("slint", "", "").not_searchable().full_width().controls(vec![
                     Control::muted("Made with Slint"),
                     Control::button("slint.link", "slint.dev", BtnStyle::Link),
@@ -522,6 +532,7 @@ impl Page for AboutPage {
         }
         match event.control.as_str() {
             "github" => open_link(host, GITHUB_URL),
+            "kofi" => open_link(host, xos_core::github::KOFI_URL),
             "slint.link" => open_link(host, SLINT_URL),
             _ => {}
         }
@@ -590,7 +601,7 @@ mod tests {
             .flat_map(|r| r.controls.iter())
             .map(|c| c.id.as_str())
             .collect();
-        for id in ["github", "slint.link"] {
+        for id in ["github", "kofi", "slint.link"] {
             assert!(ids.contains(&id));
         }
         let texts: Vec<&str> = model

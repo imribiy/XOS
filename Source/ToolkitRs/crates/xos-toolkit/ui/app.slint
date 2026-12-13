@@ -130,6 +130,7 @@ export component AppWindow inherits Window {
     callback navigate(string);
     callback search-changed(string);
     callback open-settings();
+    callback open-support();
     in property <bool> settings-active;
     callback banner-dismiss();
     callback banner-reboot();
@@ -234,6 +235,51 @@ export component AppWindow inherits Window {
                                 clicked => { root.navigate(item.id); }
                             }
                         }
+                    }
+                }
+                Rectangle {
+                    height: 32px;
+                    border-radius: 7px;
+                    border-color: Theme.accent-blue;
+                    border-width: support-fs.has-focus ? 1px : 0px;
+                    background: support-ta.has-hover ? Theme.hover-overlay : transparent;
+                    accessible-role: button;
+                    accessible-label: "Support XOS on Ko-fi";
+                    accessible-id: "nav/support";
+                    accessible-action-default => { if (!Modal.open) { root.open-support(); } }
+                    accessible-delegate-focus: 0;
+                    support-fs := FocusScope {
+                        enabled: !Modal.open;
+                        key-pressed(e) => {
+                            if (e.repeat) { return accept; }
+                            if (e.text == " " || e.text == Key.Return) { root.open-support(); return accept; }
+                            return reject;
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        Text {
+                            accessible-role: none;
+                            text: "\u{EB51}";
+                            font-family: "Segoe MDL2 Assets";
+                            font-size: 13px;
+                            color: Theme.accent-red;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            accessible-role: none;
+                            text: "Support XOS";
+                            font-size: 12px;
+                            font-weight: 500;
+                            color: Theme.text-secondary;
+                            vertical-alignment: center;
+                        }
+                    }
+                    support-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-support(); }
                     }
                 }
                 Rectangle {
