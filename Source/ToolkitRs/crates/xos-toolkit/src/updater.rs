@@ -127,10 +127,11 @@ pub fn check(channel: Channel) -> Check {
     result
 }
 
-pub fn check_for_setup() -> Result<(), String> {
-    match check(crate::settings::channel()) {
+pub fn check_for_setup() -> Result<&'static str, String> {
+    let channel = crate::settings::channel();
+    match check(channel) {
         Check::Failed(e) => Err(e),
-        _ => Ok(()),
+        _ => Ok(channel.title()),
     }
 }
 

@@ -59,7 +59,7 @@ struct State {
 }
 
 pub struct SetupPage {
-    check_updates: fn() -> Result<(), String>,
+    check_updates: fn() -> Result<&'static str, String>,
     state: Mutex<State>,
     run: Mutex<Option<RunHandle>>,
     build: Mutex<Option<Arc<BuildHandle>>>,
@@ -130,10 +130,10 @@ fn result_tone(result: RunResult) -> Tone {
 
 impl SetupPage {
     pub fn new() -> Self {
-        Self::with_update_check(|| Ok(()))
+        Self::with_update_check(|| Ok("Stable"))
     }
 
-    pub fn with_update_check(check_updates: fn() -> Result<(), String>) -> Self {
+    pub fn with_update_check(check_updates: fn() -> Result<&'static str, String>) -> Self {
         Self {
             check_updates,
             state: Mutex::new(State {
@@ -534,8 +534,8 @@ impl SetupPage {
         let found = (self.check_updates)();
         self.update(|s| {
             s.update_status = match found {
-                Ok(()) if playbook_update::newer_than(&current).is_some() => None,
-                Ok(()) => Some(("No newer playbook is published.".to_string(), Tone::Green)),
+                Ok(_) if playbook_update::newer_than(&current).is_some() => None,
+                Ok(channel) => Some((format!("No newer playbook is published on the {channel} channel."), Tone::Green)),
                 Err(e) => Some((e, Tone::Red)),
             };
         });
@@ -1256,5 +1256,25 @@ mod tests {
             .unwrap();
         assert!(!button.enabled);
         assert_eq!(button.text, "Install");
+    }
+
+    #[test]
+    fn playbook_check_names_the_channel() {
+        playbook_update::forget();
+        let host = xos_core::host::NullHost;
+        let stable = SetupPage::with_update_check(|| Ok("Stable"));
+        stable.ensure_conf();
+        stable.handle(&host, &Event { card: String::new(), control: "playbook_check".into(), kind: EventKind::Click });
+        assert_eq!(
+            stable.snapshot().update_status,
+            Some(("No newer playbook is published on the Stable channel.".to_string(), Tone::Green))
+        );
+        let beta = SetupPage::with_update_check(|| Ok("Beta"));
+        beta.ensure_conf();
+        beta.handle(&host, &Event { card: String::new(), control: "playbook_check".into(), kind: EventKind::Click });
+        assert_eq!(
+            beta.snapshot().update_status,
+            Some(("No newer playbook is published on the Beta channel.".to_string(), Tone::Green))
+        );
     }
 }
