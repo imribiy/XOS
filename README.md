@@ -78,11 +78,15 @@ XOS never writes directly to a USB drive. Copy the built `.iso` onto a Ventoy US
 
 > Skip this step if you installed Windows from an XOS ISO built in the optional step above: XOS installs and applies automatically on first sign-in.
 
+**Video guide:**
+
+https://github.com/user-attachments/assets/0d2ae2e7-cd53-4f51-a7e7-e49f8a92c70a
+
 1. Uninstall any third-party antivirus; XOS does not install while one is registered.
-2. Run `XOS-Installer-<version>.exe` and open XOS. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
-3. Open **XOS Setup** in XOS's sidebar (keep **Mode** set to **Install on this PC**). Under **Requirements**, click **Open Windows Security**, turn off **Tamper Protection** and **Real-time protection** there, go back to XOS and click **Re-check**. Every requirement must show **Met** / OK.
-4. Pick your options (Defender, UAC, Edge, wallpaper, printing and the optional removals). The defaults suit most people.
-5. Save your work, close your other apps and click **Install**. It can take a while; don't turn the PC off. Windows restarts by itself at the end, unless you untick **Restart automatically when finished**.
+2. Run `XOS-Installer-<version>.exe` and open XOS. If your browser blocks the download, choose **Keep**, then **Keep anyway**; if Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Dismiss the notice on first launch with **OK**.
+3. Open **XOS Setup** in XOS's sidebar (keep **Mode** set to **Install on this PC**). Under **Requirements**, click **Open Windows Security**, turn off **Real-time protection**, **Cloud-delivered protection** and **Tamper Protection**, and make sure **Smart App Control** is **Off** (Windows 11, step 2.3). Go back to XOS and click **Re-check**; every requirement must show **OK** (**Met**).
+4. Optionally click **Check for updates** under **Playbook** if you are online, then pick your options (Defender, UAC, Edge, wallpaper, printing and the optional removals). The defaults suit most people.
+5. Save your work, close your other apps and click **Install** (confirm with **Yes**). It takes roughly 5 to 20 minutes depending on your hardware; don't turn the PC off. Windows signs out and restarts by itself at the end, unless you untick **Restart automatically when finished**.
 
 Already using XOS? The same page shows **Upgrade** when it has a newer playbook than the one on your PC. XOS also tells you when a new version of itself or of the playbook is out.
 
