@@ -56,7 +56,9 @@ The standard way is to install stock Windows and apply XOS from **XOS Setup** (s
 > [!NOTE]
 > **This step is optional.** You do not need to build an ISO to use XOS. Installing stock Windows and applying XOS afterwards (steps 2 and 3) is still the standard and recommended method. The ISO builder is included for users who prefer installing Windows from a pre-configured ISO.
 
-**Video guide:** [Building an XOS ISO in XOS Setup (YouTube)](https://youtu.be/g_iKo4zio3Y)
+**Video guide:**
+
+https://github.com/user-attachments/assets/3d684883-2d65-4a4e-81f9-965100f6ae4f
 
 1. **Open the ISO builder.** Install and run XOS on an existing 64-bit Windows PC, open **XOS Setup** in the sidebar, and switch **Mode** from **Install on this PC** to **Build an XOS ISO**.
 2. **1. Source:** click **Choose ISO...** and select your stock 64-bit Windows ISO (one of the supported builds in step 1.2). Pick the **Edition** you want to keep (keeping one edition skips the edition and product key screens during setup and makes the ISO smaller; **Pro** is recommended if you have a license). Under **Playbook**, you can use the built-in playbook, click **Check for updates**, or load an `.apbx` file.
