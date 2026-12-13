@@ -212,7 +212,12 @@ pub fn launch_code(ctx: &ExecCtx, l: &Launch) -> Result<Option<u32>, Failure> {
         return Ok(None);
     }
     let (timeout, _) = effective_timeout(l.spec.timeout_ms);
-    match proc.wait(Some(timeout)) {
+    let cancel_flag = ctx.run_dir.join(crate::runner::CANCEL_FLAG);
+    match proc.wait_cancelable(Some(timeout), &cancel_flag) {
+        WaitOutcome::Cancelled => {
+            proc.kill_tree();
+            Err(Failure::cancelled())
+        }
         WaitOutcome::TimedOut => {
             proc.kill_tree();
             Err(Failure::new(timeout_text(l.label, l.spec.timeout_ms)))

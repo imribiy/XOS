@@ -468,9 +468,14 @@ fn privileged_retry(mapped: &MappedPath, op: &RegFallback) -> Result<(), String>
     }
 }
 
-fn retry_chain(ctx: &ExecCtx, mapped: &MappedPath, summary: &str, op: &RegFallback) -> Result<(), String> {
+enum RetryError {
+    Refused(String),
+    Cancelled,
+}
+
+fn retry_chain(ctx: &ExecCtx, mapped: &MappedPath, summary: &str, op: &RegFallback) -> Result<(), RetryError> {
     if matches!(op, RegFallback::DeleteKey { .. }) {
-        check_delete_key(mapped)?;
+        check_delete_key(mapped).map_err(RetryError::Refused)?;
     }
     if privileged_retry(mapped, op).is_ok() {
         return Ok(());
@@ -492,12 +497,16 @@ fn retry_chain(ctx: &ExecCtx, mapped: &MappedPath, summary: &str, op: &RegFallba
     };
     match launch_code(ctx, &l) {
         Ok(Some(0)) => Ok(()),
-        Ok(code) => Err(format!(
+        Ok(code) => Err(RetryError::Refused(format!(
             "{}; the retry as TrustedInstaller was refused too (exit code {}). The value is protected on this Windows image and was left as it is.",
             summary,
             code.map(|c| c.to_string()).unwrap_or_else(|| "unknown".into())
-        )),
-        Err(e) => Err(format!("{}; the retry as TrustedInstaller failed: {}", summary, e.summary)),
+        ))),
+        Err(e) if e.cancelled => Err(RetryError::Cancelled),
+        Err(e) => Err(RetryError::Refused(format!(
+            "{}; the retry as TrustedInstaller failed: {}",
+            summary, e.summary
+        ))),
     }
 }
 
@@ -522,7 +531,8 @@ pub fn apply_entry(ctx: &ExecCtx, mapped: &MappedPath, op: RegFallback) -> Actio
     };
     match retry_chain(ctx, mapped, &f.summary, &op) {
         Ok(()) => Ok(()),
-        Err(refused) => {
+        Err(RetryError::Cancelled) => Err(Failure::cancelled()),
+        Err(RetryError::Refused(refused)) => {
             ctx.log.info(&refused);
             Err(f)
         }
@@ -544,7 +554,8 @@ fn with_fallback(
     ctx.log.info("Access denied; retrying with higher rights.");
     match retry_chain(ctx, mapped, &f.summary, &op) {
         Ok(()) => Ok(()),
-        Err(refused) => {
+        Err(RetryError::Cancelled) => Err(Failure::cancelled()),
+        Err(RetryError::Refused(refused)) => {
             ctx.log.info(&refused);
             if ctx.defer_refused {
                 let entry = super::deferred::DeferredEntry::from_op(mapped, &op, path, ctx.line.load(Ordering::Relaxed));

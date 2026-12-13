@@ -3189,6 +3189,7 @@
    "command": ".\\WidgetsPolicy.ps1",
    "exeDir": "true",
    "runas": "currentUserElevated",
+   "timeout": "120000",
    "wait": "true"
   },
   "tag": "powerShell"

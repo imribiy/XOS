@@ -19,6 +19,7 @@ pub struct Failure {
     pub detail: Option<String>,
     pub summary: String,
     pub denied: bool,
+    pub cancelled: bool,
 }
 
 pub const ERROR_ACCESS_DENIED: i32 = 5;
@@ -33,6 +34,7 @@ impl Failure {
             detail: None,
             summary: summary.into(),
             denied: false,
+            cancelled: false,
         }
     }
 
@@ -41,6 +43,7 @@ impl Failure {
             detail: Some(detail.into()),
             summary: summary.into(),
             denied: false,
+            cancelled: false,
         }
     }
 
@@ -49,6 +52,16 @@ impl Failure {
             detail: Some(detail.into()),
             summary: summary.into(),
             denied: true,
+            cancelled: false,
+        }
+    }
+
+    pub fn cancelled() -> Failure {
+        Failure {
+            detail: None,
+            summary: "Run cancelled by the user.".to_string(),
+            denied: false,
+            cancelled: true,
         }
     }
 

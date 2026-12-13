@@ -360,9 +360,9 @@ fn refresh_policy() -> (bool, String) {
     let gpupdate = format!(r"{}\gpupdate.exe", system_directory());
     let ok = run_cmd_opts(
         &gpupdate,
-        "/target:computer /force",
+        "/target:computer /force /wait:60",
         &CmdOptions {
-            timeout_ms: Some(180000),
+            timeout_ms: Some(120000),
             standard_input: Some("N\r\n"),
             ..Default::default()
         },
