@@ -4,7 +4,7 @@
 #define MyAppName "XOS"
 #define MyAppDirName "XOS Toolkit"
 #define OldAppName "XOS Toolkit"
-#define MyAppVersion "1.1.2"
+#define MyAppVersion "1.1.3"
 #define MyAppPublisher "imribiy"
 #define MyAppExeName "XOS-Toolkit.exe"
 #define MyAppURL "https://github.com/imribiy/xos"

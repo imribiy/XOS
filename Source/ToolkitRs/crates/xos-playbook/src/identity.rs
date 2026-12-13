@@ -423,9 +423,11 @@ pub struct Proc {
     pub note: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaitOutcome {
     Exited(u32),
     TimedOut,
+    Cancelled,
 }
 
 impl Proc {
@@ -438,6 +440,36 @@ impl Proc {
                 WaitOutcome::Exited(code)
             } else {
                 WaitOutcome::TimedOut
+            }
+        }
+    }
+
+    pub fn wait_cancelable(&self, timeout_ms: Option<u32>, cancel_flag: &Path) -> WaitOutcome {
+        let start = std::time::Instant::now();
+        let limit = timeout_ms.map(|ms| std::time::Duration::from_millis(u64::from(ms)));
+        loop {
+            if cancel_flag.exists() {
+                return WaitOutcome::Cancelled;
+            }
+            let slice_ms = match limit {
+                Some(total) => {
+                    let Some(rem) = total.checked_sub(start.elapsed()) else {
+                        return WaitOutcome::TimedOut;
+                    };
+                    if rem.is_zero() {
+                        return WaitOutcome::TimedOut;
+                    }
+                    (rem.as_millis().min(250) as u32).max(1)
+                }
+                None => 250,
+            };
+            unsafe {
+                let r = WaitForSingleObject(self.process.0, slice_ms);
+                if r == WAIT_OBJECT_0 {
+                    let mut code = 0u32;
+                    let _ = GetExitCodeProcess(self.process.0, &mut code);
+                    return WaitOutcome::Exited(code);
+                }
             }
         }
     }
@@ -665,5 +697,35 @@ mod tests {
             ..spec
         };
         assert_eq!(final_command_line(&spec).unwrap(), "a");
+    }
+
+    #[test]
+    fn wait_cancelable_interrupts_running_process() {
+        let flag = std::env::temp_dir().join(format!(
+            "xos-cancel-test-{}.flag",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&flag);
+        let spec = SpawnSpec {
+            command_line: "cmd.exe /c ping -n 30 127.0.0.1 >nul".into(),
+            cwd: None,
+            runas: RunAs::System,
+            xsudo: None,
+            workdir: None,
+            breakaway: false,
+        };
+        let proc = spawn(&spec, &UserInfo::default()).expect("spawn");
+        let flag_writer = flag.clone();
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            let _ = std::fs::write(&flag_writer, b"cancel");
+        });
+        let started = std::time::Instant::now();
+        let outcome = proc.wait_cancelable(Some(10_000), &flag);
+        proc.kill_tree();
+        let _ = writer.join();
+        let _ = std::fs::remove_file(&flag);
+        assert_eq!(outcome, WaitOutcome::Cancelled);
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
     }
 }

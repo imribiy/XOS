@@ -445,7 +445,7 @@ impl SetupPage {
         .enabled(!s.running)]);
         if s.running || s.view.fraction > 0.0 || !s.view.status.is_empty() {
             let text = if s.view.cancelling {
-                "Cancelling after the current step...".to_string()
+                "Stopping installation...".to_string()
             } else if s.view.status.is_empty() {
                 "Starting...".to_string()
             } else {
@@ -803,7 +803,7 @@ impl SetupPage {
 
     fn cancel(&self, host: &dyn Host) {
         if !host.confirm(
-            "Stop the run? The step that is running now finishes first, and the steps already applied stay applied.",
+            "Cancel XOS Setup now?\n\nStopping the playbook in the middle of an install can break your system or leave Windows in an inconsistent state, and is strongly not recommended. Steps already applied will stay applied, and the current step will be terminated immediately.\n\nAre you sure you want to stop the installation?",
             TITLE,
             Icon::Warning,
         ) {
@@ -817,7 +817,7 @@ impl SetupPage {
             Some(Ok(())) => {
                 self.update(|s| s.view.cancelling = true);
                 log::op("Setup: cancel requested");
-                host.set_status("XOS Setup: cancelling after the current step.");
+                host.set_status("XOS Setup: stopping the current step...");
                 host.publish(self.model());
             }
             Some(Err(e)) => {

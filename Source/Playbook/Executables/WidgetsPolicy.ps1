@@ -192,7 +192,7 @@ try { Write-FileReplace $polPath $polBytes } catch {
     exit 0
 }
 
-$gpOutput = 'N' | & (Join-Path $env:SystemRoot 'System32\gpupdate.exe') /target:computer /force 2>&1
+$gpOutput = 'N' | & (Join-Path $env:SystemRoot 'System32\gpupdate.exe') /target:computer /force /wait:60 2>&1
 $gpExit = $LASTEXITCODE
 $gpLast = ($gpOutput | Where-Object { "$_".Trim() } | Select-Object -Last 1)
 

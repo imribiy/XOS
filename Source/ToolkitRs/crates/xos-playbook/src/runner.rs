@@ -432,6 +432,11 @@ fn run_locked(run_dir: &Path) -> RunResult {
             let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::execute(&ctx, action)))
                 .unwrap_or_else(|_| Err(Failure::new("The action panicked inside the engine.")));
             if let Err(f) = outcome {
+                if f.cancelled {
+                    log.info("Run cancelled by the user.");
+                    cancelled = true;
+                    break;
+                }
                 match classify(&f, action.error_action) {
                     FailureOutcome::Warn => {
                         let text = f.warning_text();
