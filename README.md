@@ -269,12 +269,6 @@ Wallpapers (`xos-modern-wallpaper.jpg`, `xos-legacy-wallpaper.jpg`, `xos-babyblu
 
 The XOS name and logo belong to the project. Please don't use them for other projects or modified builds.
 
-## Support
-
-XOS has always been free and always will remain free. Donations are completely optional and help support ongoing development.
-
-[![Support XOS on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/imribiy)
-
 ## Credits
 
 - Nvidia Profile Inspector by Orbmu2k (MIT) and the Chocolatey installer (Apache 2.0) are bundled in the XOS installer; each keeps its own licence.
