@@ -3,6 +3,7 @@ pub const LEGACY_REPO: &str = "imribiy/xos-toolkit";
 pub const RELEASES_API: &str = "https://api.github.com/repos/imribiy/XOS/releases?per_page=100";
 pub const RELEASES_PAGE: &str = "https://github.com/imribiy/XOS/releases";
 pub const NEW_ISSUE_URL: &str = "https://github.com/imribiy/XOS/issues/new";
+pub const KOFI_URL: &str = "https://ko-fi.com/imribiy";
 
 pub const BETA_SUFFIX: &str = "-beta";
 

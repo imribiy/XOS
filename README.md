@@ -2,6 +2,8 @@
 
 XOS is a Windows optimization suite for gaming and privacy. It removes bloat, turns off telemetry and background noise, and tunes Windows for low latency, while keeping every change reversible from the XOS app.
 
+[![Support XOS on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/imribiy)
+
 ## Download
 
 **[Get the latest XOS release](https://github.com/imribiy/XOS/releases/latest)**: download `XOS-Installer-<version>.exe`. Earlier releases are on the [releases page](https://github.com/imribiy/XOS/releases).
@@ -20,7 +22,7 @@ This repository holds everything public about XOS.
 | `Source/Playbook` | The XOS playbook: the configuration and helper scripts XOS applies to Windows. It is built into XOS |
 | `Source/ToolkitRs` | XOS, the desktop app for applying and undoing XOS tweaks one at a time, with the XOS-CpuService CPU affinity companion |
 | `XSudo` | XSudo, the elevation helper that runs programs as TrustedInstaller |
-| `.github` | The bug report form |
+| `.github` | Bug report form, code owners and funding links |
 
 Developer betas live on the `dev` branch, stable source on `main`.
 
@@ -243,6 +245,12 @@ The executables land in `target\release`, the installer in `target\installer`.
 Wallpapers (`xos-modern-wallpaper.jpg`, `xos-legacy-wallpaper.jpg`, `xos-babyblue.jpg`, `xos_2026wallpaper.jpg`, `xos-florida.png`, `phone_wallpaper.jpg`) and the source artwork (`XOS.psd`) are in [`branding/`](branding/). The XOS NVIDIA profile (`XOS.nip`) is in `Source/ToolkitRs/resources/Nvidia Profile Inspector`; XOS applies it from the Gaming page.
 
 The XOS name and logo belong to the project. Please don't use them for other projects or modified builds.
+
+## Support
+
+XOS has always been free and always will remain free. Donations are completely optional and help support ongoing development.
+
+[![Support XOS on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/imribiy)
 
 ## Credits
 

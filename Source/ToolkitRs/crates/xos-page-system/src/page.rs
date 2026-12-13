@@ -2149,7 +2149,7 @@ impl Page for SystemPage {
             &st,
             "notif",
             "Notifications",
-            "Windows pop-up notifications and system alerts. Needed by apps like WhatsApp, Snipping Tool, the Xbox app and most Store apps to show their alerts. Requires a restart.",
+            "Windows pop-up notifications and system alerts. Required by the NVIDIA app, and needed by apps like WhatsApp, Snipping Tool, the Xbox app and most Store apps to show their alerts. Requires a restart.",
         ));
         m = m.card(toggle_card(
             &st,
