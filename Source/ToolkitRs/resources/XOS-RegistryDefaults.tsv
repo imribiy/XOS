@@ -73,6 +73,29 @@ HKCU\System\GameConfigStore	GameDVR_DXGIHonorFSEWindowsCompatible	dword	0	*
 HKCU\System\GameConfigStore	GameDVR_EFSEFeatureFlags	dword	0	*
 HKLM\SOFTWARE\Policies\Microsoft\Windows\System	AllowClipboardHistory	delete		*
 HKCU\Software\Microsoft\Clipboard	EnableClipboardHistory	delete		*
+# Policy and override keys absent on stock Windows
+HKLM\SYSTEM\CurrentControlSet\Control\Session Manager	DisableWpbtExecution	delete		*
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System	EnableLinkedConnections	delete		*
+HKCU\Software\Microsoft\Multimedia\Audio	UserDuckingPreference	delete		*
+HKLM\SYSTEM\Setup\UpgradeNotification	UpgradeAvailable	delete		*
+HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings	HideMCTLink	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\WindowsMediaPlayer	DisableAutoUpdate	delete		*
+HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe	BlockedOobeUpdaters	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection	LimitDumpCollection	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection	LimitDiagnosticLogCollection	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection	DisableDiagnosticDataViewer	delete		*
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Diagnostics\DiagTrack\EventTranscriptKey	EnableEventTranscript	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Settings	DisableSendGenericDriverNotFoundToWER	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Settings	DisableSendRequestAdditionalSoftwareToWER	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{9c5a40da-b965-4fc3-8781-88dd50a6299d}	ScenarioExecutionEnabled	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer	DisableGraphRecentItems	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\StorageSense	AllowStorageSenseGlobal	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\StorageHealth	AllowDiskHealthModelUpdates	delete		*
+HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance	MaintenanceDisabled	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance	WakeUp	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat	AITEnable	delete		*
+HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat	DisablePCA	delete		*
+HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU	NoAUAsDefaultShutdownOption	delete		*
 # HKDU rows are the Default user profile hive (C:\Users\Default\NTUSER.DAT), loaded by the uninstall; the playbook writes the same values there for new accounts.
 HKDU\Software\Microsoft\Windows\CurrentVersion\PushNotifications	ToastEnabled	delete		*
 HKDU\Software\Microsoft\Clipboard	EnableClipboardHistory	delete		*
@@ -84,3 +107,4 @@ HKDU\Software\Microsoft\Windows\CurrentVersion\GameDVR	AppCaptureEnabled	delete	
 HKDU\Software\Microsoft\Windows\CurrentVersion\GameDVR	AudioCaptureEnabled	delete		*
 HKDU\Software\Microsoft\Windows\CurrentVersion\GameDVR	CursorCaptureEnabled	delete		*
 HKDU\Software\Microsoft\Windows\CurrentVersion\GameDVR	GameDVR_Enabled	delete		*
+HKDU\Software\Microsoft\Multimedia\Audio	UserDuckingPreference	delete		*

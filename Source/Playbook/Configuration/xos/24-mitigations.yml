@@ -1,0 +1,32 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Disabling Process Mitigations'}
+  - !powerShell:
+      wait: true
+      weight: 10
+      command: >-
+        $WarningPreference = 'SilentlyContinue'; try { ForEach ($v in (Get-Command -Name 'Set-ProcessMitigation').Parameters['Disable'].Attributes.ValidValues) { Set-ProcessMitigation -SYSTEM -Disable $v.ToString() -ErrorAction SilentlyContinue } } catch {};
+        $kernelKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel';
+        $maskLength = 38;
+        try { $existing = (Get-ItemProperty -Path $kernelKey -ErrorAction SilentlyContinue).MitigationAuditOptions; if ($existing -and $existing.Length -gt 0) { $maskLength = $existing.Length } } catch {};
+        $mask = [byte[]]::new($maskLength);
+        for ($i = 0; $i -lt $maskLength; $i++) { $mask[$i] = 0x22 };
+        $exes = @('fontdrvhost.exe','dwm.exe','lsass.exe','svchost.exe','WmiPrvSE.exe','winlogon.exe','csrss.exe','ntoskrnl.exe','services.exe');
+        foreach ($exe in $exes) {
+          $path = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\' + $exe;
+          try { if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $path -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}
+        };
+        try { if (-not (Test-Path $kernelKey)) { New-Item -Path $kernelKey -Force | Out-Null }; Set-ItemProperty -Path $kernelKey -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $kernelKey -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {};
+        $compatBackup = 'HKLM:\SOFTWARE\XOSToolkit\CompatMitigationsBackup';
+        foreach ($compat in @(@{ Name = 'vgc.exe'; Enable = @('CFG') })) {
+          $cpath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\' + $compat.Name;
+          $hasExisting = $false;
+          try { if (Test-Path -LiteralPath $cpath) { $props = Get-ItemProperty -LiteralPath $cpath -ErrorAction SilentlyContinue; if ($props -and $null -ne $props.PSObject.Properties['MitigationOptions']) { $hasExisting = $true } } } catch {};
+          if (-not $hasExisting) {
+            try {
+              Set-ProcessMitigation -Name $compat.Name -Enable $compat.Enable -ErrorAction Stop;
+              if (-not (Test-Path -LiteralPath $compatBackup)) { New-Item -Path $compatBackup -Force | Out-Null };
+              Set-ItemProperty -Path $compatBackup -Name $compat.Name -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+            } catch {}
+          }
+        }

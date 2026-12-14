@@ -89,20 +89,7 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, String> {
 
 pub fn load_source(source: &PayloadSource) -> anyhow::Result<LoadedPlaybook> {
     match source {
-        PayloadSource::Embedded => {
-            let conf = payload::embedded_conf()?;
-            let (entry, bytes) = ["Configuration/custom.yml", "Configuration/main.yml"]
-                .iter()
-                .find_map(|n| payload::embedded_file(n).map(|b| (*n, b)))
-                .ok_or_else(|| anyhow::anyhow!("the embedded playbook has no custom.yml or main.yml"))?;
-            let parsed = crate::yaml::parse_bytes(&entry.replace('/', "\\"), bytes)?;
-            Ok(LoadedPlaybook {
-                conf,
-                actions: parsed.actions,
-                warnings: parsed.warnings,
-                entry: entry.replace('/', "\\"),
-            })
-        }
+        PayloadSource::Embedded => payload::load_embedded(),
         PayloadSource::Folder(dir) => payload::load(dir),
         PayloadSource::Apbx(file) => {
             let tmp = std::env::temp_dir().join(format!("xos-playbook-load-{}", std::process::id()));

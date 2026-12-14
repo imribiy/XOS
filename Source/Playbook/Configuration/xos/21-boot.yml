@@ -1,0 +1,8 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Boot Configuration'}
+  - !run: {exe: 'bcdedit.exe', args: '/deletevalue useplatformclock', wait: true, errorAction: Ignore, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/deletevalue useplatformtick',  wait: true, errorAction: Ignore, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/set bootmenupolicy legacy',    wait: true, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/timeout 10',                   wait: true, showOutput: false, showError: false}
+  - !cmd: {command: 'label %SystemDrive% XOS', wait: true, runas: trustedInstaller}

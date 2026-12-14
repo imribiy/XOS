@@ -1,0 +1,69 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Disabling Services'}
+  - !service: {name: 'dmwappushservice', operation: change, startup: 4}
+  - !service: {name: 'diagnosticshub.standardcollector.service', operation: change, startup: 4}
+  - !service: {name: 'RetailDemo', operation: change, startup: 4}
+  - !service: {name: 'MapsBroker', operation: change, startup: 4}
+  - !service: {name: 'CSC', operation: change, startup: 4}
+  - !service: {name: 'CSCSERVICE', operation: change, startup: 4}
+  - !service: {name: 'Telemetry', operation: change, startup: 4}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 4}
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 4}
+  - !service: {name: 'troubleshootingsvc', operation: change, startup: 4}
+  - !service: {name: 'diagsvc', operation: change, startup: 4}
+  - !service: {name: 'svsvc', operation: change, startup: 4}
+  - !service: {name: 'diagtrack', operation: change, startup: 4}
+  - !service: {name: 'wercplsupport', operation: change, startup: 4}
+  - !service: {name: 'dps', operation: change, startup: 4}
+  - !service: {name: 'GraphicsPerfSvc', operation: change, startup: 4}
+  - !service: {name: 'Ndu', operation: change, startup: 4}
+  - !service: {name: 'pcasvc', operation: change, startup: 4}
+  - !service: {name: 'dusmsvc', operation: change, startup: 4}
+  - !service: {name: 'DSSvc', operation: change, startup: 4}
+  - !service: {name: 'wisvc', operation: change, startup: 4}
+  - !service: {name: 'InventorySvc', operation: change, startup: 4}
+  - !service: {name: 'WSAIFabricSvc', operation: change, startup: 4}
+  - !service: {name: 'amdfendr', operation: change, startup: 4}
+  - !service: {name: 'amdfendrmgr', operation: change, startup: 4}
+  - !service: {name: 'McpManagementService', operation: change, startup: 4}
+  - !service: {name: 'Spooler', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'printworkflowusersvc', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'stisvc', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'PrintNotify', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'usbprint', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'PrintScanBrokerService', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'PrintDeviceConfigurationService', operation: change, startup: 4, option: 'disable-printing'}
+  - !service: {name: 'TermService', operation: change, startup: 4}
+  - !service: {name: 'UmRdpService', operation: change, startup: 4}
+  - !service: {name: 'SessionEnv', operation: change, startup: 4}
+  - !service: {name: 'gencounter', operation: change, startup: 4}
+  - !service: {name: 'hyperkbd', operation: change, startup: 4}
+  - !service: {name: 'hypervideo', operation: change, startup: 4}
+  - !service: {name: 'vmgid', operation: change, startup: 4}
+  - !service: {name: 'vid', operation: change, startup: 4}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      command: >-
+        $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue;
+        $guest = (-not $cs) -or ($cs.Manufacturer -eq 'Microsoft Corporation' -and $cs.Model -eq 'Virtual Machine');
+        $backup = 'HKLM:\SOFTWARE\XOSToolkit\HyperVServiceBackup';
+        foreach ($svc in @(@('storflt', 0), @('spaceparser', 3), @('bttflt', $null), @('vpci', $null))) {
+          $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $svc[0];
+          if ($null -eq (Get-ItemProperty -LiteralPath $path -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          if ($guest -and $svc[0] -ne 'spaceparser') { Write-Output ('Hyper-V: ' + $svc[0] + ' left enabled because ' + $(if ($cs) { 'Windows runs as a Hyper-V guest' } else { 'the computer model could not be read' })); continue };
+          if ($null -ne $svc[1]) {
+            if (-not (Test-Path $backup)) { New-Item -Path $backup -Force | Out-Null };
+            New-ItemProperty -Path $backup -Name $svc[0] -PropertyType DWord -Value $svc[1] -Force -ErrorAction SilentlyContinue | Out-Null;
+            if ((Get-ItemProperty -Path $backup -Name $svc[0] -ErrorAction SilentlyContinue).($svc[0]) -ne $svc[1]) { Write-Output ('Hyper-V: FAILED: the restore value for ' + $svc[0] + ' could not be recorded') }
+          };
+          New-ItemProperty -LiteralPath $path -Name 'Start' -PropertyType DWord -Value 4 -Force -ErrorAction SilentlyContinue | Out-Null;
+          if ((Get-ItemProperty -LiteralPath $path -Name 'Start' -ErrorAction SilentlyContinue).Start -ne 4) { Write-Output ('Hyper-V: FAILED: Start 4 could not be set on ' + $svc[0]) }
+        }
+  - !service: {name: 'dam', operation: change, startup: 4}
+  - !service: {name: 'GpuEnergyDrv', operation: change, startup: 4}
+  - !service: {name: 'UCPD', operation: change, startup: 4}
+  - !service: {name: 'MSDTC', operation: change, startup: 3}
+  - !service: {name: 'midisrv', operation: change, startup: 4}
+  - !service: {name: 'MicrosoftCopilotElevationService', operation: change, startup: 4, option: 'remove-ai'}

@@ -167,6 +167,9 @@ pub enum ActionKind {
     WriteStatus {
         status: String,
     },
+    Task {
+        path: String,
+    },
 }
 
 impl ActionKind {
@@ -182,6 +185,7 @@ impl ActionKind {
             ActionKind::PowerShell { .. } => "powerShell",
             ActionKind::Run { .. } => "run",
             ActionKind::WriteStatus { .. } => "writeStatus",
+            ActionKind::Task { .. } => "task",
         }
     }
 }
@@ -189,11 +193,21 @@ impl ActionKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Action {
     pub kind: ActionKind,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub file: String,
     pub line: usize,
     pub gates: Gates,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parent_gates: Vec<Gates>,
     pub error_action: ErrorAction,
     pub weight: u32,
     pub raw: BTreeMap<String, String>,
+}
+
+impl Action {
+    pub fn all_gates(&self) -> impl Iterator<Item = &Gates> {
+        std::iter::once(&self.gates).chain(self.parent_gates.iter())
+    }
 }
 
 pub struct ParsedAction {
@@ -488,6 +502,9 @@ pub fn build_action(
         "writeStatus" | "status" => ActionKind::WriteStatus {
             status: f.required("status")?,
         },
+        "task" => ActionKind::Task {
+            path: f.required("path")?,
+        },
         other => {
             return Err(f.err(format!("unknown action tag '!{}'", other)));
         }
@@ -506,8 +523,10 @@ pub fn build_action(
     Ok(ParsedAction {
         action: Action {
             kind,
+            file: file.to_string(),
             line,
             gates,
+            parent_gates: Vec::new(),
             error_action,
             weight,
             raw: f.raw,

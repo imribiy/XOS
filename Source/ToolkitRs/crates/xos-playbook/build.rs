@@ -13,6 +13,7 @@ fn walk(dir: &Path, base: &Path, out: &mut Vec<(String, PathBuf)>) {
     for entry in entries {
         let path = entry.path();
         if path.is_dir() {
+            println!("cargo:rerun-if-changed={}", path.display());
             walk(&path, base, out);
         } else if path.is_file() {
             let rel = path

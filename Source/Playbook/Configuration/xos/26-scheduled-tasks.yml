@@ -1,0 +1,19 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Scheduled Tasks'}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode Core', exeDir: true, wait: true, runas: trustedInstaller, errorAction: Ignore}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode AI', exeDir: true, wait: true, runas: trustedInstaller, option: 'remove-ai', errorAction: Ignore}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode Printing', exeDir: true, wait: true, runas: trustedInstaller, option: 'disable-printing', errorAction: Ignore}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\OutlookUpdate', operation: delete}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\DevHomeUpdate', operation: delete}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe', value: 'BlockedOobeUpdaters', type: REG_SZ, data: '["MS_Outlook"]'}
+  - !powerShell:
+      wait: true
+      command: >-
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue;
+        $ver = if ($cv.DisplayVersion) { $cv.DisplayVersion } elseif ($cv.ReleaseId) { $cv.ReleaseId } else { $null };
+        if ($ver) {
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate';
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force -ErrorAction SilentlyContinue | Out-Null };
+          New-ItemProperty -Path $key -Name 'TargetReleaseVersionInfo' -Value $ver -PropertyType String -Force -ErrorAction SilentlyContinue | Out-Null
+        }

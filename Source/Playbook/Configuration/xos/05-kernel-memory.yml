@@ -1,0 +1,40 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Kernel & Memory'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'DesktopHeapLogging',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows',                              value: 'TimerCoalescing',             type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile',             value: 'NoLazyMode',                  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile',             value: 'NetworkThrottlingIndex',       type: REG_DWORD, data: '10'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile',             value: 'SystemResponsiveness',         type: REG_DWORD, data: '10'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Psched',                                        value: 'TimerResolution',              type: REG_DWORD, data: '10'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl',                                  value: 'Win32PrioritySeparation',      type: REG_DWORD, data: '38'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management',                value: 'DisablePageCombining',      type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management',                value: 'FeatureSettingsOverride',      type: REG_DWORD, data: '3'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management',                value: 'FeatureSettingsOverrideMask',  type: REG_DWORD, data: '3'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power',                            value: 'CoalescingTimerInterval',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control', value: 'SvcHostSplitThresholdInKB', type: REG_DWORD, data: '3670016'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control', value: 'WaitToKillServiceTimeout', type: REG_SZ, data: '2000'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'Segment Heap',                type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'BackgroundLoadKnownDlls',     type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'BootExecuteNoPnpSync',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'TaskhostTimeout',             type: REG_DWORD, data: '2000'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Quota System',                     value: 'EnableCpuQuota',              type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\SCMConfig',                                         value: 'EnableSvchostMitigationPolicy',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\EventSystem',                                                    value: 'ParallelFiringTimeoutEnabled', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio',                                   value: 'AudioHealthMonitorLimit',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager',                 value: 'ComServerShutdownDelayMs',    type: REG_DWORD, data: '1000'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'DelayedDesktopSwitchTimeout', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'RunLogonScriptSync',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'RunStartupScriptSync',        type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System',                                        value: 'CopyFileBufferedSynchronousIo', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters',                 value: 'DefaultTriggerCoalescingTime',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\BrokerInfrastructure\Parameters',                 value: 'DisableTriggerCoalescing',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power',                            value: 'SleepStudyDisabled',          type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power',                            value: 'HiberbootEnabled',            type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa',                                               value: 'TokenLeakDetectDelaySecs',    type: REG_DWORD, data: '30'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows\Appx',                                         value: 'AllowAutomaticAppArchiving', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager',                                   value: 'DisableWpbtExecution',       type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System',                         value: 'EnableLinkedConnections',    type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal\MSIServer',                       value: '',                           type: REG_SZ,    data: 'Service'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\MSIServer',                       value: '',                           type: REG_SZ,    data: 'Service'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Multimedia\Audio',                                               value: 'UserDuckingPreference',      type: REG_DWORD, data: '3'}

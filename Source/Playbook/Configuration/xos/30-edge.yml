@@ -1,0 +1,135 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Removing Microsoft Edge', option: 'remove-edge'}
+  - !taskKill: {name: 'MicrosoftEdgeUpdate', errorAction: Ignore, option: 'remove-edge'}
+  - !taskKill: {name: 'msedge', errorAction: Ignore, option: 'remove-edge'}
+  - !taskKill: {name: 'msedgewebview2', errorAction: Ignore, option: 'remove-edge'}
+  - !taskKill: {name: 'setup', pathContains: '\Edge', errorAction: Ignore, option: 'remove-edge'}
+  - !powerShell:
+      command: >-
+        $ErrorActionPreference = 'Stop';
+        try {
+          try {
+            & '.\RemoveEdge.ps1' -Action SpoofRegion
+          } catch {
+            Write-Output ('Region spoof unavailable; continuing with verified Edge removal fallback: ' + $_.Exception.Message)
+          };
+          foreach ($action in @('Browser','Runtime')) { & '.\RemoveEdge.ps1' -Action $action }
+        } finally {
+          & '.\RemoveEdge.ps1' -Action RestoreRegion
+        }
+      exeDir: true
+      wait: true
+      option: 'remove-edge'
+  - !powerShell: {command: '.\RemoveEdge.ps1 -Action BlockUpdater', exeDir: true, wait: true, option: 'remove-edge'}
+  - !service: {name: 'MicrosoftEdgeElevationService', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'InstallDefault', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'UpdateDefault', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'CreateDesktopShortcutDefault', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'DoNotUpdateToEdgeWithChromium', type: REG_DWORD, data: '1', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{65C35B14-6C1D-4122-AC46-7148CC9D6497}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{65C35B14-6C1D-4122-AC46-7148CC9D6497}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', type: REG_DWORD, data: '0', option: 'remove-edge'}
+  - !file: {path: '%SystemDrive%\Users\Public\Desktop\Microsoft Edge.lnk', option: 'remove-edge'}
+  - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk', option: 'remove-edge'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-edge'
+      command: >-
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar') -Filter '*Edge*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\Desktop') -Filter '*Edge*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\Default\Desktop') -Filter '*Edge*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-edge'
+      command: >-
+        $cmd = 'cmd.exe /c del /F /Q ' + [char]34 + '%USERPROFILE%\Desktop\Microsoft Edge.lnk' + [char]34 + ' & del /F /Q ' + [char]34 + '%APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Microsoft Edge.lnk' + [char]34;
+        New-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'XOS-EdgeCleanup' -Value $cmd -PropertyType String -Force -ErrorAction SilentlyContinue
+  - !file: {path: '%windir%\system32\MicrosoftEdgeBCHost.exe', option: 'remove-edge'}
+  - !file: {path: '%windir%\system32\MicrosoftEdgeCP.exe', option: 'remove-edge'}
+  - !file: {path: '%windir%\system32\MicrosoftEdgeDevTools.exe', option: 'remove-edge'}
+  - !file: {path: '%windir%\system32\MicrosoftEdgeSH.exe', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles(x86)%\Microsoft\Edge', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles%\Microsoft\Edge', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles(x86)%\Microsoft\EdgeCore', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles%\Microsoft\EdgeCore', option: 'remove-edge'}
+  - !file: {path: '%ProgramFiles(x86)%\Internet Explorer', option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarMigratedBrowserPin', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\Interface\{C9C2B807-7731-4F34-81B7-44FF7779522B}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\TypeLib\{C9C2B807-7731-4F34-81B7-44FF7779522B}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\MSEdgePDF', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\MSEdgeMHT', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\{628ACE20-B77A-456F-A88D-547DB6CEEDD5}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\WOW6432Node\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\ie_to_edge_bho.dll', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\AppID\{31575964-95F7-414B-85E4-0E9A93699E13}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\WOW6432Node\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\ie_to_edge_bho.IEToEdgeBHO', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCR\ie_to_edge_bho.IEToEdgeBHO.1', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.htm\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.html\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.shtml\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.svg\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.xht\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.xhtml\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.webp\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.xml\OpenWithProgIds', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCR\.pdf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}', value: '(Default)', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\RegisteredApplications', value: 'Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.htm\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.html\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.shtml\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.svg\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.xht\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.xhtml\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Classes\.webp\OpenWithProgids', value: 'MSEdgeHTM', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts', value: 'MSEdgeHTM_microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts', value: 'MSEdgeHTM_microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\RegisteredApplications', value: 'Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Edge', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers', value: '{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\Edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\MediaPlayer\ShimInclusionList\msedge.exe', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode', value: 'MSEdgePath', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge', operation: delete, option: 'remove-edge'}
+  - !powerShell:
+      wait: true
+      option: 'remove-edge'
+      command: >-
+        $adapterRoot = 'HKLM:\SOFTWARE\Microsoft\Internet Explorer\EdgeIntegration\AdapterLocations';
+        if (Test-Path $adapterRoot) {
+          Get-ChildItem -Path $adapterRoot -ErrorAction SilentlyContinue | ForEach-Object {
+            $application = (Get-ItemProperty -LiteralPath $_.PSPath -Name 'Application' -ErrorAction SilentlyContinue).Application;
+            if ($application -and $application -like '*\Microsoft\Edge*') { Remove-ItemProperty -LiteralPath $_.PSPath -Name 'Application' -Force -ErrorAction SilentlyContinue }
+          }
+        }
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Ext\PreApproved\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID', value: '{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}', operation: delete, option: 'remove-edge'}
+  - !registryValue: {path: 'HKLM\Software\OEM\MicrosoftEdge',             value: 'AutoLaunchOnLogonBehavior',    type: REG_DWORD, data: '0', option: 'remove-edge'}

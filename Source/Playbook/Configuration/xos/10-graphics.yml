@@ -1,0 +1,7 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Graphics Drivers'}
+  - !powerShell: {command: 'if ([int](Get-ItemProperty ''HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'').CurrentBuildNumber -ge 19041) { Set-ItemProperty -Path ''HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'' -Name ''HwSchMode'' -Value 2 -Force }', wait: true}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers',                                   value: 'MiracastForceDisable',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers',                                   value: 'TdrDelay',                    type: REG_DWORD, data: '12'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers',                                   value: 'WarpSupportsResourceResidency',type: REG_DWORD, data: '1'}

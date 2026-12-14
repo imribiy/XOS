@@ -1,0 +1,27 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing NTFS'}
+  - !cmd: {command: 'fsutil behavior set disable8dot3 1', wait: true, runas: trustedInstaller}
+  - !cmd: {command: 'fsutil behavior set disabledeletenotify 0', wait: true, runas: trustedInstaller}
+  - !cmd: {command: 'fsutil behavior set disablelastaccess 1', wait: true, runas: trustedInstaller}
+  - !cmd: {command: 'fsutil behavior set encryptpagingfile 0', wait: true, runas: trustedInstaller}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      errorAction: Ignore
+      command: >-
+        $ram = (Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory;
+        if ($ram -and $ram -ge 15GB) {
+          $bk = 'HKLM:\SOFTWARE\XOSToolkit\MemoryUsageBackup';
+          if (-not (Test-Path -LiteralPath $bk)) {
+            $fs = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -ErrorAction SilentlyContinue;
+            $orig = if ($fs -and ($fs.GetValueNames() -contains 'NtfsMemoryUsage')) { 'DWord:' + ([int]$fs.GetValue('NtfsMemoryUsage')).ToString([Globalization.CultureInfo]::InvariantCulture) } else { 'Absent' };
+            New-Item -Path $bk -Force -ErrorAction SilentlyContinue | Out-Null;
+            New-ItemProperty -LiteralPath $bk -Name 'Original' -PropertyType String -Value $orig -Force -ErrorAction SilentlyContinue | Out-Null
+          };
+          & fsutil.exe behavior set MemoryUsage 2 *> $null
+        }
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', value: 'LongPathsEnabled', type: REG_DWORD, data: '1'}
+
+  - !writeStatus: {status: 'Disabling Reserved Storage'}
+  - !powerShell: {command: '.\ReservedStorage.ps1 -Mode Apply', exeDir: true, wait: true, errorAction: Ignore}

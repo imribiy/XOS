@@ -49,43 +49,62 @@ fn lf(text: &str) -> String {
 
 #[test]
 fn custom_yml_equals_pyyaml_golden() {
-    let yaml = versionless(&String::from_utf8(shipped_yaml()).unwrap());
-    let parsed = xos_playbook::parse_bytes("custom.yml", yaml.as_bytes()).unwrap();
-    let ours: Vec<serde_json::Value> = parsed
+    let loaded = load(&playbook_dir()).unwrap();
+    let ours: Vec<serde_json::Value> = loaded
         .actions
         .iter()
         .map(|a| {
+            let fields: serde_json::Map<String, serde_json::Value> = a
+                .raw
+                .iter()
+                .map(|(k, v)| (k.clone(), serde_json::Value::String(versionless(v))))
+                .collect();
             serde_json::json!({
                 "tag": a.kind.tag(),
-                "fields": a.raw,
+                "fields": fields,
             })
         })
         .collect();
     let expected: Vec<serde_json::Value> =
         serde_json::from_str(&versionless(&fs::read_to_string(golden("custom.yml.json")).unwrap())).unwrap();
     assert_eq!(ours.len(), expected.len());
-    assert_eq!(ours.len(), 812);
+    assert_eq!(ours.len(), 847);
     for (i, (a, b)) in ours.iter().zip(expected.iter()).enumerate() {
-        assert_eq!(a, b, "action {} (line {}) differs from PyYAML", i + 1, parsed.actions[i].line);
+        assert_eq!(
+            a,
+            b,
+            "action {} ({}:{}) differs from PyYAML",
+            i + 1,
+            loaded.actions[i].file,
+            loaded.actions[i].line
+        );
     }
 }
 
 #[test]
 fn shipped_custom_yml_has_no_parse_warnings() {
-    let parsed = xos_playbook::parse_bytes("custom.yml", &shipped_yaml()).unwrap();
-    assert!(parsed.warnings.is_empty(), "{:?}", parsed.warnings);
+    let loaded = load(&playbook_dir()).unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
 }
 
 #[test]
 fn action_lines_point_at_the_list_item() {
-    let parsed = xos_playbook::parse_bytes("custom.yml", &shipped_yaml()).unwrap();
-    let text = lf(std::str::from_utf8(&shipped_yaml()).unwrap().trim_start_matches('\u{feff}'));
-    let lines: Vec<&str> = text.lines().collect();
-    for a in &parsed.actions {
+    let loaded = load(&playbook_dir()).unwrap();
+    let mut cache: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+    for a in &loaded.actions {
+        let lines = cache.entry(a.file.clone()).or_insert_with(|| {
+            let path = playbook_dir().join(&a.file);
+            let raw = fs::read_to_string(&path).unwrap_or_else(|e| panic!("reading {}: {}", path.display(), e));
+            lf(raw.trim_start_matches('\u{feff}'))
+                .lines()
+                .map(|s| s.to_string())
+                .collect()
+        });
         let src = lines[a.line - 1].trim_start();
         assert!(
             src.starts_with(&format!("- !{}:", a.kind.tag())),
-            "line {} is '{}' for {}",
+            "{}:{} is '{}' for {}",
+            a.file,
             a.line,
             src,
             a.kind.tag()
@@ -201,12 +220,20 @@ fn conf_of_the_shipped_playbook() {
 fn every_gate_names_an_option_of_playbook_conf() {
     let conf = shipped_conf();
     let known = conf.all_option_names();
-    let parsed = xos_playbook::parse_bytes("custom.yml", &shipped_yaml()).unwrap();
+    let loaded = load(&playbook_dir()).unwrap();
     let mut gated = 0;
-    for a in &parsed.actions {
-        for name in a.gates.option_names() {
-            gated += 1;
-            assert!(known.contains(&name), "line {} gates on unknown option '{}'", a.line, name);
+    for a in &loaded.actions {
+        for g in a.all_gates() {
+            for name in g.option_names() {
+                gated += 1;
+                assert!(
+                    known.contains(&name),
+                    "{}:{} gates on unknown option '{}'",
+                    a.file,
+                    a.line,
+                    name
+                );
+            }
         }
     }
     assert!(gated > 250);
@@ -214,13 +241,17 @@ fn every_gate_names_an_option_of_playbook_conf() {
 
 #[test]
 fn embedded_payload_extracts_and_loads() {
+    let embedded = xos_playbook::load_embedded().unwrap();
+    assert_eq!(embedded.conf.version, shipped_version());
+    assert_eq!(embedded.actions.len(), 847);
+    assert_eq!(embedded.entry, "Configuration\\custom.yml");
     let dir = scratch("embedded");
     extract_to(&PayloadSource::Embedded, &dir).unwrap();
     assert!(dir.join("Executables").join("XSudo.exe").is_file());
     assert!(!dir.join("Executables").join("XOS-Toolkit-Setup.exe").exists());
     let loaded = load(&dir).unwrap();
     assert_eq!(loaded.conf.version, shipped_version());
-    assert_eq!(loaded.actions.len(), 812);
+    assert_eq!(loaded.actions.len(), 847);
     assert_eq!(loaded.entry, "Configuration\\custom.yml");
     assert_eq!(
         fs::read(dir.join("Configuration").join("custom.yml")).unwrap(),
@@ -228,7 +259,7 @@ fn embedded_payload_extracts_and_loads() {
     );
     let folder = scratch("folder");
     extract_to(&PayloadSource::Folder(dir.clone()), &folder).unwrap();
-    assert_eq!(load(&folder).unwrap().actions.len(), 812);
+    assert_eq!(load(&folder).unwrap().actions.len(), 847);
 }
 
 #[test]
@@ -341,4 +372,67 @@ fn seven_zip_is_refused() {
     fs::write(&fake, [0x37u8, 0x7A, 0xBC, 0xAF, 0x27, 0x1C, 0, 4, 0, 0]).unwrap();
     let err = extract_to(&PayloadSource::Apbx(fake), &dir.join("out")).unwrap_err();
     assert!(err.to_string().contains("7z"), "{}", err);
+}
+
+#[test]
+fn task_includes_expand_in_order_and_propagate_gates() {
+    let dir = scratch("task-expand");
+    fs::copy(playbook_dir().join("playbook.conf"), dir.join("playbook.conf")).unwrap();
+    let cfg = dir.join("Configuration");
+    fs::create_dir_all(cfg.join("sub")).unwrap();
+    fs::write(
+        cfg.join("custom.yml"),
+        "---\nactions:\n  - !writeStatus: {status: 'first'}\n  - !task: {path: 'sub\\a.yml', option: 'remove-edge'}\n  - !writeStatus: {status: 'last'}\n",
+    )
+    .unwrap();
+    fs::write(
+        cfg.join("sub").join("a.yml"),
+        "---\nactions:\n  - !writeStatus: {status: 'in-a'}\n  - !task: {path: 'sub/b.yml', option: 'remove-onedrive'}\n",
+    )
+    .unwrap();
+    fs::write(
+        cfg.join("sub").join("b.yml"),
+        "---\nactions:\n  - !writeStatus: {status: 'in-b', builds: ['>=22000']}\n",
+    )
+    .unwrap();
+    let loaded = load(&dir).unwrap();
+    let statuses: Vec<&str> = loaded
+        .actions
+        .iter()
+        .map(|a| match &a.kind {
+            ActionKind::WriteStatus { status } => status.as_str(),
+            _ => panic!("expected writeStatus"),
+        })
+        .collect();
+    assert_eq!(statuses, vec!["first", "in-a", "in-b", "last"]);
+    assert_eq!(loaded.actions[1].file, "Configuration\\sub\\a.yml");
+    assert_eq!(loaded.actions[2].file, "Configuration\\sub\\b.yml");
+    let sel = |names: &[&str]| names.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let inc = |names: &[&str], build: u64| -> Vec<bool> {
+        make_plan(&loaded.actions, &loaded.conf, &sel(names), Some(build), &[])
+            .actions
+            .iter()
+            .map(|p| p.included)
+            .collect()
+    };
+    assert_eq!(inc(&[], 22631), vec![true, false, false, true]);
+    assert_eq!(inc(&["remove-edge"], 22631), vec![true, true, false, true]);
+    assert_eq!(inc(&["remove-edge", "remove-onedrive"], 19045), vec![true, true, false, true]);
+    assert_eq!(inc(&["remove-edge", "remove-onedrive"], 22631), vec![true, true, true, true]);
+}
+
+#[test]
+fn task_includes_reject_cycles_and_traversal() {
+    let dir = scratch("task-cycle");
+    fs::copy(playbook_dir().join("playbook.conf"), dir.join("playbook.conf")).unwrap();
+    let cfg = dir.join("Configuration");
+    fs::create_dir_all(&cfg).unwrap();
+    fs::write(cfg.join("custom.yml"), "---\nactions:\n  - !task: {path: 'a.yml'}\n").unwrap();
+    fs::write(cfg.join("a.yml"), "---\nactions:\n  - !task: {path: 'custom.yml'}\n").unwrap();
+    let err = load(&dir).unwrap_err();
+    assert!(format!("{:#}", err).contains("cyclic"), "{:#}", err);
+
+    fs::write(cfg.join("custom.yml"), "---\nactions:\n  - !task: {path: '..\\playbook.conf'}\n").unwrap();
+    let err = load(&dir).unwrap_err();
+    assert!(format!("{:#}", err).contains("unsafe !task path"), "{:#}", err);
 }

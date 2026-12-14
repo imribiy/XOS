@@ -146,6 +146,7 @@ fn cell_row(r: &m::TableRow) -> CellRowD {
                     label: ss(&a11y_label(&b.text, &b.id)),
                     style: b.style.code(),
                     enabled: b.enabled,
+                    width: b.width,
                 })
                 .collect::<Vec<_>>(),
         )),
@@ -229,7 +230,11 @@ impl CtlCache {
                 .map(|r| {
                     r.buttons
                         .iter()
-                        .map(|b| b.text.chars().count() as f32 * 7.0 + if b.style == m::BtnStyle::Link { 10.0 } else { 34.0 } + 6.0)
+                        .map(|b| {
+                            let est = b.text.chars().count() as f32 * 7.0
+                                + if b.style == m::BtnStyle::Link { 10.0 } else { 34.0 };
+                            b.width.max(est) + 6.0
+                        })
                         .sum::<f32>()
                 })
                 .fold(0.0, f32::max),

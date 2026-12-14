@@ -96,6 +96,12 @@ const ADAPTER_DISABLE_VALUES: [&str; 41] = [
     "WakeFromPowerOff",
     "LogLinkStateEvent",
 ];
+const ADAPTER_LATENCY_VALUES: [&str; 4] = [
+    "*InterruptModeration",
+    "ITR",
+    "*FlowControl",
+    "DMACoalescing",
+];
 
 struct State {
     wifi: String,
@@ -506,12 +512,21 @@ fn disable_bluetooth() -> Result<()> {
     Ok(())
 }
 
+fn is_desktop_hardware() -> bool {
+    let out = xos_sys::run_cmd_output(
+        "powershell.exe",
+        r#"-NoProfile -NonInteractive -Command "if (Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue) { 'laptop' } else { $c = (Get-CimInstance -ClassName Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes; if ($c -and [int]$c[0] -gt 7) { 'laptop' } else { 'desktop' } }""#,
+    );
+    out.trim().eq_ignore_ascii_case("desktop")
+}
+
 fn apply_xos_tweaks() -> Result<()> {
     if let Err(marker_error) = stock_hardware_marker::try_invalidate("Network XOS tweaks") {
         bail!(
             "No network setting was changed: the restored-to-stock record could not be cleared first ({marker_error})."
         );
     }
+    let desktop = is_desktop_hardware();
     xos_sys::reg_set_dword(
         r"HKLM\System\CurrentControlSet\Services\Dnscache\Parameters",
         "DisableCoalescing",
@@ -537,6 +552,13 @@ fn apply_xos_tweaks() -> Result<()> {
                 xos_sys::reg_set_string(&adapter, v, "0");
             }
         }
+        if desktop {
+            for v in ADAPTER_LATENCY_VALUES {
+                if xos_sys::reg_value_exists(&adapter, v) {
+                    xos_sys::reg_set_string(&adapter, v, "0");
+                }
+            }
+        }
         if xos_sys::reg_value_exists(&adapter, "PnPCapabilities") {
             xos_sys::reg_set_dword(&adapter, "PnPCapabilities", 24);
         }
@@ -546,6 +568,12 @@ fn apply_xos_tweaks() -> Result<()> {
         if xos_sys::reg_value_exists(&adapter, "WolShutdownLinkSpeed") {
             xos_sys::reg_set_string(&adapter, "WolShutdownLinkSpeed", "2");
         }
+    }
+    if desktop {
+        let _ = xos_sys::run_cmd(
+            "powershell.exe",
+            r#"-NoProfile -NonInteractive -Command "$bk='HKLM:\SOFTWARE\XOSToolkit\StockHardware\NetOffload'; $cur=(Get-NetOffloadGlobalSetting -ErrorAction SilentlyContinue).PacketCoalescingFilter; if ($cur) { if (-not (Test-Path -LiteralPath $bk)) { New-Item -Path $bk -Force -ErrorAction SilentlyContinue | Out-Null }; if ($null -eq (Get-ItemProperty -LiteralPath $bk -Name 'PacketCoalescingFilter' -ErrorAction SilentlyContinue).PacketCoalescingFilter) { New-ItemProperty -LiteralPath $bk -Name 'PacketCoalescingFilter' -PropertyType String -Value ([string]$cur) -Force -ErrorAction SilentlyContinue | Out-Null } }; Set-NetOffloadGlobalSetting -PacketCoalescingFilter Disabled -ErrorAction SilentlyContinue""#,
+        );
     }
     Ok(())
 }

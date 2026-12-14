@@ -333,7 +333,13 @@ pub fn run_body() -> bool {
         log("--- PARALLEL RESTORE JOBS ---");
         let process_mitigations_job = s.spawn(|| job(u::restore_process_mitigations));
         let dma_remapping_job = s.spawn(|| job(u::restore_dma_remapping_overrides));
-        let event_channels_job = s.spawn(|| job(u::restore_event_channels));
+        let event_channels_job = s.spawn(|| {
+            job(|| {
+                let channels = u::restore_event_channels();
+                let autologgers = u::restore_autologger_overrides();
+                channels && autologgers
+            })
+        });
         let msi_mode_job = s.spawn(|| job(u::restore_playbook_msi_mode_overrides));
         let nic_class_job = s.spawn(|| {
             job(|| {
@@ -348,7 +354,8 @@ pub fn run_body() -> bool {
                     }
                 };
                 let adapters = u::restore_nic_class_overrides();
-                device_power && adapters
+                let pcf_ok = u::restore_packet_coalescing_filter();
+                device_power && adapters && pcf_ok
             })
         });
         let disabled_devices_job = s.spawn(|| job(u::restore_captured_disabled_devices));
@@ -1706,6 +1713,8 @@ pub fn run_body() -> bool {
             r"HKLM\SYSTEM\CurrentControlSet\Services\pci\Parameters",
             "D3ColdSupport",
         );
+        rec(u::restore_storage_power_overrides());
+        rec(u::restore_audio_power_overrides());
         del(
             r"HKLM\SYSTEM\CurrentControlSet\Control\Power",
             "EnergyEstimationEnabled",
@@ -1737,6 +1746,7 @@ pub fn run_body() -> bool {
             "behavior set disablelastaccess 2",
             true,
         );
+        rec(u::restore_ntfs_memory_usage());
         let optional_features_restored = join(optional_features_job);
         rec(optional_features_restored);
         log("--- SERVICES ---");

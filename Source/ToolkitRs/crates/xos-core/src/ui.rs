@@ -103,11 +103,17 @@ pub struct RowButton {
     pub text: String,
     pub style: BtnStyle,
     pub enabled: bool,
+    pub width: f32,
 }
 
 impl RowButton {
     pub fn new(id: impl Into<String>, text: impl Into<String>, style: BtnStyle) -> Self {
-        Self { id: id.into(), text: text.into(), style, enabled: true }
+        Self { id: id.into(), text: text.into(), style, enabled: true, width: 0.0 }
+    }
+
+    pub fn width(mut self, w: f32) -> Self {
+        self.width = w;
+        self
     }
 }
 

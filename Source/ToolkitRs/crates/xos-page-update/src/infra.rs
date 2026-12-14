@@ -760,6 +760,7 @@ pub fn clean_policy_overlay(clear_settings_pause: bool) {
     reg_delete_value(POL_WU, "AllowOptionalContent");
     reg_delete_value(POL_WU_AU, "NoAUShutdownOption");
     reg_delete_value(POL_WU_AU_CU, "NoAUShutdownOption");
+    reg_delete_value(POL_WU_AU, "NoAUAsDefaultShutdownOption");
     reg_delete_value(POL_WU_AU, "AlwaysAutoRebootAtScheduledTime");
     reg_delete_value(POL_WU_AU, "AutoInstallMinorUpdates");
     reg_delete_value(POL_WU_AU_CU, "AUOptions");

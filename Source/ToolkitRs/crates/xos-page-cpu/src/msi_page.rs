@@ -390,18 +390,23 @@ impl Page for MsiModePage {
                         BtnStyle::Action
                     },
                     enabled: d.msi_capable,
+                    width: 82.0,
                 })
                 .button(RowButton {
                     id: "limit".into(),
                     text: "Limit".into(),
                     style: BtnStyle::Action,
                     enabled: d.can_edit_limit(),
+                    width: 62.0,
                 })
-                .button(RowButton::new(
-                    "priority",
-                    format!("Priority: {}", d.priority()),
-                    BtnStyle::Action,
-                ));
+                .button(
+                    RowButton::new(
+                        "priority",
+                        format!("Priority: {}", d.priority()),
+                        BtnStyle::Action,
+                    )
+                    .width(148.0),
+                );
                 if d.is_dirty() {
                     row = row.tone(Tone::Orange);
                 }

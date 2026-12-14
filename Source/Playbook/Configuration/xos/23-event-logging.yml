@@ -1,0 +1,62 @@
+﻿---
+actions:
+  - !powerShell: {command: '.\EventChannelBackup.ps1', exeDir: true, wait: true, errorAction: Ignore}
+  - !writeStatus: {status: 'Optimizing Event Channels'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      weight: 10
+      command: >-
+        $state = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\XOSToolkit\EventChannelState' -ErrorAction Stop;
+        if ($state.CaptureStatus -ne 'Complete') { throw 'Event-channel backup was not complete.' };
+        try {
+          $root = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels', $true);
+          if ($root) {
+            foreach ($name in $root.GetSubKeyNames()) {
+              $sub = $null;
+              try {
+                $sub = $root.OpenSubKey($name, $true);
+                if ($sub -and ($sub.GetValue('Enabled') -eq 1)) { $sub.SetValue('Enabled', 0, 'DWord') }
+              } catch {} finally { if ($sub) { $sub.Close() } }
+            }
+            $root.Close()
+          }
+        } catch { throw }
+
+  - !writeStatus: {status: 'Optimizing Event Autologgers'}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      errorAction: Ignore
+      command: >-
+        $sessions = @(
+          'Circular Kernel Context Logger',
+          'CloudExperienceHostOOBE',
+          'Diaglog',
+          'Diagtrack-Listener',
+          'FaceTel',
+          'FilterMgr-Logger',
+          'NetCore',
+          'NtfsLog',
+          'ReadyBoot',
+          'SetupPlatform',
+          'SetupPlatformTel',
+          'SQMLogger',
+          'TCPIPLOGGER',
+          'WdiContextLog',
+          'WMI_Traces'
+        );
+        $backup = 'HKLM:\SOFTWARE\XOSToolkit\AutologgerBackup';
+        foreach ($name in $sessions) {
+          $path = 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\' + $name;
+          if (-not (Test-Path -LiteralPath $path)) { continue };
+          $cur = (Get-ItemProperty -LiteralPath $path -Name 'Start' -ErrorAction SilentlyContinue).Start;
+          if ($null -eq $cur) { continue };
+          if ([int]$cur -ne 0) {
+            if (-not (Test-Path -LiteralPath $backup)) { New-Item -Path $backup -Force -ErrorAction SilentlyContinue | Out-Null };
+            if ($null -eq (Get-ItemProperty -LiteralPath $backup -Name $name -ErrorAction SilentlyContinue).$name) {
+              New-ItemProperty -LiteralPath $backup -Name $name -PropertyType DWord -Value ([int]$cur) -Force -ErrorAction SilentlyContinue | Out-Null
+            }
+          };
+          Set-ItemProperty -LiteralPath $path -Name 'Start' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        }

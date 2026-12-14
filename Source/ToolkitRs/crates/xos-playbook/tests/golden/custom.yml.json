@@ -172,6 +172,16 @@
  },
  {
   "fields": {
+   "args": "/set {current} description \"XOS-Playbook-V*\"",
+   "exe": "bcdedit.exe",
+   "showError": "false",
+   "showOutput": "false",
+   "wait": "true"
+  },
+  "tag": "run"
+ },
+ {
+  "fields": {
    "command": ".\\SetWallpaper.ps1 -Mode Desktop -ImagePath $env:systemroot\\Web\\Wallpaper\\XOS\\img0.jpg",
    "exeDir": "true",
    "option": "change-wallpaper",
@@ -1540,6 +1550,51 @@
  },
  {
   "fields": {
+   "data": "1",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager",
+   "type": "REG_DWORD",
+   "value": "DisableWpbtExecution"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+   "type": "REG_DWORD",
+   "value": "EnableLinkedConnections"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "Service",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Minimal\\MSIServer",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "Service",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\MSIServer",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "3",
+   "path": "HKCU\\Software\\Microsoft\\Multimedia\\Audio",
+   "type": "REG_DWORD",
+   "value": "UserDuckingPreference"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
    "status": "Optimizing Input"
   },
   "tag": "writeStatus"
@@ -2797,6 +2852,114 @@
  },
  {
   "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+   "type": "REG_DWORD",
+   "value": "LimitDumpCollection"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+   "type": "REG_DWORD",
+   "value": "LimitDiagnosticLogCollection"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+   "type": "REG_DWORD",
+   "value": "DisableDiagnosticDataViewer"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Diagnostics\\DiagTrack\\EventTranscriptKey",
+   "type": "REG_DWORD",
+   "value": "EnableEventTranscript"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeviceInstall\\Settings",
+   "type": "REG_DWORD",
+   "value": "DisableSendGenericDriverNotFoundToWER"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeviceInstall\\Settings",
+   "type": "REG_DWORD",
+   "value": "DisableSendRequestAdditionalSoftwareToWER"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WDI\\{9c5a40da-b965-4fc3-8781-88dd50a6299d}",
+   "type": "REG_DWORD",
+   "value": "ScenarioExecutionEnabled"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+   "type": "REG_DWORD",
+   "value": "DisableGraphRecentItems"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\StorageSense",
+   "type": "REG_DWORD",
+   "value": "AllowStorageSenseGlobal"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\StorageHealth",
+   "type": "REG_DWORD",
+   "value": "AllowDiskHealthModelUpdates"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\Maintenance",
+   "type": "REG_DWORD",
+   "value": "MaintenanceDisabled"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Task Scheduler\\Maintenance",
+   "type": "REG_DWORD",
+   "value": "WakeUp"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
    "data": "0",
    "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
    "type": "REG_DWORD",
@@ -3384,10 +3547,28 @@
  },
  {
   "fields": {
+   "data": "0",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+   "type": "REG_DWORD",
+   "value": "AITEnable"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
    "data": "1",
    "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
    "type": "REG_DWORD",
    "value": "DisableInventory"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+   "type": "REG_DWORD",
+   "value": "DisablePCA"
   },
   "tag": "registryValue"
  },
@@ -3467,6 +3648,50 @@
    "wait": "true"
   },
   "tag": "cmd"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\System32\\systray.exe",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\BingChatInstaller.exe",
+   "type": "REG_SZ",
+   "value": "Debugger"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\System32\\systray.exe",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\BGAUpsell.exe",
+   "type": "REG_SZ",
+   "value": "Debugger"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\System32\\systray.exe",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\BCILauncher.exe",
+   "type": "REG_SZ",
+   "value": "Debugger"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\System32\\systray.exe",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\FeatureLoader.exe",
+   "type": "REG_SZ",
+   "value": "Debugger"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "command": "$targets = New-Object System.Collections.Generic.List[string]; $def = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList' -ErrorAction SilentlyContinue).Default); if ($def) { $targets.Add((Join-Path $def 'AppData\\Local\\Packages\\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\\LocalState')) }; Get-ChildItem 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' } | ForEach-Object {\n  $p = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).ProfileImagePath;\n  if ($p) {\n    $pkg = Join-Path ([Environment]::ExpandEnvironmentVariables($p)) 'AppData\\Local\\Packages\\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe';\n    if (Test-Path -LiteralPath $pkg) { $targets.Add((Join-Path $pkg 'LocalState')) }\n  }\n}; foreach ($dir in ($targets | Select-Object -Unique)) {\n  try {\n    if (-not (Test-Path -LiteralPath $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null };\n    $file = Join-Path $dir 'settings.json';\n    $obj = $null;\n    if (Test-Path -LiteralPath $file) {\n      try { $obj = Get-Content -LiteralPath $file -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop } catch { continue }\n    };\n    if ($null -eq $obj) { $obj = [PSCustomObject]@{} };\n    if ($null -eq $obj.PSObject.Properties['telemetry']) {\n      $obj | Add-Member -NotePropertyName 'telemetry' -NotePropertyValue ([PSCustomObject]@{ disable = $true }) -Force\n    } elseif ($null -eq $obj.telemetry.PSObject.Properties['disable']) {\n      $obj.telemetry | Add-Member -NotePropertyName 'disable' -NotePropertyValue $true -Force\n    } else {\n      $obj.telemetry.disable = $true\n    };\n    $json = $obj | ConvertTo-Json -Depth 10;\n    [System.IO.File]::WriteAllText($file, $json, (New-Object System.Text.UTF8Encoding($false)))\n  } catch {}\n}",
+   "errorAction": "Ignore",
+   "wait": "true"
+  },
+  "tag": "powerShell"
  },
  {
   "fields": {
@@ -4251,6 +4476,15 @@
  },
  {
   "fields": {
+   "data": "1",
+   "path": "HKLM\\Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+   "type": "REG_DWORD",
+   "value": "NoAUAsDefaultShutdownOption"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
    "data": "0",
    "path": "HKLM\\Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
    "type": "REG_DWORD",
@@ -4273,6 +4507,33 @@
    "path": "HKLM\\Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
    "type": "REG_DWORD",
    "value": "UseWUServer"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\Setup\\UpgradeNotification",
+   "type": "REG_DWORD",
+   "value": "UpgradeAvailable"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings",
+   "type": "REG_DWORD",
+   "value": "HideMCTLink"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\WindowsMediaPlayer",
+   "type": "REG_DWORD",
+   "value": "DisableAutoUpdate"
   },
   "tag": "registryValue"
  },
@@ -4795,6 +5056,15 @@
  },
  {
   "fields": {
+   "command": "$ram = (Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory; if ($ram -and $ram -ge 15GB) {\n  $bk = 'HKLM:\\SOFTWARE\\XOSToolkit\\MemoryUsageBackup';\n  if (-not (Test-Path -LiteralPath $bk)) {\n    $fs = Get-Item -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' -ErrorAction SilentlyContinue;\n    $orig = if ($fs -and ($fs.GetValueNames() -contains 'NtfsMemoryUsage')) { 'DWord:' + ([int]$fs.GetValue('NtfsMemoryUsage')).ToString([Globalization.CultureInfo]::InvariantCulture) } else { 'Absent' };\n    New-Item -Path $bk -Force -ErrorAction SilentlyContinue | Out-Null;\n    New-ItemProperty -LiteralPath $bk -Name 'Original' -PropertyType String -Value $orig -Force -ErrorAction SilentlyContinue | Out-Null\n  };\n  & fsutil.exe behavior set MemoryUsage 2 *> $null\n}",
+   "errorAction": "Ignore",
+   "runas": "trustedInstaller",
+   "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
    "data": "1",
    "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
    "type": "REG_DWORD",
@@ -5149,6 +5419,36 @@
  },
  {
   "fields": {
+   "data": "URL:ms-gamebar",
+   "option": "remove-xbox",
+   "path": "HKCR\\ms-gamebar",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "",
+   "option": "remove-xbox",
+   "path": "HKCR\\ms-gamebar",
+   "type": "REG_SZ",
+   "value": "URL Protocol"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\System32\\systray.exe",
+   "option": "remove-xbox",
+   "path": "HKCR\\ms-gamebar\\shell\\open\\command",
+   "type": "REG_EXPAND_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
    "status": "Disabling MPO"
   },
   "tag": "writeStatus"
@@ -5262,16 +5562,6 @@
  },
  {
   "fields": {
-   "args": "/set {current} description \"XOS-Playbook-V*\"",
-   "exe": "bcdedit.exe",
-   "showError": "false",
-   "showOutput": "false",
-   "wait": "true"
-  },
-  "tag": "run"
- },
- {
-  "fields": {
    "status": "Disabling DMA Remapping"
   },
   "tag": "writeStatus"
@@ -5338,13 +5628,28 @@
  },
  {
   "fields": {
+   "status": "Optimizing Event Autologgers"
+  },
+  "tag": "writeStatus"
+ },
+ {
+  "fields": {
+   "command": "$sessions = @(\n  'Circular Kernel Context Logger',\n  'CloudExperienceHostOOBE',\n  'Diaglog',\n  'Diagtrack-Listener',\n  'FaceTel',\n  'FilterMgr-Logger',\n  'NetCore',\n  'NtfsLog',\n  'ReadyBoot',\n  'SetupPlatform',\n  'SetupPlatformTel',\n  'SQMLogger',\n  'TCPIPLOGGER',\n  'WdiContextLog',\n  'WMI_Traces'\n); $backup = 'HKLM:\\SOFTWARE\\XOSToolkit\\AutologgerBackup'; foreach ($name in $sessions) {\n  $path = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\' + $name;\n  if (-not (Test-Path -LiteralPath $path)) { continue };\n  $cur = (Get-ItemProperty -LiteralPath $path -Name 'Start' -ErrorAction SilentlyContinue).Start;\n  if ($null -eq $cur) { continue };\n  if ([int]$cur -ne 0) {\n    if (-not (Test-Path -LiteralPath $backup)) { New-Item -Path $backup -Force -ErrorAction SilentlyContinue | Out-Null };\n    if ($null -eq (Get-ItemProperty -LiteralPath $backup -Name $name -ErrorAction SilentlyContinue).$name) {\n      New-ItemProperty -LiteralPath $backup -Name $name -PropertyType DWord -Value ([int]$cur) -Force -ErrorAction SilentlyContinue | Out-Null\n    }\n  };\n  Set-ItemProperty -LiteralPath $path -Name 'Start' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue\n}",
+   "errorAction": "Ignore",
+   "runas": "trustedInstaller",
+   "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
    "status": "Disabling Process Mitigations"
   },
   "tag": "writeStatus"
  },
  {
   "fields": {
-   "command": "$WarningPreference = 'SilentlyContinue'; try { ForEach ($v in (Get-Command -Name 'Set-ProcessMitigation').Parameters['Disable'].Attributes.ValidValues) { Set-ProcessMitigation -SYSTEM -Disable $v.ToString() -ErrorAction SilentlyContinue } } catch {}; $kernelKey = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel'; $maskLength = 38; try { $existing = (Get-ItemProperty -Path $kernelKey -ErrorAction SilentlyContinue).MitigationAuditOptions; if ($existing -and $existing.Length -gt 0) { $maskLength = $existing.Length } } catch {}; $mask = [byte[]]::new($maskLength); for ($i = 0; $i -lt $maskLength; $i++) { $mask[$i] = 0x22 }; $exes = @('fontdrvhost.exe','dwm.exe','lsass.exe','svchost.exe','WmiPrvSE.exe','winlogon.exe','csrss.exe','ntoskrnl.exe','services.exe'); foreach ($exe in $exes) {\n  $path = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\' + $exe;\n  try { if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $path -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}\n}; try { if (-not (Test-Path $kernelKey)) { New-Item -Path $kernelKey -Force | Out-Null }; Set-ItemProperty -Path $kernelKey -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $kernelKey -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}",
+   "command": "$WarningPreference = 'SilentlyContinue'; try { ForEach ($v in (Get-Command -Name 'Set-ProcessMitigation').Parameters['Disable'].Attributes.ValidValues) { Set-ProcessMitigation -SYSTEM -Disable $v.ToString() -ErrorAction SilentlyContinue } } catch {}; $kernelKey = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel'; $maskLength = 38; try { $existing = (Get-ItemProperty -Path $kernelKey -ErrorAction SilentlyContinue).MitigationAuditOptions; if ($existing -and $existing.Length -gt 0) { $maskLength = $existing.Length } } catch {}; $mask = [byte[]]::new($maskLength); for ($i = 0; $i -lt $maskLength; $i++) { $mask[$i] = 0x22 }; $exes = @('fontdrvhost.exe','dwm.exe','lsass.exe','svchost.exe','WmiPrvSE.exe','winlogon.exe','csrss.exe','ntoskrnl.exe','services.exe'); foreach ($exe in $exes) {\n  $path = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\' + $exe;\n  try { if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $path -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}\n}; try { if (-not (Test-Path $kernelKey)) { New-Item -Path $kernelKey -Force | Out-Null }; Set-ItemProperty -Path $kernelKey -Name 'MitigationOptions' -Value $mask -Force -ErrorAction SilentlyContinue; Set-ItemProperty -Path $kernelKey -Name 'MitigationAuditOptions' -Value $mask -Force -ErrorAction SilentlyContinue } catch {}; $compatBackup = 'HKLM:\\SOFTWARE\\XOSToolkit\\CompatMitigationsBackup'; foreach ($compat in @(@{ Name = 'vgc.exe'; Enable = @('CFG') })) {\n  $cpath = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\' + $compat.Name;\n  $hasExisting = $false;\n  try { if (Test-Path -LiteralPath $cpath) { $props = Get-ItemProperty -LiteralPath $cpath -ErrorAction SilentlyContinue; if ($props -and $null -ne $props.PSObject.Properties['MitigationOptions']) { $hasExisting = $true } } } catch {};\n  if (-not $hasExisting) {\n    try {\n      Set-ProcessMitigation -Name $compat.Name -Enable $compat.Enable -ErrorAction Stop;\n      if (-not (Test-Path -LiteralPath $compatBackup)) { New-Item -Path $compatBackup -Force | Out-Null };\n      Set-ItemProperty -Path $compatBackup -Name $compat.Name -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue\n    } catch {}\n  }\n}",
    "wait": "true",
    "weight": "10"
   },
@@ -5471,6 +5776,15 @@
    "path": "HKLM\\SOFTWARE\\Microsoft\\WindowsUpdate\\Orchestrator\\UScheduler_Oobe\\DevHomeUpdate"
   },
   "tag": "registryKey"
+ },
+ {
+  "fields": {
+   "data": "[\"MS_Outlook\"]",
+   "path": "HKLM\\SOFTWARE\\Microsoft\\WindowsUpdate\\Orchestrator\\UScheduler_Oobe",
+   "type": "REG_SZ",
+   "value": "BlockedOobeUpdaters"
+  },
+  "tag": "registryValue"
  },
  {
   "fields": {
@@ -7068,7 +7382,7 @@
  },
  {
   "fields": {
-   "command": "$profileDir = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList').Default); $hive = Join-Path $profileDir 'NTUSER.DAT'; $mount = 'HKU\\XOS_DefaultUser'; $values = @(\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications', 'ToastEnabled', 1),\n  @('Software\\Microsoft\\Clipboard', 'EnableClipboardHistory', 1),\n  @('Software\\Microsoft\\GameBar', 'AllowAutoGameMode', 0),\n  @('Software\\Microsoft\\GameBar', 'AutoGameModeEnabled', 0),\n  @('Software\\Microsoft\\GameBar', 'ShowStartupPanel', 0),\n  @('Software\\Microsoft\\GameBar', 'UseNexusForGameBarEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'AppCaptureEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'AudioCaptureEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'CursorCaptureEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'GameDVR_Enabled', 0));\n$out = reg.exe load $mount $hive 2>&1; if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: ' + $hive + ' could not be loaded, new accounts keep the Windows values: ' + ($out -join ' ')) } else {\n  foreach ($v in $values) {\n    reg.exe add ($mount + '\\' + $v[0]) /v $v[1] /t REG_DWORD /d $v[2] /f 2>&1 | Out-Null;\n    $read = Get-ItemProperty -Path ('Registry::HKEY_USERS\\XOS_DefaultUser\\' + $v[0]) -Name $v[1] -ErrorAction SilentlyContinue;\n    if (-not $read -or $read.($v[1]) -ne $v[2]) { Write-Output ('FAILED Default user profile: ' + $v[0] + '\\' + $v[1] + ' could not be set to ' + $v[2]) }\n  };\n  $read = $null; [gc]::Collect(); [gc]::WaitForPendingFinalizers();\n  $out = reg.exe unload $mount 2>&1;\n  if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 3; [gc]::Collect(); $out = reg.exe unload $mount 2>&1 };\n  if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: the hive could not be unloaded: ' + ($out -join ' ')) }\n}",
+   "command": "$profileDir = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList').Default); $hive = Join-Path $profileDir 'NTUSER.DAT'; $mount = 'HKU\\XOS_DefaultUser'; $values = @(\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications', 'ToastEnabled', 1),\n  @('Software\\Microsoft\\Clipboard', 'EnableClipboardHistory', 1),\n  @('Software\\Microsoft\\GameBar', 'AllowAutoGameMode', 0),\n  @('Software\\Microsoft\\GameBar', 'AutoGameModeEnabled', 0),\n  @('Software\\Microsoft\\GameBar', 'ShowStartupPanel', 0),\n  @('Software\\Microsoft\\GameBar', 'UseNexusForGameBarEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'AppCaptureEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'AudioCaptureEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'CursorCaptureEnabled', 0),\n  @('Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'GameDVR_Enabled', 0),\n  @('Software\\Microsoft\\Multimedia\\Audio', 'UserDuckingPreference', 3));\n$out = reg.exe load $mount $hive 2>&1; if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: ' + $hive + ' could not be loaded, new accounts keep the Windows values: ' + ($out -join ' ')) } else {\n  foreach ($v in $values) {\n    reg.exe add ($mount + '\\' + $v[0]) /v $v[1] /t REG_DWORD /d $v[2] /f 2>&1 | Out-Null;\n    $read = Get-ItemProperty -Path ('Registry::HKEY_USERS\\XOS_DefaultUser\\' + $v[0]) -Name $v[1] -ErrorAction SilentlyContinue;\n    if (-not $read -or $read.($v[1]) -ne $v[2]) { Write-Output ('FAILED Default user profile: ' + $v[0] + '\\' + $v[1] + ' could not be set to ' + $v[2]) }\n  };\n  $read = $null; [gc]::Collect(); [gc]::WaitForPendingFinalizers();\n  $out = reg.exe unload $mount 2>&1;\n  if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 3; [gc]::Collect(); $out = reg.exe unload $mount 2>&1 };\n  if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: the hive could not be unloaded: ' + ($out -join ' ')) }\n}",
    "wait": "true"
   },
   "tag": "powerShell"

@@ -21,7 +21,8 @@ pub use model::{
     RegValueOp, RunAs, ServiceOp,
 };
 pub use payload::{
-    embedded_conf, embedded_file, embedded_files, extract_to, load, LoadedPlaybook, PayloadSource, APBX_PASSWORD,
+    embedded_conf, embedded_file, embedded_files, extract_to, load, load_embedded, LoadedPlaybook, PayloadSource,
+    APBX_PASSWORD,
 };
 pub use plan::{make_plan, render_text, summarize, Plan, PlannedAction};
 pub use yaml::{parse_bytes, parse_str, ParsedYaml};

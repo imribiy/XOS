@@ -1,0 +1,56 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Initializing'}
+  - !powerShell: {command: '.\InstallDiagnostics.ps1 -Phase Start', exeDir: true, wait: true, errorAction: Ignore}
+  - !powerShell: {command: '.\StockValueCapture.ps1', exeDir: true, wait: true, runas: currentUserElevated, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\XOSToolkit\StockHardware', value: 'RestoredToStock', operation: delete, errorAction: Ignore}
+  - !registryValue: {path: 'HKLM\SOFTWARE\XOSToolkit\StockHardware', value: 'RestoredToStockUtc', operation: delete, errorAction: Ignore}
+  - !writeStatus: {status: 'Closing conflicting system processes'}
+  - !taskKill: {name: 'explorer', errorAction: Ignore}
+  - !taskKill: {name: 'ShellExperienceHost', errorAction: Ignore}
+  - !taskKill: {name: 'StartMenuExperienceHost', errorAction: Ignore}
+  - !taskKill: {name: 'SearchApp', errorAction: Ignore}
+  - !taskKill: {name: 'SearchHost', errorAction: Ignore}
+  - !taskKill: {name: 'SearchUI', errorAction: Ignore}
+  - !taskKill: {name: 'RuntimeBroker', errorAction: Ignore}
+  - !taskKill: {name: 'TextInputHost', errorAction: Ignore}
+  - !taskKill: {name: 'backgroundTaskHost', errorAction: Ignore}
+  - !taskKill: {name: 'Widgets', errorAction: Ignore}
+  - !powerShell: {command: '.\RemoveEdge.ps1 -Action PrepareRuntime', exeDir: true, wait: true, option: 'remove-edge'}
+
+  - !cmd: {exeDir: true, command: 'xcopy "Windows" "%windir%" /E /I /Y', runas: trustedInstaller, wait: true}
+    
+
+  - !powerShell: {command: '.\DeviceStateBackup.ps1', exeDir: true, wait: true, errorAction: Ignore}
+
+  - !powerShell:
+      wait: true
+      command: >-
+        powercfg /x monitor-timeout-ac 0;
+        powercfg /x disk-timeout-ac 0;
+        powercfg /x standby-timeout-ac 0;
+        powercfg /x hibernate-timeout-ac 0;
+
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Manufacturer', type: REG_SZ, data: 'XOS'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'SupportURL', type: REG_SZ, data: 'https://github.com/imribiy/XOS'}
+  - !run: {exe: 'bcdedit.exe', args: '/set {current} description "XOS-Playbook-V0.828"', wait: true, showOutput: false, showError: false}
+
+  - !powerShell: {command: '.\SetWallpaper.ps1 -Mode Desktop -ImagePath $env:systemroot\Web\Wallpaper\XOS\img0.jpg', exeDir: true, wait: true, runas: currentUserElevated, option: 'change-wallpaper'}
+  - !powerShell: {command: '.\SetWallpaper.ps1 -Mode LockScreen -ImagePath $env:systemroot\Web\Wallpaper\XOS\img0.jpg', exeDir: true, wait: true, runas: currentUserElevated, option: 'change-wallpaper'}
+
+
+  - !writeStatus: {status: 'Applying Visual Settings'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'ShowTaskViewButton', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarMn', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'Hidden', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'HideFileExt', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'SearchboxTaskbarMode', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'SystemUsesLightTheme', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'AppsUseLightTheme', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'EnableTransparency', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer', value: 'ShowRecommendations', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{e2bf9676-5f8f-435c-97eb-11607a5bedf7}', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{e2bf9676-5f8f-435c-97eb-11607a5bedf7}', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{596AB062-B4D2-4215-9F74-E9109B0A8153}', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', value: '{596AB062-B4D2-4215-9F74-E9109B0A8153}', type: REG_SZ, data: ''}
+  - !run: {exe: 'powershell.exe', args: '-NoProfile -NonInteractive -WindowStyle Hidden -Command "if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }"', runas: 'currentUser', wait: true, errorAction: Ignore}

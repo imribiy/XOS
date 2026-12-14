@@ -1,0 +1,30 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Input'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input',                                                           value: 'IsInputAppPreloadEnabled',    type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'DisablePersonalizationGTKM',  type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'INLINEPREDICTIONMINPREDICTIONLENGTH', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings',                                                  value: 'INLINEPREDICTIONMINPREFIXLENGTH',     type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism',             value: 'ClosestInteractiveBoundsUpdateIntervalInMilliseconds', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism',             value: 'SearchHeightInDIPS',          type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\ControllerProcessor\CursorMagnetism',             value: 'SearchWidthInDIPS',           type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1',                                          value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1',                                          value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'AUTOCORRECTIONTRIGGERS',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'AUTOCORRECTSUPPRESSPREVCHARS',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'PERIODSHORTCUTCHARS',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'PERIODSHORTCUTDELAY',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409',                                 value: 'PERIODSHORTCUTDELAYCANDSELECTION', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'AUTOCORRECTIONTRIGGERS',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'AUTOCORRECTSUPPRESSPREVCHARS',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'BluebirdDTWMultiplier',       type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'COMMONEMOJIPRETERMINATORS',   type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'COMMONEMOJITERMINATORS',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'DynamicAutocorrectionAllowed',type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'PERIODSHORTCUTCHARS',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'PERIODSHORTCUTDELAY',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1\loc_0409\im_1',                            value: 'PERIODSHORTCUTDELAYCANDSELECTION', type: REG_DWORD, data: '0'}

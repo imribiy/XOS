@@ -1,5 +1,5 @@
 use crate::conf::{parse_conf, PlaybookConf};
-use crate::model::Action;
+use crate::model::{Action, ActionKind, Gates};
 use crate::yaml::parse_bytes;
 use anyhow::{anyhow, bail, Context, Result};
 use std::fs;
@@ -31,7 +31,11 @@ pub fn embedded_files() -> &'static [(&'static str, &'static [u8])] {
 }
 
 pub fn embedded_file(rel: &str) -> Option<&'static [u8]> {
-    EMBEDDED_FILES.iter().find(|(n, _)| *n == rel).map(|(_, b)| *b)
+    EMBEDDED_FILES
+        .iter()
+        .find(|(n, _)| *n == rel)
+        .or_else(|| EMBEDDED_FILES.iter().find(|(n, _)| n.eq_ignore_ascii_case(rel)))
+        .map(|(_, b)| *b)
 }
 
 pub fn embedded_conf() -> Result<PlaybookConf> {
@@ -137,6 +141,100 @@ pub fn extract_to(source: &PayloadSource, dir: &Path) -> Result<()> {
     }
 }
 
+const MAX_TASK_DEPTH: usize = 16;
+
+fn normalize_config_rel(raw: &str) -> Result<String> {
+    let trimmed = raw.trim().replace('\\', "/");
+    let mut parts = Vec::new();
+    for comp in Path::new(&trimmed).components() {
+        match comp {
+            Component::Normal(c) => parts.push(c.to_string_lossy().into_owned()),
+            Component::CurDir => {}
+            _ => bail!("unsafe !task path in playbook: '{}'", raw),
+        }
+    }
+    if parts.is_empty() {
+        bail!("empty !task path in playbook: '{}'", raw);
+    }
+    Ok(parts.join("/"))
+}
+
+fn expand_config_file<F>(
+    rel: &str,
+    read_file: &F,
+    stack: &mut Vec<String>,
+    out_actions: &mut Vec<Action>,
+    out_warnings: &mut Vec<String>,
+) -> Result<()>
+where
+    F: Fn(&str) -> Result<Vec<u8>>,
+{
+    let norm = normalize_config_rel(rel)?;
+    if stack.len() >= MAX_TASK_DEPTH {
+        bail!("!task include depth exceeded ({}) at '{}'", MAX_TASK_DEPTH, norm);
+    }
+    if stack.iter().any(|s| s.eq_ignore_ascii_case(&norm)) {
+        bail!("cyclic !task include: {} -> {}", stack.join(" -> "), norm);
+    }
+    let display = format!("Configuration\\{}", norm.replace('/', "\\"));
+    let bytes = read_file(&norm).with_context(|| format!("reading {}", display))?;
+    let parsed = parse_bytes(&display, &bytes)?;
+    out_warnings.extend(parsed.warnings);
+    stack.push(norm);
+    for action in parsed.actions {
+        if let ActionKind::Task { path } = action.kind {
+            let mut inherited: Vec<Gates> = action.parent_gates;
+            if !action.gates.is_empty() {
+                inherited.push(action.gates);
+            }
+            let mut nested = Vec::new();
+            expand_config_file(&path, read_file, stack, &mut nested, out_warnings)
+                .with_context(|| format!("included from {}:{}", display, action.line))?;
+            if !inherited.is_empty() {
+                for child in &mut nested {
+                    let mut combined = inherited.clone();
+                    combined.extend(std::mem::take(&mut child.parent_gates));
+                    child.parent_gates = combined;
+                }
+            }
+            out_actions.extend(nested);
+        } else {
+            out_actions.push(action);
+        }
+    }
+    stack.pop();
+    Ok(())
+}
+
+pub fn load_embedded() -> Result<LoadedPlaybook> {
+    let conf = embedded_conf()?;
+    let entry = ["custom.yml", "main.yml"]
+        .into_iter()
+        .find(|n| embedded_file(&format!("Configuration/{}", n)).is_some())
+        .ok_or_else(|| anyhow!("the embedded playbook has no custom.yml or main.yml"))?;
+    let mut actions = Vec::new();
+    let mut warnings = Vec::new();
+    let mut stack = Vec::new();
+    expand_config_file(
+        entry,
+        &|rel| {
+            let key = format!("Configuration/{}", rel);
+            embedded_file(&key)
+                .map(|b| b.to_vec())
+                .ok_or_else(|| anyhow!("embedded playbook is missing {}", key))
+        },
+        &mut stack,
+        &mut actions,
+        &mut warnings,
+    )?;
+    Ok(LoadedPlaybook {
+        conf,
+        actions,
+        warnings,
+        entry: format!("Configuration\\{}", entry),
+    })
+}
+
 pub fn load(dir: &Path) -> Result<LoadedPlaybook> {
     let conf_path = dir.join("playbook.conf");
     let conf_bytes = fs::read(&conf_path).with_context(|| format!("reading {}", conf_path.display()))?;
@@ -146,13 +244,23 @@ pub fn load(dir: &Path) -> Result<LoadedPlaybook> {
         .into_iter()
         .find(|n| config_dir.join(n).is_file())
         .ok_or_else(|| anyhow!("{} has neither custom.yml nor main.yml", config_dir.display()))?;
-    let yaml_path = config_dir.join(entry);
-    let bytes = fs::read(&yaml_path).with_context(|| format!("reading {}", yaml_path.display()))?;
-    let parsed = parse_bytes(&format!("Configuration\\{}", entry), &bytes)?;
+    let mut actions = Vec::new();
+    let mut warnings = Vec::new();
+    let mut stack = Vec::new();
+    expand_config_file(
+        entry,
+        &|rel| {
+            let path = safe_join(&config_dir, rel)?;
+            fs::read(&path).with_context(|| format!("reading {}", path.display()))
+        },
+        &mut stack,
+        &mut actions,
+        &mut warnings,
+    )?;
     Ok(LoadedPlaybook {
         conf,
-        actions: parsed.actions,
-        warnings: parsed.warnings,
+        actions,
+        warnings,
         entry: format!("Configuration\\{}", entry),
     })
 }

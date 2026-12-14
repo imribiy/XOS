@@ -83,6 +83,10 @@ for %%a in (
 	for /f "tokens=1,3" %%x in ('reg query "%%b" /v "%%a" 2^>nul ^| findstr /i "REG_DWORD"') do echo reg.exe add "%%b" /v "%%x" /t REG_DWORD /d %%y /f>>"%XOSDEVRESTORE%"
 	reg query "%%b" /v "%%a" >nul 2>&1 && Reg.exe add "%%b" /v "%%a" /t REG_DWORD /d "0" /f >nul 2>&1
 )
+for /f "delims=" %%b in ('reg query "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum" /s /f "DisableD3Cold" ^| findstr "HKEY"') do (
+	for /f "tokens=1,3" %%x in ('reg query "%%b" /v "DisableD3Cold" 2^>nul ^| findstr /i "REG_DWORD"') do echo reg.exe add "%%b" /v "%%x" /t REG_DWORD /d %%y /f>>"%XOSDEVRESTORE%"
+	reg query "%%b" /v "DisableD3Cold" >nul 2>&1 && Reg.exe add "%%b" /v "DisableD3Cold" /t REG_DWORD /d "1" /f >nul 2>&1
+)
 bcdedit /set disabledynamictick yes >nul 2>&1
 powercfg -h off
 powercfg /x monitor-timeout-dc 0
@@ -137,6 +141,10 @@ Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\USBHUB3\Parameters" /v "Disa
 Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\usbccgp\Parameters" /v "D3ColdSupported" /t REG_DWORD /d "0" /f >nul 2>&1
 Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\pci\Parameters" /v "D3ColdSupported" /t REG_DWORD /d "0" /f >nul 2>&1
 Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\pci\Parameters" /v "D3ColdSupport" /t REG_DWORD /d "0" /f >nul 2>&1
+powershell -WindowStyle Hidden -NoProfile -NonInteractive -Command "$bk='HKLM:\SOFTWARE\XOSToolkit\StoragePowerBackup'; $targets=@(@('StorageD3InModernStandby','HKLM:\SYSTEM\CurrentControlSet\Control\Storage','StorageD3InModernStandby'),@('StornvmeIdlePowerMode','HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device','IdlePowerMode')); foreach ($t in $targets) { if ($t[0] -eq 'StornvmeIdlePowerMode' -and -not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\stornvme')) { continue }; if (-not (Test-Path -LiteralPath $bk)) { New-Item -Path $bk -Force -ErrorAction SilentlyContinue | Out-Null }; if ($null -eq (Get-ItemProperty -LiteralPath $bk -Name $t[0] -ErrorAction SilentlyContinue).($t[0])) { $k=Get-Item -LiteralPath $t[1] -ErrorAction SilentlyContinue; $orig=if ($k -and ($k.GetValueNames() -contains $t[2])) { 'DWord:' + ([int]$k.GetValue($t[2])).ToString([Globalization.CultureInfo]::InvariantCulture) } else { 'Absent' }; New-ItemProperty -LiteralPath $bk -Name $t[0] -PropertyType String -Value $orig -Force -ErrorAction SilentlyContinue | Out-Null } }" >nul 2>&1
+Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\Storage" /v "StorageD3InModernStandby" /t REG_DWORD /d "0" /f >nul 2>&1
+reg query "HKLM\SYSTEM\CurrentControlSet\Services\stornvme" >nul 2>&1 && Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device" /v "IdlePowerMode" /t REG_DWORD /d "0" /f >nul 2>&1
+powershell -WindowStyle Hidden -NoProfile -NonInteractive -Command "$cls='HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e96c-e325-11ce-bfc1-08002be10318}'; $bk='HKLM:\SOFTWARE\XOSToolkit\AudioPowerBackup'; $zero=[byte[]](0,0,0,0); Get-ChildItem -LiteralPath $cls -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\d+$' } | ForEach-Object { $ps=Join-Path $_.PSPath 'PowerSettings'; if (-not (Test-Path -LiteralPath $ps)) { return }; $subBk=Join-Path $bk $_.PSChildName; foreach ($name in @('IdlePowerState','PerformanceIdleTime','ConservationIdleTime')) { $cur=(Get-ItemProperty -LiteralPath $ps -Name $name -ErrorAction SilentlyContinue).$name; if ($null -eq $cur -or -not ($cur -is [byte[]])) { continue }; if (-not (Test-Path -LiteralPath $subBk)) { New-Item -Path $subBk -Force -ErrorAction SilentlyContinue | Out-Null }; if ($null -eq (Get-ItemProperty -LiteralPath $subBk -Name $name -ErrorAction SilentlyContinue).$name) { Set-ItemProperty -LiteralPath $subBk -Name $name -Value $cur -Type Binary -Force -ErrorAction SilentlyContinue }; Set-ItemProperty -LiteralPath $ps -Name $name -Value $zero -Type Binary -Force -ErrorAction SilentlyContinue } }" >nul 2>&1
 Reg.exe add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\MobilityCenter" /v "NoMobilityCenter" /t REG_DWORD /d "1" /f >nul 2>&1
 Reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\iphlpsvc\Teredo" /v "AllowLowPowerMode" /t REG_DWORD /d "0" /f >nul 2>&1
 wevtutil sl Microsoft-Windows-SleepStudy/Diagnostic /e:false >nul 2>&1
@@ -169,6 +177,8 @@ Reg.exe add "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\PowerThro
 for %%v in (DisableLPM D3ColdSupported Ceip DisableSelectiveSuspendUI) do Reg.exe delete "HKLM\SYSTEM\CurrentControlSet\Services\USBHUB3\Parameters" /v "%%v" /f >nul 2>&1
 Reg.exe delete "HKLM\SYSTEM\CurrentControlSet\Services\usbccgp\Parameters" /v "D3ColdSupported" /f >nul 2>&1
 Reg.exe delete "HKLM\SYSTEM\CurrentControlSet\Services\pci\Parameters" /v "D3ColdSupported" /f >nul 2>&1
+Reg.exe delete "HKLM\SYSTEM\CurrentControlSet\Control\Storage" /v "StorageD3InModernStandby" /f >nul 2>&1
+Reg.exe delete "HKLM\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device" /v "IdlePowerMode" /f >nul 2>&1
 powercfg -SETACVALUEINDEX 31693169-3169-3169-3169-316931693169 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 1 2>nul
 powercfg -SETDCVALUEINDEX 31693169-3169-3169-3169-316931693169 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 1 2>nul
 powercfg -SETACVALUEINDEX 31693169-3169-3169-3169-316931693169 501a4d13-42af-4429-9fd1-a8218c268e20 ee12f906-d277-404b-b6da-e5fa1a576df5 1 2>nul

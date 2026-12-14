@@ -1,0 +1,65 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Disabling DMA Remapping'}
+  - !powerShell:
+      wait: true
+      weight: 5
+      command: >-
+        $policyPath = 'HKLM:\SOFTWARE\Microsoft\PolicyManager\default\DmaGuard\DeviceEnumerationPolicy';
+        try { if (-not (Test-Path $policyPath)) { New-Item -Path $policyPath -Force | Out-Null }; Set-ItemProperty -Path $policyPath -Name 'value' -Value 2 -Force -ErrorAction SilentlyContinue } catch {};
+        $nicServices = @{};
+        try {
+          foreach ($bus in @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Enum' -ErrorAction SilentlyContinue)) {
+            foreach ($dev in @(Get-ChildItem -LiteralPath $bus.PSPath -ErrorAction SilentlyContinue)) {
+              foreach ($inst in @(Get-ChildItem -LiteralPath $dev.PSPath -ErrorAction SilentlyContinue)) {
+                $props = Get-ItemProperty -LiteralPath $inst.PSPath -ErrorAction SilentlyContinue;
+                if ($props -and $props.ClassGUID -eq '{4d36e972-e325-11ce-bfc1-08002be10318}' -and $props.Service) { $nicServices[([string]$props.Service).ToLowerInvariant()] = $true }
+              }
+            }
+          }
+        } catch {};
+        $dmaBackup = 'HKLM:\SOFTWARE\XOSToolkit\DmaRemappingBackup';
+        try {
+          Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | ForEach-Object {
+            if ($nicServices.ContainsKey($_.PSChildName.ToLowerInvariant())) { return };
+            $paramsPath = $_.PSPath + '\Parameters';
+            if (Test-Path $paramsPath) {
+              try {
+                $val = (Get-ItemProperty -Path $paramsPath -Name 'DmaRemappingCompatible' -ErrorAction SilentlyContinue).DmaRemappingCompatible;
+                if ($null -ne $val) {
+                  if (([int]$val -ne 0) -and -not (Test-Path -LiteralPath $dmaBackup)) { New-Item -Path $dmaBackup -Force | Out-Null };
+                  if (([int]$val -ne 0) -and ($null -eq (Get-ItemProperty -LiteralPath $dmaBackup -Name $_.PSChildName -ErrorAction SilentlyContinue).($_.PSChildName))) { New-ItemProperty -LiteralPath $dmaBackup -Name $_.PSChildName -PropertyType DWord -Value ([int]$val) -Force -ErrorAction SilentlyContinue | Out-Null };
+                  Set-ItemProperty -Path $paramsPath -Name 'DmaRemappingCompatible' -Value 0 -Force -ErrorAction SilentlyContinue
+                }
+              } catch {}
+            }
+          }
+        } catch {}
+
+  - !writeStatus: {status: 'Optimizing Devices'}
+  - !powerShell:
+      wait: true
+      weight: 5
+      command: >-
+        $chassisType = 3;
+        try { $chassis = (Get-WmiObject -Class Win32_SystemEnclosure -ErrorAction SilentlyContinue).ChassisTypes; if ($chassis -and $chassis.Length -gt 0) { $chassisType = [int]$chassis[0] } } catch {};
+        if ($chassisType -gt 7) { exit 0 };
+        $devices = @('ACPI Processor Aggregator','ACPI Wake Alarm','AMD Crash Defender','High Precision Event Timer','Intel(R) Platform Monitoring Technology Device');
+        foreach ($name in $devices) {
+          try {
+            $sq = [char]39; $sanitized = $name -replace $sq, ($sq + $sq);
+            Get-WmiObject -Class Win32_PnPEntity -Filter ('Name LIKE ' + $sq + '%' + $sanitized + '%' + $sq) -ErrorAction SilentlyContinue | ForEach-Object {
+              $did = $_.DeviceID; try { $r = $_.Disable(); if ($r.ReturnValue -ne 0) { pnputil /disable-device $did 2>$null | Out-Null } } catch { pnputil /disable-device $did 2>$null | Out-Null }
+            }
+          } catch {}
+        }
+
+  - !writeStatus: {status: 'Enabling MSI Mode'}
+  - !powerShell:
+      wait: true
+      weight: 15
+      command: >-
+        function Set-MSIForClass { param([string]$WmiClass, [int]$MsiValue); foreach ($device in @(Get-WmiObject -Class $WmiClass -ErrorAction SilentlyContinue | Where-Object { $_.PNPDeviceID -like 'PCI\VEN_*' })) { try { $instanceId = [string]$device.PNPDeviceID; $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Enum\' + $instanceId + '\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties'; if (-not (Test-Path -LiteralPath $regPath)) { continue }; $current = Get-ItemProperty -LiteralPath $regPath -Name 'MSISupported' -ErrorAction SilentlyContinue; if ($null -eq $current -or $null -eq $current.MSISupported) { continue }; $currentValue = [int]$current.MSISupported; if ($currentValue -notin @(0,1)) { continue }; if ($currentValue -ne $MsiValue) { $msiBackup = 'HKLM:\SOFTWARE\XOSToolkit\MsiModeBackup'; if (-not (Test-Path -LiteralPath $msiBackup)) { New-Item -Path $msiBackup -Force | Out-Null }; if ($null -eq (Get-ItemProperty -LiteralPath $msiBackup -Name $instanceId -ErrorAction SilentlyContinue).$instanceId) { New-ItemProperty -LiteralPath $msiBackup -Name $instanceId -PropertyType DWord -Value $currentValue -Force | Out-Null } }; Set-ItemProperty -LiteralPath $regPath -Name 'MSISupported' -Value $MsiValue -Force -ErrorAction Stop; $affinityPath = 'HKLM:\SYSTEM\CurrentControlSet\Enum\' + $instanceId + '\Device Parameters\Interrupt Management\Affinity Policy'; if (Test-Path -LiteralPath $affinityPath) { Remove-ItemProperty -LiteralPath $affinityPath -Name 'DevicePriority' -ErrorAction SilentlyContinue } } catch {} } };
+        Set-MSIForClass 'Win32_IDEController' 1;
+        Set-MSIForClass 'Win32_VideoController' 1;
+        Set-MSIForClass 'Win32_NetworkAdapter' 1;

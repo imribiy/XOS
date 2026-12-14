@@ -1,0 +1,4 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Removing PC Health Check'}
+  - !powerShell: {command: '.\PCHealthCheck.ps1', exeDir: true, wait: true, runas: currentUserElevated, errorAction: Ignore}
