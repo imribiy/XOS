@@ -63,7 +63,7 @@ pub const SPLIT_SERVICES: [&str; 11] = [
     "Wcmsvc",
 ];
 
-const ADAPTER_ZERO_VALUES: [&str; 41] = [
+const ADAPTER_ZERO_VALUES: [&str; 45] = [
     "EnablePME",
     "*DeviceSleepOnDisconnect",
     "*EEE",
@@ -105,6 +105,10 @@ const ADAPTER_ZERO_VALUES: [&str; 41] = [
     "EnableD3ColdInS0",
     "WakeFromPowerOff",
     "LogLinkStateEvent",
+    "*InterruptModeration",
+    "ITR",
+    "*FlowControl",
+    "DMACoalescing",
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -158,6 +162,21 @@ pub fn run() -> Outcome {
         outcome.restored, outcome.removed, outcome.left_as_is
     ));
 
+    if let Some(orig) = xos_sys::reg_get_string(
+        r"HKLM\SOFTWARE\XOSToolkit\StockHardware\NetOffload",
+        "PacketCoalescingFilter",
+    ) {
+        let trimmed = orig.trim();
+        if trimmed.eq_ignore_ascii_case("Enabled") || trimmed.eq_ignore_ascii_case("Disabled") {
+            let arg = format!(
+                r#"-NoProfile -NonInteractive -Command "Set-NetOffloadGlobalSetting -PacketCoalescingFilter {trimmed} -ErrorAction SilentlyContinue""#
+            );
+            run_step("powershell.exe", &arg, &mut outcome);
+            xos_sys::reg_delete_key(r"HKLM\SOFTWARE\XOSToolkit\StockHardware\NetOffload");
+        }
+    } else {
+        log::log("[NET] PacketCoalescingFilter: no captured stock value, left unchanged");
+    }
     run_step("netsh.exe", "winsock reset", &mut outcome);
     run_step("netsh.exe", "int ip reset", &mut outcome);
     run_step("netsh.exe", "int ipv6 reset", &mut outcome);

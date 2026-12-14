@@ -117,6 +117,10 @@ for /f %%a in ('reg query "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\C
             EnableD3ColdInS0
             WakeFromPowerOff
             LogLinkStateEvent
+            #InterruptModeration
+            ITR
+            #FlowControl
+            DMACoalescing
         ) do (
             set "NICVAL=%%v"
             set "NICVAL=!NICVAL:#=*!"
@@ -127,6 +131,8 @@ for /f %%a in ('reg query "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\C
         reg query "%%a" /v "WolShutdownLinkSpeed" >nul 2>&1 && Reg.exe add "%%a" /v "WolShutdownLinkSpeed" /t REG_SZ /d "2" /f >nul 2>&1
     )
 ) >nul 2>&1
+
+powershell -WindowStyle Hidden -NoProfile -NonInteractive -Command "$bk='HKLM:\SOFTWARE\XOSToolkit\StockHardware\NetOffload'; $cur=(Get-NetOffloadGlobalSetting -ErrorAction SilentlyContinue).PacketCoalescingFilter; if ($cur) { if (-not (Test-Path -LiteralPath $bk)) { New-Item -Path $bk -Force -ErrorAction SilentlyContinue | Out-Null }; if ($null -eq (Get-ItemProperty -LiteralPath $bk -Name 'PacketCoalescingFilter' -ErrorAction SilentlyContinue).PacketCoalescingFilter) { New-ItemProperty -LiteralPath $bk -Name 'PacketCoalescingFilter' -PropertyType String -Value ([string]$cur) -Force -ErrorAction SilentlyContinue | Out-Null } }; Set-NetOffloadGlobalSetting -PacketCoalescingFilter Disabled -ErrorAction SilentlyContinue" >nul 2>&1
 
 goto :END
 

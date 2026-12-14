@@ -1,0 +1,201 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Disabling Defender', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Features" /v TamperProtection /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !powerShell: {command: '.\DefenderOFF.ps1', exeDir: true, wait: true, option: 'disable-defender'}
+
+  - !writeStatus: {status: 'Disabling Defender: Core Services', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      exeDir: true
+      errorAction: Ignore
+      option: 'disable-defender'
+      command: >-
+        foreach ($name in @('MDCoreSvc','WinDefend','WdFilter','WdBoot','WdNisDrv','WdNisSvc')) {
+          if ($null -eq (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $name) -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          & '.\XSudo.exe' --TrustedInstaller --NoLogo reg.exe add ('HKLM\SYSTEM\CurrentControlSet\Services\' + $name) /v Start /t REG_DWORD /d 4 /f 2>&1 | Out-Null
+        }
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiSpyware /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiVirus /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender" /v DisableAntiSpyware /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender" /v DisableAntiVirus /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: |
+        $logDir = Join-Path $env:ProgramData 'AME\Logs'; if (!(Test-Path $logDir)) { New-Item -Path $logDir -ItemType Directory -Force | Out-Null }
+        $log = Join-Path $logDir 'DefenderServices.log'; $ts = Get-Date -Format 'HH:mm:ss'
+        ($ts + ' === Service Start values after Pass 1 ===') | Out-File $log -Append -Encoding utf8
+        @('WinDefend','WdNisSvc','WdFilter','WdBoot','WdNisDrv','MDCoreSvc','Sense','wscsvc','SecurityHealthService','MsSecCore','MsSecWfp','MsSecFlt') | ForEach-Object { $v = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$_" -Name Start -ErrorAction SilentlyContinue).Start; ($ts + ' ' + $_ + ': Start=' + $v) | Out-File $log -Append -Encoding utf8 }
+        $procs = @('MsMpEng','NisSrv','SecurityHealthService','SecurityHealthHost','smartscreen') | ForEach-Object { $r = [bool](Get-Process -Name $_ -ErrorAction SilentlyContinue); ($ts + ' Process ' + $_ + ': running=' + $r) | Out-File $log -Append -Encoding utf8 }
+
+  - !writeStatus: {status: 'Disabling Defender: Stopping Engine', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        $t = 30; while ((Get-Process -Name 'MsMpEng' -ErrorAction SilentlyContinue) -and $t -gt 0) { Start-Sleep -Seconds 1; $t-- }
+
+  - !writeStatus: {status: 'Disabling Defender: Registry Entries', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      exeDir: true
+      errorAction: Ignore
+      option: 'disable-defender'
+      command: >-
+        foreach ($name in @('Sense','MsSecCore','MsSecWfp','MsSecFlt','SgrmBroker','wtd','webthreatdefusersvc','webthreatdefsvc','wscsvc','SecurityHealthService')) {
+          if ($null -eq (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $name) -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          & '.\XSudo.exe' --TrustedInstaller --NoLogo reg.exe add ('HKLM\SYSTEM\CurrentControlSet\Services\' + $name) /v Start /t REG_DWORD /d 4 /f 2>&1 | Out-Null
+        }
+
+  - !writeStatus: {status: 'Disabling Defender: Policies', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'ServiceEnabled',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'CaptureThreatWindow', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'NotifyMalicious',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'NotifyPasswordReuse', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components', value: 'NotifyUnsafeApp',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'ServiceEnabled',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'CaptureThreatWindow', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'NotifyMalicious',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'NotifyPasswordReuse', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WTDS\Components', value: 'NotifyUnsafeApp',     type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags', value: 'BlockUxDisabled',       type: REG_DWORD, data: '1', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\FeatureFlags', value: 'TelemetryCallsEnabled', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer',            value: 'SmartScreenEnabled', type: REG_SZ,    data: 'Off', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer', value: 'SmartScreenEnabled', type: REG_SZ,    data: 'Off', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'EnableSmartScreen',    type: REG_DWORD, data: '0',      option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'ShellSmartScreenLevel', type: REG_SZ,    data: 'Warn',  option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost',              value: 'Enabled',                    type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost',              value: 'PreventOverride',             type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\AppHost',     value: 'EnableWebContentEvaluation', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer', value: 'AicEnabled', type: REG_SZ, data: 'Anywhere', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\smartscreen.exe', value: 'Debugger', type: REG_SZ, data: '%SYSTEMROOT%\System32\taskkill.exe', option: 'disable-defender'}
+  - !taskKill: {name: 'smartscreen', option: 'disable-defender', errorAction: Ignore}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy" /v VerifiedAndReputablePolicyState /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        Get-Item 'Registry::HKEY_Users\S-1-5-21*\Software\Microsoft' -ErrorAction SilentlyContinue | ForEach-Object {
+          $base = $_.PSPath;
+          New-Item -Path "$base\Windows\CurrentVersion\AppHost" -Force -ErrorAction SilentlyContinue | Out-Null;
+          Set-ItemProperty -Path "$base\Windows\CurrentVersion\AppHost" -Name 'EnableWebContentEvaluation' -Value 0 -Force -ErrorAction SilentlyContinue;
+          Set-ItemProperty -Path "$base\Windows\CurrentVersion\AppHost" -Name 'PreventOverride' -Value 0 -Force -ErrorAction SilentlyContinue;
+          New-Item -Path "$base\Edge\SmartScreenEnabled" -Force -ErrorAction SilentlyContinue | Out-Null;
+          Set-ItemProperty -Path "$base\Edge\SmartScreenEnabled" -Name '(Default)' -Value 0 -Force -ErrorAction SilentlyContinue
+        };
+        Stop-Process -Name smartscreen -Force -ErrorAction SilentlyContinue; exit 0
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet', value: 'SubmitSamplesConsent', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet" /v SpyNetReporting /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet" /v DisableBlockAtFirstSeen /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableBehaviorMonitoring /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableIOAVProtection /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableOnAccessProtection /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableScanOnRealtimeEnable /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection" /v DisableRealtimeMonitoring /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" /v DisableRealtimeMonitoring /t REG_DWORD /d 1 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity', value: 'Enabled', type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard',                          value: 'ConfigureSystemGuardLaunch', type: REG_DWORD, data: '2', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard',       value: 'Enabled',                   type: REG_DWORD, data: '0', option: 'disable-defender'}
+  - !powerShell: {command: '.\DefenderRunBackup.ps1', exeDir: true, wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', value: 'SecurityHealth', operation: delete, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', value: 'WindowsDefender', operation: delete, option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        $p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'; if (!(Test-Path $p)) { New-Item -Path $p -Force -ErrorAction SilentlyContinue | Out-Null }; Set-ItemProperty -Path $p -Name 'SecurityHealth' -Value ([byte[]](3,0,0,0,0,0,0,0,0,0,0,0)) -Force -ErrorAction SilentlyContinue
+
+  - !writeStatus: {status: 'Disabling Defender: Finalizing', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop MDCoreSvc', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop WinDefend', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop WdNisSvc', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop Sense', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop SecurityHealthService', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo sc.exe stop wscsvc', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      exeDir: true
+      errorAction: Ignore
+      option: 'disable-defender'
+      command: >-
+        foreach ($name in @('MDCoreSvc','Sense','WinDefend','WdFilter','WdBoot','WdNisDrv','WdNisSvc','SecurityHealthService','wscsvc')) {
+          if ($null -eq (Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $name) -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          & '.\XSudo.exe' --TrustedInstaller --NoLogo reg.exe add ('HKLM\SYSTEM\CurrentControlSet\Services\' + $name) /v Start /t REG_DWORD /d 4 /f 2>&1 | Out-Null
+        }
+
+  - !writeStatus: {status: 'Disabling Defender: Boot Safety', option: 'disable-defender'}
+  - !powerShell:
+      wait: true
+      option: 'disable-defender'
+      command: >-
+        $s = 'sc.exe stop MDCoreSvc; sc.exe stop WinDefend; sc.exe stop WdNisSvc; Start-Sleep -Seconds 5;' +
+             'foreach ($n in @(''WinDefend'',''WdNisSvc'',''MDCoreSvc'',''WdNisDrv'',''WdBoot'',''WdFilter'')) { if ($null -ne (Get-ItemProperty -LiteralPath (''HKLM:\SYSTEM\CurrentControlSet\Services\'' + $n) -Name Type -ErrorAction SilentlyContinue)) { reg add (''HKLM\SYSTEM\CurrentControlSet\Services\'' + $n) /v Start /t REG_DWORD /d 4 /f } };' +
+             'schtasks /delete /tn XOS-DefenderDisable /f;' +
+             'Remove-Item -Path $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue';
+        [System.IO.File]::WriteAllText((Join-Path $env:SystemRoot 'XOS-DD.ps1'), $s)
+  - !cmd:
+      option: 'disable-defender'
+      command: 'schtasks /create /ru SYSTEM /rl HIGHEST /sc ONSTART /tn XOS-DefenderDisable /tr "powershell.exe -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File %SystemRoot%\XOS-DD.ps1" /f'
+      wait: true
+      runas: trustedInstaller
+
+  - !writeStatus: {status: 'Disabling Defender: Tasks', option: 'disable-defender'}
+  - !powerShell: {command: '.\DisableScheduledTasks.ps1 -Mode Defender', exeDir: true, wait: true, runas: trustedInstaller, option: 'disable-defender', errorAction: Ignore}
+
+  - !writeStatus: {status: 'Disabling Defender: Logging', option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DefenderApiLogger" /v Start /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DefenderAuditLogger" /v Start /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'SettingsPageVisibility', type: REG_SZ, data: 'hide:windowsdefender', option: 'disable-defender'}
+
+
+  - !writeStatus: {status: 'Configuring Windows Defender', option: 'enable-defender'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\Reporting', value: 'DisableGenericRePorts', type: REG_DWORD, data: '1', option: 'enable-defender'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\Signature Updates', value: 'DisableScheduledSignatureUpdateOnBattery', type: REG_DWORD, data: '1', option: 'enable-defender'}
+  - !run: {exeDir: true, exe: 'XSudo.exe', args: '--TrustedInstaller --NoLogo reg.exe add "HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet" /v SubmitSamplesConsent /t REG_DWORD /d 0 /f', wait: true, errorAction: Ignore, option: 'enable-defender'}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      option: 'enable-defender'
+      command: >-
+        $ErrorActionPreference = 'SilentlyContinue';
+        $p = Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform';
+        if (Test-Path -LiteralPath $p) {
+          Get-ChildItem -LiteralPath $p -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1 | ForEach-Object {
+            $off = Join-Path $_.FullName 'OFFmeansOFF.exe';
+            $on = Join-Path $_.FullName 'MpCmdRun.exe';
+            if ((Test-Path -LiteralPath $off) -and !(Test-Path -LiteralPath $on)) {
+              try { Rename-Item -LiteralPath $off -NewName 'MpCmdRun.exe' -Force -ErrorAction Stop } catch { }
+            }
+          }
+        };
+        $defenderKeys = @('HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender','HKLM:\SOFTWARE\Microsoft\Windows Defender');
+        $defenderValues = @('PassiveMode','IsServiceRunning','ServiceKeepAlive','PreviousRunningMode','DisableAntiSpyware','DisableAntiVirus');
+        foreach ($k in $defenderKeys) {
+          if (-not (Test-Path -LiteralPath $k)) { continue };
+          $item = Get-Item -LiteralPath $k -ErrorAction SilentlyContinue;
+          if ($null -eq $item) { continue };
+          foreach ($v in $defenderValues) {
+            if ($item.Property -contains $v) {
+              try { Remove-ItemProperty -LiteralPath $k -Name $v -Force -ErrorAction Stop } catch { }
+            }
+          }
+        };
+        $realtimeKeys = @('HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection','HKLM:\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection');
+        $realtimeValues = @('DisableRealtimeMonitoring','DisableBehaviorMonitoring','DisableIOAVProtection','DisableOnAccessProtection','DisableScanOnRealtimeEnable');
+        foreach ($k in $realtimeKeys) {
+          if (-not (Test-Path -LiteralPath $k)) { continue };
+          $item = Get-Item -LiteralPath $k -ErrorAction SilentlyContinue;
+          if ($null -eq $item) { continue };
+          foreach ($v in $realtimeValues) {
+            if ($item.Property -contains $v) {
+              try { Remove-ItemProperty -LiteralPath $k -Name $v -Force -ErrorAction Stop } catch { }
+            }
+          }
+        };
+        exit 0
+
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen', value: 'ConfigureAppInstallControlEnabled', type: REG_DWORD, data: '1', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\Windows Defender\SmartScreen', value: 'ConfigureAppInstallControl', type: REG_SZ, data: 'Anywhere', option: 'disable-defender'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Systray', value: 'HideSystray', type: REG_DWORD, data: '1', option: 'disable-defender'}

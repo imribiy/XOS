@@ -1,0 +1,5 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Network Settings'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient',                                  value: 'MaxNegativeCacheTtl',         type: REG_DWORD, data: '5'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Options',                   value: 'CollectNetEvents',            type: REG_DWORD, data: '0'}

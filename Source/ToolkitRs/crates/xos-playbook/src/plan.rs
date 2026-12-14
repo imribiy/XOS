@@ -97,43 +97,49 @@ pub fn make_plan(
         let mut included = true;
         let mut reason = String::from("ungated");
         let mut failed = Vec::new();
-        for name in action.gates.option_names() {
-            if !known.contains(&name) {
-                warnings.push(format!(
-                    "line {}: gate names option '{}' which playbook.conf does not define",
-                    action.line, name
-                ));
+        let mut has_any_gate = false;
+        for gates in action.all_gates() {
+            if !gates.is_empty() {
+                has_any_gate = true;
             }
-        }
-        if !action.gates.option.is_empty() {
-            let any = action.gates.option.iter().any(|g| gate_item_passes(g, selected));
-            if !any {
-                failed.push(format!("option {} not satisfied", action.gates.option.join(",")));
-            }
-        }
-        if !action.gates.options.is_empty() {
-            let any = action.gates.options.iter().any(|g| gate_item_passes(g, selected));
-            if !any {
-                failed.push(format!("options {} not satisfied", action.gates.options.join(",")));
-            }
-        }
-        if !action.gates.builds.is_empty() {
-            match build {
-                Some(b) => {
-                    if !builds_pass(&action.gates.builds, b) {
-                        failed.push(format!("builds {} not satisfied by {}", action.gates.builds.join(","), b));
-                    }
+            for name in gates.option_names() {
+                if !known.contains(&name) {
+                    warnings.push(format!(
+                        "line {}: gate names option '{}' which playbook.conf does not define",
+                        action.line, name
+                    ));
                 }
-                None => warnings.push(format!(
-                    "line {}: builds gate not evaluated, no build number given",
-                    action.line
-                )),
+            }
+            if !gates.option.is_empty() {
+                let any = gates.option.iter().any(|g| gate_item_passes(g, selected));
+                if !any {
+                    failed.push(format!("option {} not satisfied", gates.option.join(",")));
+                }
+            }
+            if !gates.options.is_empty() {
+                let any = gates.options.iter().any(|g| gate_item_passes(g, selected));
+                if !any {
+                    failed.push(format!("options {} not satisfied", gates.options.join(",")));
+                }
+            }
+            if !gates.builds.is_empty() {
+                match build {
+                    Some(b) => {
+                        if !builds_pass(&gates.builds, b) {
+                            failed.push(format!("builds {} not satisfied by {}", gates.builds.join(","), b));
+                        }
+                    }
+                    None => warnings.push(format!(
+                        "line {}: builds gate not evaluated, no build number given",
+                        action.line
+                    )),
+                }
             }
         }
         if !failed.is_empty() {
             included = false;
             reason = failed.join("; ");
-        } else if !action.gates.is_empty() {
+        } else if has_any_gate {
             reason = String::from("gate satisfied");
         }
         if included {
@@ -236,6 +242,7 @@ pub fn summarize(action: &Action) -> String {
             clip(args, 70)
         ),
         ActionKind::WriteStatus { status } => clip(status, 100),
+        ActionKind::Task { path } => format!("task {}", path),
     };
     let mut out = body;
     if action.error_action != ErrorAction::Log {

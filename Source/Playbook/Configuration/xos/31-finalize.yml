@@ -1,0 +1,199 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Accessibility'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Narrator\NoRoam', value: 'WinEnterLaunchEnabled', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\StickyKeys', value: 'Flags', type: REG_SZ, data: '506'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\Keyboard Response', value: 'Flags', type: REG_SZ, data: '2'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\ToggleKeys', value: 'Flags', type: REG_SZ, data: '34'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\MouseKeys', value: 'Flags', type: REG_SZ, data: '130'}
+  - !registryValue: {path: 'HKCU\Control Panel\Accessibility\HighContrast', value: 'Flags', type: REG_SZ, data: '4194'}
+  
+  
+  - !registryValue: {path: 'HKU\.DEFAULT\Control Panel\Desktop', value: 'CriticalAppShutdownCleanupTimeout', type: REG_DWORD, data: '5000'}
+  - !registryValue: {path: 'HKU\.DEFAULT\Control Panel\Desktop', value: 'CriticalAppShutdownTimeout', type: REG_DWORD, data: '5000'}
+  - !registryValue: {path: 'HKU\.DEFAULT\Control Panel\Desktop', value: 'WaitToKillTimeout', type: REG_DWORD, data: '5000'}
+  
+  - !powerShell: {command: 'if ([int](Get-ItemProperty ''HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'').CurrentBuildNumber -le 19045) { & ''.\W10STARTMENU.ps1'' }', exeDir: true, wait: true, runas: currentUserElevated, option: 'cleanup-taskbar'}
+  - !powerShell: {command: 'if ([int](Get-ItemProperty ''HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'').CurrentBuildNumber -ge 22000) { & ''.\W11STARTMENU.ps1'' }', exeDir: true, wait: true, runas: currentUserElevated, option: 'cleanup-taskbar'}
+
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'dontdisplaylastusername', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'dontdisplaylastusername', type: REG_DWORD, data: '0'}
+  
+  
+  - !writeStatus: {status: 'Cleaning Up Taskbar'}
+  - !cmd: {exeDir: true, command: 'copy /y "taskbar.bat" "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"', runas: currentUserElevated, option: 'cleanup-taskbar', wait: true}
+
+  - !writeStatus: {status: 'Cleaning Up Locked Leftovers'}
+  - !powerShell:
+      wait: true
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.HEVCVideoExtension*'),
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.MicrosoftSolitaireCollection*'),
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.WindowsTerminal*'),
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.SkypeApp*'),
+           ($env:SystemDrive + '\Users\*\AppData\Local\Packages\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\MicrosoftCorporationII.WindowsSubsystemForLinux*')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-teams'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\MSTeams_*'),
+           ($env:SystemDrive + '\Users\*\AppData\Local\Packages\MSTeams_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+
+  - !powerShell:
+      wait: true
+      option: 'remove-edge'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ([Environment]::GetFolderPath('ProgramFilesX86') + '\Microsoft\Edge\Application'),
+          ([Environment]::GetFolderPath('ProgramFiles') + '\Microsoft\Edge\Application'),
+          ($env:windir + '\SystemApps\Microsoft.MicrosoftEdgeDevToolsClient_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+
+  - !powerShell:
+      wait: true
+      option: 'cleanup-taskbar'
+      command: >-
+        $pending = @();
+        Get-ChildItem ($env:SystemDrive + '\Users\*\AppData\Local\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy') -ErrorAction SilentlyContinue | ForEach-Object {
+          $tempState = Join-Path $_.FullName 'TempState';
+          $localState = Join-Path $_.FullName 'LocalState';
+          if (Test-Path $tempState) { Get-ChildItem $tempState -Filter 'TileCache*' -Force -ErrorAction SilentlyContinue | ForEach-Object { $pending += ('\??\' + $_.FullName); $pending += '' } };
+          if (Test-Path $localState) { Get-ChildItem $localState -Filter 'start*.bin' -Force -ErrorAction SilentlyContinue | ForEach-Object { $pending += ('\??\' + $_.FullName); $pending += '' } }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+
+  - !writeStatus: {status: 'Synchronizing System Time'}
+  - !cmd: {command: 'sc config w32time start=demand & net stop w32time >nul 2>&1 & w32tm /unregister & w32tm /register & net start w32time & w32tm /config /manualpeerlist:"time.windows.com,0x9 pool.ntp.org,0x9 time.nist.gov,0x9" /syncfromflags:manual /reliable:yes /update & net stop w32time >nul 2>&1 & net start w32time & w32tm /resync /rediscover', runas: trustedInstaller, wait: true, errorAction: Ignore}
+
+  - !writeStatus: {status: 'Applying New Account Defaults'}
+  - !powerShell:
+      wait: true
+      command: >-
+        $profileDir = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList').Default);
+        $hive = Join-Path $profileDir 'NTUSER.DAT';
+        $mount = 'HKU\XOS_DefaultUser';
+        $values = @(
+          @('Software\Microsoft\Windows\CurrentVersion\PushNotifications', 'ToastEnabled', 1),
+          @('Software\Microsoft\Clipboard', 'EnableClipboardHistory', 1),
+          @('Software\Microsoft\GameBar', 'AllowAutoGameMode', 0),
+          @('Software\Microsoft\GameBar', 'AutoGameModeEnabled', 0),
+          @('Software\Microsoft\GameBar', 'ShowStartupPanel', 0),
+          @('Software\Microsoft\GameBar', 'UseNexusForGameBarEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AppCaptureEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AudioCaptureEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'CursorCaptureEnabled', 0),
+          @('Software\Microsoft\Windows\CurrentVersion\GameDVR', 'GameDVR_Enabled', 0),
+          @('Software\Microsoft\Multimedia\Audio', 'UserDuckingPreference', 3));
+        $out = reg.exe load $mount $hive 2>&1;
+        if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: ' + $hive + ' could not be loaded, new accounts keep the Windows values: ' + ($out -join ' ')) } else {
+          foreach ($v in $values) {
+            reg.exe add ($mount + '\' + $v[0]) /v $v[1] /t REG_DWORD /d $v[2] /f 2>&1 | Out-Null;
+            $read = Get-ItemProperty -Path ('Registry::HKEY_USERS\XOS_DefaultUser\' + $v[0]) -Name $v[1] -ErrorAction SilentlyContinue;
+            if (-not $read -or $read.($v[1]) -ne $v[2]) { Write-Output ('FAILED Default user profile: ' + $v[0] + '\' + $v[1] + ' could not be set to ' + $v[2]) }
+          };
+          $read = $null; [gc]::Collect(); [gc]::WaitForPendingFinalizers();
+          $out = reg.exe unload $mount 2>&1;
+          if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 3; [gc]::Collect(); $out = reg.exe unload $mount 2>&1 };
+          if ($LASTEXITCODE -ne 0) { Write-Output ('FAILED Default user profile: the hive could not be unloaded: ' + ($out -join ' ')) }
+        }
+
+  - !writeStatus: {status: 'Applying Service Grouping'}
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      command: >-
+        foreach ($name in @('BFE','DcomLaunch','mpssvc','PlugPlay','Power','SamSs','EventSystem','CryptSvc','Dhcp','Dnscache','DisplayEnhancementService','PcaSvc','WdiSystemHost','AudioEndpointBuilder','Appinfo','BITS','gpsvc','SENS','ShellHWDetection','TrkWks','Winmgmt','EventLog','FontCache','Schedule','SessionEnv','Themes','W32Time')) {
+          $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $name;
+          if ($null -eq (Get-ItemProperty -LiteralPath $path -Name 'Type' -ErrorAction SilentlyContinue)) { continue };
+          New-ItemProperty -LiteralPath $path -Name 'SvcHostSplitDisable' -PropertyType DWord -Value 1 -Force -ErrorAction SilentlyContinue | Out-Null;
+          if ((Get-ItemProperty -LiteralPath $path -Name 'SvcHostSplitDisable' -ErrorAction SilentlyContinue).SvcHostSplitDisable -ne 1) { Write-Output ('Service grouping: SvcHostSplitDisable could not be set on ' + $name) }
+        }
+
+  - !writeStatus: {status: 'Removing Microsoft Edge Startup Entry'}
+  - !powerShell: {command: '.\RemoveEdgeStartup.ps1', exeDir: true, wait: true, runas: trustedInstaller}
+
+  - !writeStatus: {status: 'Removing Leftovers'}
+  - !powerShell:
+      wait: true
+      command: >-
+        Get-ChildItem -Path $env:TEMP | Where-Object { $_.Name -ne 'AME' } | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue;
+        $winTemp = [Environment]::GetFolderPath('Windows') + '\Temp\*'; Remove-Item -Path $winTemp -Force -Recurse -ErrorAction SilentlyContinue;
+        wevtutil el | ForEach-Object { $n = $_; wevtutil cl $n } 2>&1 | Out-Null;
+
+  - !powerShell: {command: '.\InstallDiagnostics.ps1 -Phase Finish', exeDir: true, wait: true, errorAction: Ignore}

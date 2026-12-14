@@ -83,6 +83,7 @@ pub(super) fn build_registry_specs() -> Vec<RegistrySpec> {
             "AUOptions",
             "UseWUServer",
             "NoAUShutdownOption",
+            "NoAUAsDefaultShutdownOption",
             "AlwaysAutoRebootAtScheduledTime",
             "AutoInstallMinorUpdates",
             "NoAutoRebootWithLoggedOnUsers",

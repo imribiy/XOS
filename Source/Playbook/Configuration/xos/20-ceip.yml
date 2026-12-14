@@ -1,0 +1,7 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Disabling CEIP'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications', value: 'NoCloudApplicationNotification', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\Software\Policies\Microsoft\SQMClient\Windows',               value: 'CEIPEnable',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\SQMClient\Windows',                        value: 'CEIPEnable',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\Software\Microsoft\SQMClient',                                value: 'UploadDisableFlag', type: REG_DWORD, data: '1'}

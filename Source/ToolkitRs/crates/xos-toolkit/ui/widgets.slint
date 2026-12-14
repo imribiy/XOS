@@ -2,7 +2,7 @@ import { ComboBox, CheckBox, LineEdit, ListView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 
 export struct BadgeD { text: string, tone: int, tooltip: string }
-export struct RowButtonD { id: string, text: string, label: string, style: int, enabled: bool }
+export struct RowButtonD { id: string, text: string, label: string, style: int, enabled: bool, width: length }
 export struct CellRowD { id: string, label: string, cells: [string], checked: bool, tone: int, enabled: bool, selected: bool, tooltip: string, buttons: [RowButtonD] }
 export struct ColumnD { title: string, width: length }
 export struct ControlD {
@@ -338,6 +338,7 @@ component TableView inherits Rectangle {
                             text: b.text;
                             kind: b.style;
                             enabled: b.enabled && c.enabled;
+                            fixed-width: b.width;
                             aid: card-id + "/" + c.id + "/row/" + row.id + "/" + b.id;
                             label: b.label;
                             clicked => { Bridge.row-button(card-id, c.id, i, b.id); }
@@ -357,6 +358,7 @@ component TableView inherits Rectangle {
 export component ControlView inherits Rectangle {
     in property <ControlD> c;
     in property <string> card-id;
+    in property <length> avail: 0px;
     horizontal-stretch: (c.kind == 4 || c.kind == 5 || c.kind == 7 || c.kind == 8 || c.kind == 9 || c.kind == 10 || c.kind == 11 || (c.kind == 3 && c.width == 0)) ? 1 : 0;
     VerticalLayout {
         alignment: center;
@@ -421,14 +423,30 @@ export component ControlView inherits Rectangle {
                 accepted(t) => { Bridge.ctl-submit(card-id, c.id, t); }
             }
         }
-        if c.kind == 4: Text {
+        if c.kind == 4 && root.avail > 0px: Text {
+            accessible-id: card-id + "/" + c.id;
+            text: c.text;
+            width: root.avail;
+            wrap: word-wrap;
+            font-size: 12px;
+            color: c.tone == 0 ? Theme.text-primary : Theme.tone-fg(c.tone);
+        }
+        if c.kind == 4 && root.avail <= 0px: Text {
             accessible-id: card-id + "/" + c.id;
             text: c.text;
             wrap: word-wrap;
             font-size: 12px;
             color: c.tone == 0 ? Theme.text-primary : Theme.tone-fg(c.tone);
         }
-        if c.kind == 5: Text {
+        if c.kind == 5 && root.avail > 0px: Text {
+            accessible-id: card-id + "/" + c.id;
+            text: c.text;
+            width: root.avail;
+            wrap: word-wrap;
+            font-size: 12px;
+            color: c.tone == 0 ? Theme.text-secondary : Theme.tone-fg(c.tone);
+        }
+        if c.kind == 5 && root.avail <= 0px: Text {
             accessible-id: card-id + "/" + c.id;
             text: c.text;
             wrap: word-wrap;
@@ -500,7 +518,16 @@ export component ControlView inherits Rectangle {
             }
         }
         if c.kind == 10: Rectangle { }
-        if c.kind == 11: Text {
+        if c.kind == 11 && root.avail > 0px: Text {
+            accessible-id: card-id + "/" + c.id;
+            text: c.text;
+            width: root.avail;
+            wrap: word-wrap;
+            font-size: 12px;
+            font-family: Theme.mono-font;
+            color: Theme.text-primary;
+        }
+        if c.kind == 11 && root.avail <= 0px: Text {
             accessible-id: card-id + "/" + c.id;
             text: c.text;
             wrap: word-wrap;
@@ -523,6 +550,7 @@ export component ControlView inherits Rectangle {
 export component RowView inherits VerticalLayout {
     in property <RowD> rd;
     in property <string> card-id;
+    in property <length> avail: 0px;
     vertical-stretch: rd.bottom ? 1 : 0;
     alignment: rd.bottom ? end : start;
     FlexboxLayout {
@@ -533,12 +561,15 @@ export component RowView inherits VerticalLayout {
         for ctl in rd.controls: ControlView {
             c: ctl;
             card-id: card-id;
+            avail: rd.controls.length == 1 ? root.avail : 0px;
         }
     }
 }
 
 export component CardView inherits Rectangle {
     in property <CardD> card;
+    in property <length> card-width: 0px;
+    property <length> inner-width: max(0px, root.card-width - 36px);
     background: card.highlight ? Theme.accent-blue.transparentize(0.7) : Theme.bg-card;
     animate background { duration: 1500ms; easing: ease-out; }
     border-color: Theme.card-border;
@@ -575,7 +606,18 @@ export component CardView inherits Rectangle {
                 }
             }
         }
-        if card.description != "": VerticalLayout {
+        if card.description != "" && root.inner-width > 0px: VerticalLayout {
+            padding-bottom: 4px;
+            Text {
+                accessible-id: card.id + "/description";
+                text: card.description;
+                width: root.inner-width;
+                font-size: 12px;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+        }
+        if card.description != "" && root.inner-width <= 0px: VerticalLayout {
             padding-bottom: 4px;
             Text {
                 accessible-id: card.id + "/description";
@@ -588,6 +630,7 @@ export component CardView inherits Rectangle {
         for r in card.rows: RowView {
             rd: r;
             card-id: card.id;
+            avail: root.inner-width;
         }
     }
 }
@@ -605,16 +648,18 @@ export component PairView inherits VerticalLayout {
         spacing: 10px;
         CardView {
             card: pair.a;
+            card-width: (root.avail - 10px) / 2;
             width: (root.avail - 10px) / 2;
         }
         CardView {
             card: pair.b;
+            card-width: (root.avail - 10px) / 2;
             width: (root.avail - 10px) / 2;
         }
     }
     if !(wide && pair.two): VerticalLayout {
         spacing: 12px;
-        CardView { card: pair.a; width: root.avail; }
-        if pair.two: CardView { card: pair.b; width: root.avail; }
+        CardView { card: pair.a; card-width: root.avail; width: root.avail; }
+        if pair.two: CardView { card: pair.b; card-width: root.avail; width: root.avail; }
     }
 }

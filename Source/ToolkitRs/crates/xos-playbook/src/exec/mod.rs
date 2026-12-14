@@ -125,5 +125,6 @@ pub fn execute(ctx: &ExecCtx, action: &Action) -> ActionResult {
             ctx.log.status(status);
             Ok(())
         }
+        ActionKind::Task { path } => Err(Failure::new(format!("unresolved !task include '{}'", path))),
     }
 }

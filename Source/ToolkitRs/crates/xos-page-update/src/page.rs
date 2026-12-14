@@ -305,6 +305,7 @@ impl UpdatePage {
             reg_set_dword(POL_WU_AU, "NoAutoUpdate", 1);
             reg_set_dword(POL_WU_AU, "NoAUShutdownOption", 1);
             reg_set_dword(POL_WU_AU_CU, "NoAUShutdownOption", 1);
+            reg_set_dword(POL_WU_AU, "NoAUAsDefaultShutdownOption", 1);
             reg_set_dword(POL_WU_AU, "AlwaysAutoRebootAtScheduledTime", 0);
             reg_set_dword(POL_WU_AU, "AutoInstallMinorUpdates", 0);
             reg_set_dword(POL_WU_AU, "UseWUServer", 0);

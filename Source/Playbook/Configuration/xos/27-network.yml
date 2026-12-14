@@ -1,0 +1,4 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Optimizing Network Settings'}
+  - !cmd: {command: '"network.bat"', exeDir: true, wait: true, runas: trustedInstaller}

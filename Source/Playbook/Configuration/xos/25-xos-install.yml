@@ -1,0 +1,39 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Installing XOS'}
+  - !cmd:
+      command: 'taskkill /f /im XOS-CpuService.exe >nul 2>&1'
+      wait: true
+      errorAction: Ignore
+  - !run:
+      exeDir: true
+      exe: 'XOS-Toolkit-Setup.exe'
+      args: '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon,startmenuicon"'
+      wait: true
+      runas: currentUserElevated
+
+  - !writeStatus: {status: 'Applying Device-Specific Settings'}
+  - !service: {name: 'bam', operation: change, startup: 3}
+  - !run: {exeDir: true, exe: 'laptop-desktop.bat', wait: true}
+  
+  - !writeStatus: {status: 'Applying Version-Specific Settings'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue;
+        if (([string]$cv.EditionID -like 'Core*') -and ([int]$cv.CurrentBuildNumber -lt 22000)) {
+          $dirs = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'));
+          try { $dirs += (Join-Path ([Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList').Default)) 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup') }
+          catch { Write-Output ('FAILED News and interests: the Default user profile path could not be read: ' + $_.Exception.Message) };
+          foreach ($dir in $dirs) {
+            try {
+              New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop | Out-Null;
+              Copy-Item '.\feeds-home.bat' -Destination (Join-Path $dir 'feeds-home.bat') -Force -ErrorAction Stop;
+              if (-not (Test-Path -LiteralPath (Join-Path $dir 'feeds-home.bat'))) { Write-Output ('FAILED News and interests: the logon step is not in ' + $dir) }
+            }
+            catch { Write-Output ('FAILED News and interests: the logon step could not be staged in ' + $dir + ': ' + $_.Exception.Message) }
+          }
+        }
+  - !powerShell: {command: '.\detect-windows-build.ps1', exeDir: true, wait: true, runas: currentUserElevated}

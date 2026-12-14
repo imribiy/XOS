@@ -1,0 +1,10 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Configuring UAC'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'EnableLUA',                      type: REG_DWORD, data: '1', option: 'enable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'PromptOnSecureDesktop',           type: REG_DWORD, data: '1', option: 'enable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'ConsentPromptBehaviorAdmin',       type: REG_DWORD, data: '5', option: 'enable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'EnableLUA',                      type: REG_DWORD, data: '0', option: 'disable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'PromptOnSecureDesktop',           type: REG_DWORD, data: '0', option: 'disable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'ConsentPromptBehaviorAdmin',       type: REG_DWORD, data: '0', option: 'disable-uac'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', value: 'ValidateAdminCodeSignatures',      type: REG_DWORD, data: '0'}

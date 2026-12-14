@@ -1,0 +1,468 @@
+﻿---
+actions:
+  - !writeStatus: {status: 'Removing AppX Packages'}
+  - !taskKill: {name: 'msteams*', errorAction: Ignore, option: 'remove-teams'}
+  - !taskKill: {name: 'Widgets', errorAction: Ignore}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      weight: 70
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'asimov',
+          'assembly.net',
+          'ceip',
+          'clipchamp',
+          'clouddesktop',
+          'desktopimgdownldr',
+          'enterprisedataprotection',
+          'errorreporting',
+          'flipgridpwa',
+          'manifestbackup',
+          'mapcontrol',
+          'microsoft.applicationcompatibilityenhancements',
+          'microsoft.3dbuilder',
+          'microsoft.microsoft3dviewer',
+          'microsoft.549981C3F5F10',
+          'microsoft.bingfinance',
+          'microsoft.bingnews',
+          'microsoft.bingsearch',
+          'microsoft.bingsports',
+          'microsoft.bingweather',
+          'microsoft.gethelp',
+          'microsoft.getstarted',
+          'microsoft.microsoftsolitairecollection',
+          'microsoft.people',
+          'microsoft.powerautomatedesktop',
+          'microsoft.startexperiencesapp',
+          'microsoft.wallet',
+          'microsoft.widgetsplatformruntime',
+          'microsoft.windows.contentdeliverymanager',
+          'microsoft.windows.devhome',
+          'microsoft.windows.parentalcontrols',
+          'microsoft.windowsfeedbackhub',
+          'microsoft.windowsmaps',
+          'microsoft.6365217CE6EB4',
+          'microsoftcorporationii.microsoftfamily',
+          'microsoftcorporationii.quickassist',
+          'MicrosoftWindows.Client.WebExperience',
+          'pluton',
+          'retaildemo',
+          'settingsync',
+          'skypeortc',
+          'Microsoft.SkypeApp',
+          'Microsoft.MixedReality',
+          'stepsrecorder',
+          'webthreatdefense',
+          'whesvc',
+          'widgetsplatformruntimeapp',
+          'windowstogo',
+          'wuqisvc',
+          'Microsoft.OneConnect',
+          'Microsoft.Print3D',
+          'Microsoft.Messaging'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-media-codecs'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.av1videoextension',
+          'microsoft.avcencodervideoextension',
+          'microsoft.heifimageextension',
+          'microsoft.hevcvideoextension',
+          'microsoft.mpeg2videoextension',
+          'microsoft.rawimageextension',
+          'microsoft.vp9videoextensions',
+          'microsoft.webmediaextensions',
+          'microsoft.webpimageextension'
+        )
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      errorAction: Ignore
+      option: 'remove-media-codecs'
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.heifimageextension',
+          'microsoft.vp9videoextensions',
+          'microsoft.webpimageextension'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-utilities'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.microsoftstickynotes',
+          'microsoft.mspaint',
+          'microsoft.windowsalarms',
+          'microsoft.windowscamera',
+          'microsoft.windowssoundrecorder',
+          'microsoft.windowsterminal',
+          'microsoft.zunevideo',
+          'microsoft.zunemusic'
+        )
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      option: 'remove-utilities'
+      command: >-
+        foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Microsoft\Windows\WinX\Group3'),(Join-Path $env:SystemDrive 'Users\Default\AppData\Local\Microsoft\Windows\WinX\Group3') -ErrorAction SilentlyContinue)) {
+          Get-ChildItem $g3.FullName -Filter '*Terminal*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+          $d = $g3.FullName; $ps = $env:windir + '\System32\WindowsPowerShell\v1.0\powershell.exe'; $cmd = $env:windir + '\System32\cmd.exe'; $wsh = New-Object -ComObject WScript.Shell;
+          $lnk = $wsh.CreateShortcut($d + '\01 - Windows PowerShell.lnk'); $lnk.TargetPath = $ps; $lnk.Save();
+          $lnk = $wsh.CreateShortcut($d + '\01b - Windows PowerShell.lnk'); $lnk.TargetPath = $ps; $lnk.Save();
+          $p = $d + '\01b - Windows PowerShell.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b);
+          $lnk = $wsh.CreateShortcut($d + '\02 - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();
+          $lnk = $wsh.CreateShortcut($d + '\02b - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();
+          $p = $d + '\02b - Command Prompt.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b)
+        }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-productivity'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.windowscommunicationsapps',
+          'microsoft.microsoftofficehub',
+          'microsoft.todos',
+          'outlookpwa',
+          'Microsoft.Office.OneNote',
+          'Microsoft.OutlookForWindows'
+        )
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      errorAction: Ignore
+      option: 'remove-productivity'
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.outlookforwindows'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-phone-link'
+      weight: 5
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.yourphone',
+          'microsoftwindows.crossdevice',
+          'CrossDeviceResume'
+        )
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        @('Microsoft-Windows-Subsystem-Linux','VirtualMachinePlatform','HypervisorPlatform') |
+        ForEach-Object { Disable-WindowsOptionalFeature -Online -FeatureName $_ -NoRestart -ErrorAction SilentlyContinue | Out-Null }
+  - !service: {name: 'WslService', operation: change, startup: 4, errorAction: Ignore, option: 'remove-wsl'}
+  - !cmd: {command: 'net stop WslService >nul 2>&1 & taskkill /f /im wslservice.exe >nul 2>&1 & taskkill /f /im wsl.exe >nul 2>&1', wait: true, runas: trustedInstaller, errorAction: Ignore, option: 'remove-wsl'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-wsl'
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @('microsoftcorporationii.windowssubsystemforlinux')
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{B2B4A4D1-2754-4140-A2EB-9A76D9D7CDC6}'; if ((Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).'(Default)' -eq 'Linux') { Remove-Item -Path $k -Force -ErrorAction SilentlyContinue }
+  - !powerShell:
+      wait: true
+      option: 'remove-wsl'
+      command: >-
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Applications' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Config' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Remove-Item ($env:ProgramData + '\Microsoft\Windows\Start Menu\Programs\WSL') -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem ($env:ProgramData + '\Microsoft\Windows\Start Menu\Programs') -Filter '*Linux*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem ($env:ProgramData + '\Microsoft\Windows\Start Menu\Programs') -Filter '*WSL*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter '*Linux*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter '*WSL*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-Item 'Registry::HKEY_Users\S-1-5-21*\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages\*WindowsSubsystemForLinux*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem 'HKLM:\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Staged' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)WindowsSubsystemForLinux' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-ai'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'copilotpwa',
+           'microsoft.copilot'
+        )
+  - !powerShell:
+      wait: true
+      option: 'remove-ai'
+      command: >-
+        $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall');
+        foreach ($p in $paths) {
+          Get-ChildItem $p -ErrorAction SilentlyContinue | ForEach-Object {
+            $dn = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName;
+            if ($dn -and $dn -match '(?i)^copilot$') {
+              Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+        }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-edge'
+      weight: 10
+      runas: trustedInstaller
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.microsoftedge',
+          'microsoft.microsoftedgedevtoolsclient',
+          'microsoft.edge.gameassist'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-teams'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'msteams',
+          'MicrosoftTeams'
+        )
+  - !powerShell:
+      wait: true
+      option: 'remove-teams'
+      command: >-
+        $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall');
+        foreach ($p in $paths) {
+          Get-ChildItem $p -ErrorAction SilentlyContinue | ForEach-Object {
+            $dn = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName;
+            if ($dn -and $dn -match '(?i)teams meeting add-in') {
+              Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+        }
+  - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook (new).lnk', option: 'cleanup-taskbar'}
+  - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook.lnk', option: 'cleanup-taskbar'}
+  - !powerShell:
+      wait: true
+      option: 'cleanup-taskbar'
+      command: >-
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter 'Outlook*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue;
+        Get-ChildItem (Join-Path $env:SystemDrive 'Users\Default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs') -Filter 'Outlook*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.lnk' } | Remove-Item -Force -ErrorAction SilentlyContinue
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-onedrive'
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @('onedrive')
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @('microsoft.windows.photos')
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 10
+      command: >-
+        $base='HKLM:\SOFTWARE\Classes\Applications\photoviewer.dll';
+        New-Item "$base\shell\open\command" -Force|Out-Null;
+        New-Item "$base\shell\open\DropTarget" -Force|Out-Null;
+        New-Item "$base\shell\print\command" -Force|Out-Null;
+        New-Item "$base\shell\print\DropTarget" -Force|Out-Null;
+        Set-ItemProperty "$base\shell\open" -Name 'MuiVerb' -Value '@photoviewer.dll,-3043';
+        $cmd='%SystemRoot%\System32\rundll32.exe ' + [char]34 + '%ProgramFiles%\Windows Photo Viewer\PhotoViewer.dll' + [char]34 + ', ImageView_Fullscreen %1';
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Applications\photoviewer.dll\shell\open\command', '', $cmd, [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        Set-ItemProperty "$base\shell\open\DropTarget" -Name 'Clsid' -Value '{FFE2A43C-56B9-4bf5-9A79-CC6D4285608A}';
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Applications\photoviewer.dll\shell\print\command', '', $cmd, [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        Set-ItemProperty "$base\shell\print\DropTarget" -Name 'Clsid' -Value '{60fd46de-f830-4894-a628-6fa81bc0190d}'
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 5
+      command: >-
+        $p='HKLM:\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff';
+        New-Item "$p\shell\open\command" -Force|Out-Null;
+        New-Item "$p\shell\open\DropTarget" -Force|Out-Null;
+        New-Item "$p\DefaultIcon" -Force|Out-Null;
+         [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff', 'FriendlyTypeName', '@%ProgramFiles%\Windows Photo Viewer\photoviewer.dll,-3058', [Microsoft.Win32.RegistryValueKind]::ExpandString);
+         [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff\shell\open', 'MuiVerb', '@%ProgramFiles%\Windows Photo Viewer\photoviewer.dll,-3043', [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        $cmd='%SystemRoot%\System32\rundll32.exe ' + [char]34 + '%ProgramFiles%\Windows Photo Viewer\PhotoViewer.dll' + [char]34 + ', ImageView_Fullscreen %1';
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff\shell\open\command', '', $cmd, [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff\DefaultIcon', '', '%SystemRoot%\System32\imageres.dll,-122', [Microsoft.Win32.RegistryValueKind]::ExpandString);
+        Set-ItemProperty "$p\shell\open\DropTarget" -Name 'Clsid' -Value '{FFE2A43C-56B9-4bf5-9A79-CC6D4285608A}'
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-photos'
+      weight: 5
+      command: >-
+        $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif','.tiff','.tif');
+        foreach($e in $exts){ $k = 'HKLM:\SOFTWARE\Classes\' + $e + '\OpenWithProgids'; if(-not(Test-Path $k)){New-Item -Path $k -Force|Out-Null}; New-ItemProperty -Path $k -Name 'PhotoViewer.FileAssoc.Tiff' -PropertyType None -Value ([byte[]]@()) -Force -ErrorAction SilentlyContinue|Out-Null }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      runas: currentUserElevated
+      option: 'remove-photos'
+      command: >-
+        $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif','.tiff','.tif','.ico');
+        foreach($e in $exts){ [Microsoft.Win32.Registry]::SetValue('HKEY_CURRENT_USER\Software\Classes\' + $e, '', 'PhotoViewer.FileAssoc.Tiff'); [Microsoft.Win32.Registry]::SetValue('HKEY_USERS\S-1-5-18\Software\Classes\' + $e, '', 'PhotoViewer.FileAssoc.Tiff'); [Microsoft.Win32.Registry]::SetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations', $e, 'PhotoViewer.FileAssoc.Tiff') }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-xbox'
+      weight: 15
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.xboxapp',
+          'microsoft.gamingapp',
+          'microsoft.xbox.tcui',
+          'microsoft.xboxgamecallableui',
+          'microsoft.xboxgameoverlay',
+          'microsoft.xboxidentityprovider',
+          'microsoft.xboxspeechtotext'
+        )
+
+  - !appx: {operation: clearCache, name: '*Microsoft.Windows.SecHealthUI*'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      runas: currentUserElevated
+      command: >-
+        $manifests=@();
+        $manifests+=Get-ChildItem "$env:windir\SystemApps\*SecHealthUI*\AppxManifest.xml" -File -ErrorAction SilentlyContinue;
+        Get-AppxPackage -AllUsers|Where-Object{$_.Name -like '*SecHealthUI*'}|ForEach-Object{$p=Join-Path $_.InstallLocation 'AppxManifest.xml';if(Test-Path $p){$manifests+=Get-Item $p}};
+        foreach($manifest in ($manifests|Sort-Object FullName -Unique)){try{Add-AppxPackage -Register $manifest.FullName -DisableDevelopmentMode -ErrorAction Stop}catch{}}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', value: 'LetAppsRunInBackground', type: REG_DWORD, data: '2'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications', value: 'GlobalUserOverride', type: REG_DWORD, data: '1'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      runas: currentUserElevated
+      command: >-
+        $b=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber;
+        if($b -ge 26200){exit 0};
+        $p='HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications\MicrosoftWindows.Client.CBS_cw5n1h2txyewy';
+        if(-not(Test-Path $p)){New-Item $p -Force|Out-Null};
+         Set-ItemProperty $p -Name 'Disabled' -Value 1 -Force;
+         Set-ItemProperty $p -Name 'DisabledByUser' -Value 1 -Force
+
+  - !cmd: {command: 'reg import TakeOwnership.reg >nul 2>&1', exeDir: true, wait: true, runas: currentUserElevated}
+  - !powerShell:
+      wait: true
+      command: >-
+        if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Directory\shell\TakeOwnership')) { Write-Warning 'TakeOwnership.reg was not imported: the Take Ownership entries are missing'; exit 0 };
+        $drive = $env:SystemDrive.TrimEnd('\');
+        $excluded = @(($drive + '\Users'), $env:ProgramData, $env:SystemRoot, (Join-Path $env:SystemRoot 'System32'), $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ };
+        $directoryAppliesTo = 'NOT (' + (($excluded | ForEach-Object { 'System.ItemPathDisplay:=' + [char]34 + $_ + [char]34 }) -join ' OR ') + ')';
+        $directoryKey = 'Registry::HKEY_CLASSES_ROOT\Directory\shell\TakeOwnership';
+        if (Test-Path -LiteralPath $directoryKey) { Set-ItemProperty -LiteralPath $directoryKey -Name 'AppliesTo' -Value $directoryAppliesTo -Force -ErrorAction SilentlyContinue };
+        $driveAppliesTo = 'NOT (System.ItemPathDisplay:=' + [char]34 + $drive + '\' + [char]34 + ')';
+        $driveKey = 'Registry::HKEY_CLASSES_ROOT\Drive\shell\runas';
+        if (Test-Path -LiteralPath $driveKey) { Set-ItemProperty -LiteralPath $driveKey -Name 'AppliesTo' -Value $driveAppliesTo -Force -ErrorAction SilentlyContinue }
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        $classes = @('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellScript.1', 'regfile', 'Folder');
+        foreach ($root in @('HKLM:\SOFTWARE\Classes', 'HKCU:\Software\Classes')) {
+          foreach ($class in $classes) {
+            $verb = $root + '\' + $class + '\shell\setdesktopwallpaper';
+            $commandKey = Get-Item -LiteralPath ($verb + '\command') -ErrorAction SilentlyContinue;
+            if ($commandKey -and ([string]$commandKey.GetValue('')) -like '*Registry::HKCR\RunAsTI*') {
+              Remove-Item -LiteralPath $verb -Recurse -Force -ErrorAction SilentlyContinue;
+              if (Test-Path -LiteralPath $verb) { Write-Warning ('The old Run as TrustedInstaller entry could not be removed: ' + $verb) }
+            }
+          };
+          $data = $root + '\RunAsTI';
+          if (Test-Path -LiteralPath $data) {
+            Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue;
+            if (Test-Path -LiteralPath $data) { Write-Warning ('The old RunAsTI data key could not be removed: ' + $data) }
+          }
+        }
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        $pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles };
+        $xsudo = Join-Path $pf 'XSudo\XSudo.exe';
+        if (-not (Test-Path -LiteralPath $xsudo)) { Write-Warning ('XSudo is missing, so the TrustedInstaller right-click entries were not added: ' + $xsudo); exit 0 };
+        $output = & $xsudo --ContextMenu=On 2>&1;
+        $code = $LASTEXITCODE;
+        $prefix = [char]34 + $xsudo + [char]34 + ' ';
+        $missing = @(@('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellScript.1', 'regfile', 'Folder') | Where-Object { $key = Get-Item -LiteralPath ('HKLM:\SOFTWARE\Classes\' + $_ + '\shell\XSudoRunAsTI\command') -ErrorAction SilentlyContinue; -not $key -or -not ([string]$key.GetValue('')).StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) });
+        if ($code -ne 0 -or $missing.Count -gt 0) { Write-Warning ('XSudo --ContextMenu=On did not add every TrustedInstaller right-click entry (exit ' + $code + ', missing: ' + ($missing -join ', ') + '): ' + (($output | ForEach-Object { [string]$_ }) -join ' ')) }
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseSpeed', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold1', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold2', type: REG_SZ, data: '0'}
+
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        $executableFilename = 'DeviceCensus.exe';
+        $registryPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\DisallowRun';
+
+        if (-not (Test-Path $registryPath)) { New-Item -Path $registryPath -Force | Out-Null };
+
+        $entries = Get-ItemProperty -Path $registryPath -ErrorAction SilentlyContinue;
+        if ($entries -and ($entries.PSObject.Properties | Where-Object { $_.Value -eq $executableFilename })) {
+            Write-Output ('Skipping: ' + $executableFilename + ' is already blocked.');
+            exit 0
+        };
+
+        $index = 1;
+        if ($entries) {
+            $usedIndexes = $entries.PSObject.Properties | Where-Object { $_.Name -match '^\d+$' } | Select-Object -ExpandProperty Name;
+            while ($usedIndexes -contains $index) { $index++ };
+        };
+
+        New-ItemProperty -Path $registryPath -Name $index -Value $executableFilename -PropertyType String -Force | Out-Null;
+
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'DisallowRun', type: REG_DWORD, data: 1}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\DeviceCensus.exe',        value: 'Debugger', type: REG_SZ, data: '%SYSTEMROOT%\System32\taskkill.exe'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume',              value: 'value',              type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell\ShellUIHosts\CrossDeviceResumeHost', value: 'ProcessPath',        type: REG_SZ,    data: '%SystemRoot%\system32\ShellHost.exe'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides',                        value: '1387020943',         type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'EnabledState',        type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'EnabledStateOptions', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'Variant',             type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'VariantPayload',      type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943', value: 'VariantPayloadKind',  type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings', value: 'DownloadMode', type:  REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization', value: 'SystemSettingsDownloadMode', type:  REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Language', value: 'Enabled', type: REG_DWORD, data: '0'}

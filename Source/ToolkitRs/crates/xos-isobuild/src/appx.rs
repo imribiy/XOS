@@ -1,6 +1,6 @@
 use crate::dism::Provisioned;
 use crate::request::PlaybookSource;
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use std::path::Path;
 use xos_playbook::model::ActionKind;
 use xos_playbook::payload::LoadedPlaybook;
@@ -8,18 +8,7 @@ use xos_playbook::payload::LoadedPlaybook;
 const SCRIPT_NAME: &str = "RemoveAppx.ps1";
 
 pub fn load_embedded() -> Result<LoadedPlaybook> {
-    let conf = xos_playbook::payload::embedded_conf()?;
-    let (entry, bytes) = ["Configuration/custom.yml", "Configuration/main.yml"]
-        .into_iter()
-        .find_map(|n| xos_playbook::payload::embedded_file(n).map(|b| (n, b)))
-        .ok_or_else(|| anyhow!("the embedded playbook has no Configuration\\custom.yml"))?;
-    let parsed = xos_playbook::parse_bytes(&entry.replace('/', "\\"), bytes)?;
-    Ok(LoadedPlaybook {
-        conf,
-        actions: parsed.actions,
-        warnings: parsed.warnings,
-        entry: entry.replace('/', "\\"),
-    })
+    xos_playbook::payload::load_embedded()
 }
 
 pub fn load_playbook(source: &PlaybookSource, scratch: &Path) -> Result<LoadedPlaybook> {

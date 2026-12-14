@@ -192,6 +192,30 @@ pub fn restore_process_mitigations() -> bool {
         }
     }
 
+    let compat_backup = r"HKLM\SOFTWARE\XOSToolkit\CompatMitigationsBackup";
+    let mut owned_compat: Vec<&str> = Vec::new();
+    let mut compat_ok = true;
+    for exe in ["vgc.exe"] {
+        let owned = xos_sys::reg_get_dword(compat_backup, exe) == Some(1);
+        let key = format!(
+            r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\{exe}"
+        );
+        if owned {
+            owned_compat.push(exe);
+            if xos_sys::reg_value_exists(&key, "MitigationOptions") {
+                compat_ok &= uninstall_reg_del(&key, "MitigationOptions");
+            }
+        } else if xos_sys::reg_value_exists(&key, "MitigationOptions") {
+            uninstall_log(&format!(
+                "  {exe} MitigationOptions is not XOS-owned, left unchanged"
+            ));
+        }
+    }
+    ok &= compat_ok;
+    if compat_ok && xos_sys::reg_key_exists(compat_backup) {
+        ok &= uninstall_reg_del_key(compat_backup);
+    }
+
     let reset_ok = run_encoded_power_shell_as_ti(scripts::PROCESS_MITIGATIONS_RESET, 120000);
     uninstall_log(if reset_ok {
         "  System process mitigations reset to the local Windows defaults"
@@ -217,6 +241,14 @@ pub fn restore_process_mitigations() -> bool {
     }
     if looks_like_xos_mitigation_mask(kernel, "MitigationAuditOptions") {
         remaining += 1;
+    }
+    for exe in owned_compat {
+        let key = format!(
+            r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\{exe}"
+        );
+        if xos_sys::reg_value_exists(&key, "MitigationOptions") {
+            remaining += 1;
+        }
     }
     uninstall_log(&format!(
         "  Remaining XOS-fingerprint mitigation values: {remaining}"
@@ -2129,6 +2161,126 @@ pub fn restore_ms_power_overrides() -> bool {
     exit_code == 0 && contains_ci(&output, "unresolved=0")
 }
 
+pub fn restore_autologger_overrides() -> bool {
+    uninstall_log("--- EVENT AUTOLOGGERS ---");
+    let (exit_code, output) = run_encoded_ti_output(scripts::AUTOLOGGER_RESTORE, 120000);
+    uninstall_log(&format!(
+        "  Autologger restore: {}",
+        output_or(&output, "no output")
+    ));
+    exit_code == 0 && contains_ci(&output, "unresolved=0")
+}
+
+pub fn restore_audio_power_overrides() -> bool {
+    uninstall_log("--- AUDIO POWER SETTINGS ---");
+    let (exit_code, output) = run_encoded_ti_output(scripts::AUDIO_POWER_RESTORE, 120000);
+    uninstall_log(&format!(
+        "  Audio power restore: {}",
+        output_or(&output, "no output")
+    ));
+    exit_code == 0 && contains_ci(&output, "unresolved=0")
+}
+
+pub fn restore_storage_power_overrides() -> bool {
+    let backup = r"HKLM\SOFTWARE\XOSToolkit\StoragePowerBackup";
+    if !xos_sys::reg_key_exists(backup) {
+        uninstall_log("  Storage power overrides: no captured stock record, left unchanged");
+        return true;
+    }
+    let targets = [
+        (
+            "StorageD3InModernStandby",
+            r"HKLM\SYSTEM\CurrentControlSet\Control\Storage",
+            "StorageD3InModernStandby",
+        ),
+        (
+            "StornvmeIdlePowerMode",
+            r"HKLM\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device",
+            "IdlePowerMode",
+        ),
+    ];
+    let mut ok = true;
+    for (rec_name, target_key, target_val) in targets {
+        let Some(rec) = xos_sys::reg_get_string(backup, rec_name) else {
+            continue;
+        };
+        let rec = rec.trim();
+        if rec.eq_ignore_ascii_case("Absent") {
+            ok &= uninstall_reg_del(target_key, target_val);
+        } else if let Some(raw) = rec.strip_prefix("DWord:") {
+            if let Ok(v) = raw.parse::<i32>() {
+                ok &= uninstall_reg_set(target_key, target_val, v);
+            } else {
+                ok = false;
+                uninstall_log(&format!("  Storage power restore: invalid record for {rec_name}: {rec}"));
+            }
+        } else {
+            ok = false;
+            uninstall_log(&format!("  Storage power restore: unsupported record for {rec_name}: {rec}"));
+        }
+    }
+    if ok {
+        ok &= uninstall_reg_del_key(backup);
+    }
+    ok
+}
+
+pub fn restore_ntfs_memory_usage() -> bool {
+    let backup = r"HKLM\SOFTWARE\XOSToolkit\MemoryUsageBackup";
+    let Some(rec) = xos_sys::reg_get_string(backup, "Original") else {
+        uninstall_log("  NTFS MemoryUsage: no captured stock record, left unchanged");
+        return true;
+    };
+    let target = r"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem";
+    let rec = rec.trim();
+    let ok = if rec.eq_ignore_ascii_case("Absent") {
+        uninstall_reg_del(target, "NtfsMemoryUsage")
+    } else if let Some(raw) = rec.strip_prefix("DWord:") {
+        if let Ok(v) = raw.parse::<i32>() {
+            uninstall_reg_set(target, "NtfsMemoryUsage", v)
+        } else {
+            uninstall_log(&format!("  NTFS MemoryUsage restore: invalid record {rec}"));
+            false
+        }
+    } else {
+        uninstall_log(&format!("  NTFS MemoryUsage restore: unsupported record {rec}"));
+        false
+    };
+    if ok {
+        uninstall_reg_del_key(backup)
+    } else {
+        false
+    }
+}
+
+pub fn restore_packet_coalescing_filter() -> bool {
+    let backup = r"HKLM\SOFTWARE\XOSToolkit\StockHardware\NetOffload";
+    let Some(rec) = xos_sys::reg_get_string(backup, "PacketCoalescingFilter") else {
+        uninstall_log("  Packet coalescing filter: no captured stock record, left unchanged");
+        return true;
+    };
+    let trimmed = rec.trim();
+    if !trimmed.eq_ignore_ascii_case("Enabled") && !trimmed.eq_ignore_ascii_case("Disabled") {
+        uninstall_log(&format!(
+            "  Packet coalescing filter: unsupported captured value '{trimmed}', left unchanged"
+        ));
+        return false;
+    }
+    let arg = format!(
+        r#"-NoProfile -NonInteractive -Command "Set-NetOffloadGlobalSetting -PacketCoalescingFilter {trimmed} -ErrorAction SilentlyContinue""#
+    );
+    let ok = xos_sys::run_cmd("powershell.exe", &arg);
+    uninstall_log(&format!(
+        "  Packet coalescing filter restore ({trimmed}): {}",
+        if ok { "OK" } else { "FAILED" }
+    ));
+    if ok {
+        uninstall_reg_del_key(backup)
+    } else {
+        false
+    }
+}
+
 pub fn write_stock_hardware_restored_marker(groups_restored: bool) {
     uninstall_log("--- STOCK HARDWARE MARKER ---");
     uninstall_log(&format!(
@@ -2412,6 +2564,12 @@ pub fn restore_deterministic_xos_leftovers() -> bool {
         r"HKCR\*\shell\TakeOwnership",
         r"HKCR\Directory\shell\TakeOwnership",
         r"HKCR\Microsoft.PowerShellScript.1\Shell\RunAs",
+        r"HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal\MSIServer",
+        r"HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\MSIServer",
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BingChatInstaller.exe",
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BGAUpsell.exe",
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BCILauncher.exe",
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\FeatureLoader.exe",
     ] {
         ok &= uninstall_reg_del_key(key);
     }
@@ -2444,8 +2602,146 @@ pub fn restore_deterministic_xos_leftovers() -> bool {
         }
     }
 
+    {
+        let gamebar_proto = r"HKCR\ms-gamebar";
+        let gamebar_label = xos_sys::reg_get_string(gamebar_proto, "").unwrap_or_default();
+        let gamebar_cmd =
+            xos_sys::reg_get_string(&format!(r"{gamebar_proto}\shell\open\command"), "")
+                .unwrap_or_default();
+        let label_matches = gamebar_label.is_empty() || eq_ci(&gamebar_label, "URL:ms-gamebar");
+        if label_matches && contains_ci(&gamebar_cmd, "systray.exe") {
+            ok &= uninstall_reg_del_key(gamebar_proto);
+        }
+    }
+
+    ok &= restore_winget_telemetry_settings();
     ok &= remove_xsudo_install();
     ok &= restore_windows_time_configuration();
+    ok
+}
+
+fn clean_winget_settings_file(path: &Path) -> bool {
+    if !path.is_file() {
+        return true;
+    }
+    let content = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) => {
+            uninstall_log(&format!(
+                "  Winget settings read failed ({}): {e}",
+                path.display()
+            ));
+            return false;
+        }
+    };
+    let mut parsed: serde_json::Value = match serde_json::from_str(&content) {
+        Ok(v) => v,
+        Err(_) => return true,
+    };
+    let Some(root) = parsed.as_object_mut() else {
+        return true;
+    };
+    let changed = if let Some(telemetry) = root.get_mut("telemetry").and_then(|v| v.as_object_mut())
+    {
+        let removed = telemetry.remove("disable").is_some();
+        if telemetry.is_empty() {
+            root.remove("telemetry");
+        }
+        removed
+    } else {
+        false
+    };
+    if !changed {
+        return true;
+    }
+    if root.is_empty() {
+        match std::fs::remove_file(path) {
+            Ok(()) => {
+                uninstall_log(&format!("  Removed XOS winget settings: {}", path.display()));
+                if let Some(parent) = path.parent() {
+                    let _ = std::fs::remove_dir(parent);
+                }
+                true
+            }
+            Err(e) => {
+                uninstall_log(&format!(
+                    "  Winget settings remove failed ({}): {e}",
+                    path.display()
+                ));
+                false
+            }
+        }
+    } else {
+        match serde_json::to_string_pretty(&parsed) {
+            Ok(out) => match std::fs::write(path, out) {
+                Ok(()) => {
+                    uninstall_log(&format!(
+                        "  Removed telemetry opt-out from winget settings: {}",
+                        path.display()
+                    ));
+                    true
+                }
+                Err(e) => {
+                    uninstall_log(&format!(
+                        "  Winget settings write failed ({}): {e}",
+                        path.display()
+                    ));
+                    false
+                }
+            },
+            Err(e) => {
+                uninstall_log(&format!(
+                    "  Winget settings serialize failed ({}): {e}",
+                    path.display()
+                ));
+                false
+            }
+        }
+    }
+}
+
+fn restore_winget_telemetry_settings() -> bool {
+    let mut ok = true;
+    let rel = r"AppData\Local\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json";
+    let mut paths: Vec<std::path::PathBuf> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    let mut push_unique = |p: std::path::PathBuf| {
+        let key = p.to_string_lossy().to_ascii_lowercase();
+        if !seen.contains(&key) {
+            seen.push(key);
+            paths.push(p);
+        }
+    };
+    let profile_list = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
+    if let Some(def) = xos_sys::reg_get_string(
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList",
+        "Default",
+    ) {
+        let expanded = xos_sys::expand_environment_variables(&def);
+        push_unique(Path::new(&expanded).join(rel));
+    }
+    if let Ok(list_key) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags(profile_list, KEY_READ) {
+        for sid in list_key.enum_keys().flatten() {
+            if !sid.starts_with("S-1-5-21-") {
+                continue;
+            }
+            if let Ok(sub) = list_key.open_subkey_with_flags(&sid, KEY_READ) {
+                if let Ok(profile_path) = sub.get_value::<String, _>("ProfileImagePath") {
+                    let expanded = xos_sys::expand_environment_variables(&profile_path);
+                    push_unique(Path::new(&expanded).join(rel));
+                }
+            }
+        }
+    }
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        push_unique(
+            Path::new(&local)
+                .join(r"Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json"),
+        );
+    }
+    for path in paths {
+        ok &= clean_winget_settings_file(&path);
+    }
     ok
 }
 
@@ -3135,5 +3431,34 @@ mod tests {
     fn boot_policy_regex() {
         assert_eq!(boot_menu_policy("x\n bootmenupolicy   Legacy\n"), "Legacy");
         assert_eq!(boot_menu_policy("none"), "Standard");
+    }
+
+    #[test]
+    fn winget_settings_cleanup() {
+        let base = std::env::temp_dir().join(format!("xos-winget-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+
+        let only_dir = base.join("empty_localstate");
+        std::fs::create_dir_all(&only_dir).unwrap();
+        let only_telemetry = only_dir.join("settings.json");
+        std::fs::write(&only_telemetry, r#"{"telemetry":{"disable":true}}"#).unwrap();
+        assert!(clean_winget_settings_file(&only_telemetry));
+        assert!(!only_telemetry.exists());
+        assert!(!only_dir.exists());
+
+        let with_other = base.join("other.json");
+        std::fs::write(
+            &with_other,
+            r#"{"telemetry":{"disable":true},"visual":{"progressBar":"rainbow"}}"#,
+        )
+        .unwrap();
+        assert!(clean_winget_settings_file(&with_other));
+        let remaining: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&with_other).unwrap()).unwrap();
+        assert!(remaining.get("telemetry").is_none());
+        assert_eq!(remaining["visual"]["progressBar"], "rainbow");
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

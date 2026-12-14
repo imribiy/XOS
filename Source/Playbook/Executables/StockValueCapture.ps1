@@ -25,10 +25,47 @@ function Remove-RestoredMarker {
     } catch {}
 }
 
+function Save-UpgradeNicBackfill {
+    $newNic = @('*InterruptModeration', 'ITR', '*FlowControl', 'DMACoalescing')
+    $nicRoot = $hklm.OpenSubKey($hwRoot + '\Nic', $false)
+    if (-not $nicRoot) { return }
+    $nicRoot.Close()
+    $cls = $hklm.OpenSubKey('SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}', $false)
+    if (-not $cls) { return }
+    try {
+        foreach ($index in $cls.GetSubKeyNames()) {
+            if ($index -notmatch '^\d+$') { continue }
+            $adapter = $cls.OpenSubKey($index, $false)
+            if (-not $adapter) { continue }
+            try {
+                $names = $adapter.GetValueNames()
+                $medium = [string]$adapter.GetValue('*PhysicalMediaType')
+                if (($names -contains '*SpeedDuplex') -and $medium -ne '9' -and $medium -ne '16') {
+                    $id = [string]$adapter.GetValue('NetCfgInstanceId')
+                    if ([string]::IsNullOrEmpty($id)) { $id = 'class-' + $index }
+                    $dst = $hklm.CreateSubKey($hwRoot + '\Nic\' + $id)
+                    if (-not $dst) { continue }
+                    try {
+                        $existing = $dst.GetValueNames()
+                        foreach ($name in $newNic) {
+                            if (($names -contains $name) -and ($existing -notcontains $name)) {
+                                $kind = $adapter.GetValueKind($name)
+                                $val = $adapter.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                                $rec = if ($kind -eq [Microsoft.Win32.RegistryValueKind]::DWord) { 'DWord:' + ([int]$val).ToString([Globalization.CultureInfo]::InvariantCulture) } elseif ($kind -eq [Microsoft.Win32.RegistryValueKind]::String) { 'String:' + [string]$val } else { 'other:' + $kind }
+                                $dst.SetValue($name, $rec, [Microsoft.Win32.RegistryValueKind]::String)
+                            }
+                        }
+                    } finally { $dst.Close() }
+                }
+            } finally { $adapter.Close() }
+        }
+    } finally { $cls.Close() }
+}
+
 $restoredToStock = Test-RestoredMarker
 if (-not $restoredToStock) {
-    if (Test-Path -LiteralPath $store) { Remove-RestoredMarker; exit 0 }
-    if (Test-Path -LiteralPath 'HKLM:\SOFTWARE\XOSToolkit') { Remove-RestoredMarker; exit 0 }
+    if (Test-Path -LiteralPath $store) { Save-UpgradeNicBackfill; Remove-RestoredMarker; exit 0 }
+    if (Test-Path -LiteralPath 'HKLM:\SOFTWARE\XOSToolkit') { Save-UpgradeNicBackfill; Remove-RestoredMarker; exit 0 }
 }
 if ((& powercfg.exe /list 2>$null | Out-String) -match '31693169-3169-3169-3169-316931693169') { Remove-RestoredMarker; exit 0 }
 if (Test-Path -LiteralPath (Join-Path $env:windir 'imribiy.pow')) { Remove-RestoredMarker; exit 0 }
@@ -98,6 +135,7 @@ $nicValues = @(
     'ForceWakeFromMagicPacketOnModernStandby', 'WakeFromS5', 'WakeOn',
     'EnableSavePowerNow', '*EnableDynamicPowerGating', 'DynamicPowerGating',
     'EnableD3ColdInS0', 'WakeFromPowerOff', 'LogLinkStateEvent',
+    '*InterruptModeration', 'ITR', '*FlowControl', 'DMACoalescing',
     'PnPCapabilities', 'WakeOnMagicPacketFromS5', 'WolShutdownLinkSpeed'
 )
 
