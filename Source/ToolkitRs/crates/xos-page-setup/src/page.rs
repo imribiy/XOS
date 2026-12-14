@@ -993,7 +993,7 @@ mod tests {
             .iter()
             .map(|c| c.rows.iter().flat_map(|r| r.controls.iter()).filter(|x| x.kind == Kind::Check).count())
             .sum();
-        assert_eq!(checks, 7);
+        assert_eq!(checks, 11);
     }
 
     #[test]
@@ -1043,12 +1043,13 @@ mod tests {
             page.handle(&host, &Event { card, control, kind });
         };
         let control = |name: &str| {
-            let (card, id) = id_of(name);
+            let (_, id) = id_of(name);
             page.model()
                 .cards
                 .iter()
-                .find(|c| c.id == card)
-                .and_then(|c| c.rows.iter().flat_map(|r| r.controls.iter()).find(|x| x.id == id).cloned())
+                .flat_map(|c| c.rows.iter().flat_map(|r| r.controls.iter()))
+                .find(|x| x.id == id)
+                .cloned()
                 .unwrap()
         };
         page.handle(&host, &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(1) });
@@ -1063,13 +1064,14 @@ mod tests {
         let defender = control("disable-defender");
         assert!(!defender.enabled);
         assert_eq!(defender.selected as usize, at("disable-defender").1);
+        assert!(control("enable-uac").enabled);
+        assert!(control("cleanup-taskbar").enabled);
+        page.update(|s| s.iso.step = iso::STEP_REMOVE);
         let edge = control("remove-edge");
         assert!(!edge.enabled);
         assert_eq!(edge.selected as usize, at("remove-edge").1);
         let onedrive = control("remove-onedrive");
         assert!(!onedrive.enabled && onedrive.checked);
-        assert!(control("enable-uac").enabled);
-        assert!(control("cleanup-taskbar").enabled);
         let ai = || control("remove-ai");
         page.update(|s| s.iso.deep.push("copilot".into()));
         assert!(ai().enabled);
@@ -1083,8 +1085,9 @@ mod tests {
         assert!(logic::is_selected(&s.selection, "enable-defender"));
         assert!(logic::is_selected(&s.selection, "keep-edge"));
         assert!(!logic::is_selected(&s.selection, "remove-onedrive"));
-        assert!(control("enable-defender").enabled);
         assert_eq!(control("keep-edge").selected as usize, at("keep-edge").1);
+        page.update(|s| s.iso.step = iso::STEP_CUSTOMIZE);
+        assert!(control("enable-defender").enabled);
         page.update(|s| {
             s.iso.deep = vec!["defender".into()];
             s.mode = Mode::Install;
@@ -1133,7 +1136,7 @@ mod tests {
                 assert!(ids.iter().any(|i| i == c), "step {step}: {c} in {ids:?}");
             }
             if step == iso::STEP_CUSTOMIZE {
-                assert_eq!(ids.iter().filter(|i| i.starts_with("opt")).count(), 7);
+                assert_eq!(ids.iter().filter(|i| i.starts_with("opt")).count(), 5);
             } else {
                 assert!(!ids.iter().any(|i| i.starts_with("opt")));
             }
@@ -1276,5 +1279,59 @@ mod tests {
             beta.snapshot().update_status,
             Some(("No newer playbook is published on the Beta channel.".to_string(), Tone::Green))
         );
+    }
+
+    #[test]
+    fn iso_apps_card_exposes_and_syncs_optional_app_removals() {
+        let page = SetupPage::new();
+        page.ensure_conf();
+        let host = xos_core::host::NullHost;
+        page.handle(&host, &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(1) });
+        page.update(|s| s.iso.step = iso::STEP_REMOVE);
+        let model = page.model();
+        let apps = model.cards.iter().find(|c| c.id == "iso_apps").unwrap();
+        let controls: Vec<&Control> = apps.rows.iter().flat_map(|r| r.controls.iter()).collect();
+        let find_ctrl = |id: &str| controls.iter().find(|c| c.id == id).copied();
+        assert!(find_ctrl("iso_remove_apps").is_some());
+        assert!(find_ctrl("opt2").is_some());
+        assert!(find_ctrl("opt5.1").is_some_and(|c| c.checked && c.text == "Remove Microsoft OneDrive"));
+        assert!(find_ctrl("opt5.2").is_some_and(|c| c.checked && c.text == "Remove Microsoft Teams"));
+        assert!(find_ctrl("opt5.3").is_some_and(|c| c.checked && c.text == "Remove WSL (Windows Subsystem for Linux)"));
+        let codecs = find_ctrl("opt6.3").expect("media codecs checkbox in iso_apps");
+        assert!(codecs.checked);
+        assert_eq!(codecs.text, "Remove Built-in Media Codecs");
+        assert!(find_ctrl("opt6.4").is_some_and(|c| c.checked && c.text == "Remove Built-in Utilities"));
+        assert!(find_ctrl("opt6.5").is_some_and(|c| c.checked && c.text == "Remove Productivity and Mail Apps"));
+        assert!(find_ctrl("opt6.6").is_some_and(|c| c.checked && c.text == "Remove Phone Link and Cross-Device"));
+        page.handle(&host, &Event { card: "iso_apps".into(), control: "opt6.3".into(), kind: EventKind::Check(false) });
+        assert!(!logic::is_selected(&page.snapshot().selection, "remove-media-codecs"));
+        page.update(|s| s.iso.step = iso::STEP_CUSTOMIZE);
+        let cust_controls: Vec<String> = page
+            .model()
+            .cards
+            .iter()
+            .flat_map(|c| c.rows.iter().flat_map(|r| r.controls.iter().map(|x| x.id.clone())))
+            .collect();
+        assert!(cust_controls.contains(&"opt5.0".to_string()));
+        assert!(!cust_controls.contains(&"opt2".to_string()));
+        assert!(!cust_controls.contains(&"opt5.1".to_string()));
+        assert!(!cust_controls.iter().any(|id| id.starts_with("opt6.")));
+        page.update(|s| {
+            s.iso.step = iso::STEP_REMOVE;
+            s.iso.deep.push("copilot".into());
+            s.iso.components.push("recall".into());
+        });
+        let updated = page.model();
+        let ai = updated
+            .cards
+            .iter()
+            .find(|c| c.id == "iso_apps")
+            .unwrap()
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|c| c.id == "opt6.2")
+            .unwrap();
+        assert!(!ai.enabled && ai.checked);
     }
 }

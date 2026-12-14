@@ -147,11 +147,19 @@ pub(super) const STEP_BUILD: usize = 5;
 const STEP_TEXT: &[&str] = &[
     "Choose the Windows ISO to build from and the edition the ISO installs.",
     "What Windows Setup asks for on the installed PC: the account, the hardware checks and the first-run screens.",
-    "Apps and Windows components to take out of the image, so they are never installed.",
+    "Every app, feature and Windows component XOS removes, offline from the image and on first sign-in.",
     "Drivers and Windows updates to put into the image.",
-    "The XOS options the ISO applies on the first sign-in.",
+    "System and behavior preferences XOS applies on the first sign-in.",
     "Size options, the output file and the build.",
 ];
+
+fn is_removal_option(name: &str) -> bool {
+    name.starts_with("remove-")
+}
+
+fn is_removal_radio_page(page: &xos_playbook::FeaturePage) -> bool {
+    page.kind != xos_playbook::PageKind::Checkbox && page.options.iter().any(|o| is_removal_option(&o.name))
+}
 
 pub(super) fn utc_offset_minutes(display: &str) -> i32 {
     let Some(rest) = display.strip_prefix("(UTC") else { return 0 };
@@ -345,8 +353,8 @@ impl SetupPage {
                 Some("Enter a user name for the local account.".to_string())
             }
             STEP_SETUP if !s.iso.computer_name.trim().is_empty() => unattend::computer_name_issue(&s.iso.computer_name),
-            STEP_CUSTOMIZE if features::conflict(&s.iso.features, &s.selection).is_some() => Some(
-                "WSL is chosen on the Add step, so untick the option that removes WSL here.".to_string(),
+            STEP_ADD if features::conflict(&s.iso.features, &s.selection).is_some() => Some(
+                "Remove WSL is ticked on the Remove step. Go back to Remove and untick Remove WSL, or untick WSL here.".to_string(),
             ),
             _ => None,
         }
@@ -631,10 +639,10 @@ impl SetupPage {
     pub(super) fn model_iso_apps(&self, s: &State) -> Card {
         let iso = &s.iso;
         let editable = !self.iso_busy(s);
-        Card::new(
+        let mut card = Card::new(
             "iso_apps",
             "Apps",
-            "Removes the apps the XOS options on the Customize step remove, offline, so they are never installed for any user.",
+            "Choose which apps and app groups XOS removes (untick any you want to keep), and whether to strip XOS-removed apps from the image offline so they are never installed for any user.",
         )
         .not_searchable()
         .controls(vec![Control::check(
@@ -642,7 +650,64 @@ impl SetupPage {
             "Remove XOS-removed apps from the image",
             iso.remove_apps,
         )
-        .enabled(editable)])
+        .enabled(editable)]);
+        if let Some(conf) = &s.conf {
+            for (i, page) in conf.pages.iter().enumerate() {
+                if !is_removal_radio_page(page) {
+                    continue;
+                }
+                let lock = page.options.iter().find_map(|o| self.option_lock(s, &o.name));
+                let selected = match lock {
+                    Some(l) => page.options.iter().position(|o| o.name == l.option),
+                    None => logic::radio_index(page, &s.selection),
+                };
+                let texts: Vec<String> = page.options.iter().map(|o| o.text.clone()).collect();
+                card = card.controls(vec![Control::combo(
+                    format!("opt{i}"),
+                    texts,
+                    selected.map(|v| v as i32).unwrap_or(-1),
+                )
+                .width(360.0)
+                .enabled(editable && lock.is_none())]);
+                if let Some(l) = lock {
+                    card = card.controls(vec![Control::muted(l.reason)]);
+                }
+                if let Some(d) = selected
+                    .and_then(|v| page.options.get(v))
+                    .map(|o| o.description.clone())
+                    .filter(|d| !d.is_empty())
+                {
+                    card = card.controls(vec![Control::muted(d)]);
+                }
+            }
+            for (i, page) in conf.pages.iter().enumerate() {
+                if page.kind != xos_playbook::PageKind::Checkbox {
+                    continue;
+                }
+                for (j, opt) in page.options.iter().enumerate() {
+                    if !is_removal_option(&opt.name) {
+                        continue;
+                    }
+                    let lock = self.option_lock(s, &opt.name);
+                    let mut check = Control::check(
+                        format!("opt{i}.{j}"),
+                        opt.text.clone(),
+                        lock.is_some() || logic::is_selected(&s.selection, &opt.name),
+                    )
+                    .enabled(editable && lock.is_none());
+                    if !opt.description.is_empty() {
+                        check = check.tooltip(opt.description.clone());
+                    }
+                    card = card.controls(vec![check]);
+                    if let Some(l) = lock {
+                        card = card.controls(vec![Control::muted(l.reason)]);
+                    } else if !opt.description.is_empty() {
+                        card = card.controls(vec![Control::muted(opt.description.clone())]);
+                    }
+                }
+            }
+        }
+        card
     }
 
     pub(super) fn model_iso_components(&self, s: &State) -> Card {
@@ -755,7 +820,75 @@ impl SetupPage {
     }
 
     pub(super) fn model_iso_customize_cards(&self, s: &State) -> Vec<Card> {
-        self.model_options(s)
+        let Some(conf) = &s.conf else { return Vec::new() };
+        let editable = !self.iso_busy(s);
+        let mut cards = Vec::new();
+        for (i, page) in conf.pages.iter().enumerate() {
+            if is_removal_radio_page(page) {
+                continue;
+            }
+            match page.kind {
+                xos_playbook::PageKind::Checkbox => {
+                    let kept: Vec<(usize, &xos_playbook::FeatureOption)> = page
+                        .options
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, o)| !is_removal_option(&o.name))
+                        .collect();
+                    if kept.is_empty() {
+                        continue;
+                    }
+                    let mut card = Card::new(format!("opt{i}"), logic::group_title(i), page.description.clone()).not_searchable();
+                    for (j, opt) in kept {
+                        let lock = self.option_lock(s, &opt.name);
+                        let mut check = Control::check(
+                            format!("opt{i}.{j}"),
+                            opt.text.clone(),
+                            lock.is_some() || logic::is_selected(&s.selection, &opt.name),
+                        )
+                        .enabled(editable && lock.is_none());
+                        if !opt.description.is_empty() {
+                            check = check.tooltip(opt.description.clone());
+                        }
+                        card = card.controls(vec![check]);
+                        if let Some(l) = lock {
+                            card = card.controls(vec![Control::muted(l.reason)]);
+                        } else if !opt.description.is_empty() {
+                            card = card.controls(vec![Control::muted(opt.description.clone())]);
+                        }
+                    }
+                    cards.push(card);
+                }
+                _ => {
+                    let mut card = Card::new(format!("opt{i}"), logic::group_title(i), page.description.clone()).not_searchable();
+                    let lock = page.options.iter().find_map(|o| self.option_lock(s, &o.name));
+                    let selected = match lock {
+                        Some(l) => page.options.iter().position(|o| o.name == l.option),
+                        None => logic::radio_index(page, &s.selection),
+                    };
+                    let texts: Vec<String> = page.options.iter().map(|o| o.text.clone()).collect();
+                    card = card.controls(vec![Control::combo(
+                        format!("opt{i}"),
+                        texts,
+                        selected.map(|v| v as i32).unwrap_or(-1),
+                    )
+                    .width(360.0)
+                    .enabled(editable && lock.is_none())]);
+                    if let Some(l) = lock {
+                        card = card.controls(vec![Control::muted(l.reason)]);
+                    }
+                    if let Some(d) = selected
+                        .and_then(|v| page.options.get(v))
+                        .map(|o| o.description.clone())
+                        .filter(|d| !d.is_empty())
+                    {
+                        card = card.controls(vec![Control::muted(d)]);
+                    }
+                    cards.push(card);
+                }
+            }
+        }
+        cards
     }
 
     pub(super) fn model_iso_size(&self, s: &State) -> Card {

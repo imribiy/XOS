@@ -1019,8 +1019,6 @@ actions:
           'manifestbackup',
           'mapcontrol',
           'microsoft.applicationcompatibilityenhancements',
-          'microsoft.av1videoextension',
-          'microsoft.avcencodervideoextension',
           'microsoft.3dbuilder',
           'microsoft.microsoft3dviewer',
           'microsoft.549981C3F5F10',
@@ -1029,52 +1027,29 @@ actions:
           'microsoft.bingsearch',
           'microsoft.bingsports',
           'microsoft.bingweather',
-          'microsoft.windowscommunicationsapps',
           'microsoft.gethelp',
           'microsoft.getstarted',
-          'microsoft.heifimageextension',
-          'microsoft.hevcvideoextension',
-          'microsoft.microsoftofficehub',
           'microsoft.microsoftsolitairecollection',
-          'microsoft.microsoftstickynotes',
-          'microsoft.mpeg2videoextension',
           'microsoft.people',
           'microsoft.powerautomatedesktop',
-          'microsoft.rawimageextension',
           'microsoft.startexperiencesapp',
-          'microsoft.todos',
           'microsoft.wallet',
-          'microsoft.vp9videoextensions',
-          'microsoft.webmediaextensions',
-          'microsoft.webpimageextension',
           'microsoft.widgetsplatformruntime',
           'microsoft.windows.contentdeliverymanager',
           'microsoft.windows.devhome',
           'microsoft.windows.parentalcontrols',
-          'microsoft.mspaint',
-          'microsoft.windowsalarms',
-          'microsoft.windowscamera',
           'microsoft.windowsfeedbackhub',
           'microsoft.windowsmaps',
-          'microsoft.windowssoundrecorder',
-          'microsoft.windowsterminal',
-          'microsoft.yourphone',
-          'microsoft.zunevideo',
-          'microsoft.zunemusic',
           'microsoft.6365217CE6EB4',
           'microsoftcorporationii.microsoftfamily',
           'microsoftcorporationii.quickassist',
           'MicrosoftWindows.Client.WebExperience',
-          'microsoftwindows.crossdevice',
-          'outlookpwa',
           'pluton',
           'retaildemo',
           'settingsync',
           'skypeortc',
           'Microsoft.SkypeApp',
-          'Microsoft.Office.OneNote',
           'Microsoft.MixedReality',
-          'Microsoft.OutlookForWindows',
           'stepsrecorder',
           'webthreatdefense',
           'whesvc',
@@ -1083,24 +1058,61 @@ actions:
           'wuqisvc',
           'Microsoft.OneConnect',
           'Microsoft.Print3D',
-          'Microsoft.Messaging',
-          'CrossDeviceResume'
+          'Microsoft.Messaging'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-media-codecs'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.av1videoextension',
+          'microsoft.avcencodervideoextension',
+          'microsoft.heifimageextension',
+          'microsoft.hevcvideoextension',
+          'microsoft.mpeg2videoextension',
+          'microsoft.rawimageextension',
+          'microsoft.vp9videoextensions',
+          'microsoft.webmediaextensions',
+          'microsoft.webpimageextension'
         )
   - !powerShell:
       wait: true
       runas: trustedInstaller
       errorAction: Ignore
+      option: 'remove-media-codecs'
       exeDir: true
       command: >-
         .\RemoveAppx.ps1 -Names @(
           'microsoft.heifimageextension',
           'microsoft.vp9videoextensions',
-          'microsoft.webpimageextension',
-          'microsoft.outlookforwindows'
+          'microsoft.webpimageextension'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-utilities'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.microsoftstickynotes',
+          'microsoft.mspaint',
+          'microsoft.windowsalarms',
+          'microsoft.windowscamera',
+          'microsoft.windowssoundrecorder',
+          'microsoft.windowsterminal',
+          'microsoft.zunevideo',
+          'microsoft.zunemusic'
         )
   - !powerShell:
       wait: true
       runas: currentUserElevated
+      option: 'remove-utilities'
       command: >-
         foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Microsoft\Windows\WinX\Group3'),(Join-Path $env:SystemDrive 'Users\Default\AppData\Local\Microsoft\Windows\WinX\Group3') -ErrorAction SilentlyContinue)) {
           Get-ChildItem $g3.FullName -Filter '*Terminal*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;
@@ -1112,6 +1124,45 @@ actions:
           $lnk = $wsh.CreateShortcut($d + '\02b - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();
           $p = $d + '\02b - Command Prompt.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b)
         }
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-productivity'
+      weight: 10
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.windowscommunicationsapps',
+          'microsoft.microsoftofficehub',
+          'microsoft.todos',
+          'outlookpwa',
+          'Microsoft.Office.OneNote',
+          'Microsoft.OutlookForWindows'
+        )
+  - !powerShell:
+      wait: true
+      runas: trustedInstaller
+      errorAction: Ignore
+      option: 'remove-productivity'
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.outlookforwindows'
+        )
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-phone-link'
+      weight: 5
+      runas: currentUserElevated
+      exeDir: true
+      command: >-
+        .\RemoveAppx.ps1 -Names @(
+          'microsoft.yourphone',
+          'microsoftwindows.crossdevice',
+          'CrossDeviceResume'
+        )
   - !powerShell:
       wait: true
       option: 'remove-wsl'
@@ -1294,7 +1345,7 @@ actions:
       command: >-
         .\RemoveAppx.ps1 -Names @(
           'microsoft.xboxapp',
-          'microsoft.gamingtapp',
+          'microsoft.gamingapp',
           'microsoft.xbox.tcui',
           'microsoft.xboxgamecallableui',
           'microsoft.xboxgameoverlay',

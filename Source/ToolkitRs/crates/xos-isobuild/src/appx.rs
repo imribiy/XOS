@@ -182,13 +182,32 @@ mod tests {
     fn embedded_playbook_list_follows_options() {
         let loaded = load_embedded().expect("embedded playbook");
         let none = removal_patterns(&loaded, &[], 26200);
-        assert!(none.len() > 60, "got {}", none.len());
+        assert!(none.len() > 45, "got {}", none.len());
         assert!(none.contains(&"microsoft.bingnews".to_string()));
         assert!(!none.contains(&"msteams".to_string()));
         assert!(!none.contains(&"onedrive".to_string()));
-        let with = removal_patterns(&loaded, &["remove-teams".to_string(), "remove-onedrive".to_string()], 26200);
+        assert!(!none.contains(&"microsoft.av1videoextension".to_string()));
+        assert!(!none.contains(&"microsoft.mspaint".to_string()));
+        assert!(!none.contains(&"microsoft.office.onenote".to_string()));
+        assert!(!none.contains(&"microsoft.yourphone".to_string()));
+        let with = removal_patterns(
+            &loaded,
+            &[
+                "remove-teams".to_string(),
+                "remove-onedrive".to_string(),
+                "remove-media-codecs".to_string(),
+                "remove-utilities".to_string(),
+                "remove-productivity".to_string(),
+                "remove-phone-link".to_string(),
+            ],
+            26200,
+        );
         assert!(with.contains(&"msteams".to_string()));
         assert!(with.contains(&"onedrive".to_string()));
+        assert!(with.contains(&"microsoft.av1videoextension".to_string()));
+        assert!(with.contains(&"microsoft.mspaint".to_string()));
+        assert!(with.contains(&"microsoft.office.onenote".to_string()));
+        assert!(with.contains(&"microsoft.yourphone".to_string()));
         assert!(with.len() > none.len());
     }
 }
