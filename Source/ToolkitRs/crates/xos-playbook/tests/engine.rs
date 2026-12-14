@@ -64,7 +64,7 @@ fn custom_yml_equals_pyyaml_golden() {
     let expected: Vec<serde_json::Value> =
         serde_json::from_str(&versionless(&fs::read_to_string(golden("custom.yml.json")).unwrap())).unwrap();
     assert_eq!(ours.len(), expected.len());
-    assert_eq!(ours.len(), 807);
+    assert_eq!(ours.len(), 812);
     for (i, (a, b)) in ours.iter().zip(expected.iter()).enumerate() {
         assert_eq!(a, b, "action {} (line {}) differs from PyYAML", i + 1, parsed.actions[i].line);
     }
@@ -188,7 +188,11 @@ fn conf_of_the_shipped_playbook() {
             "remove-teams",
             "remove-wsl",
             "remove-photos",
-            "remove-ai"
+            "remove-ai",
+            "remove-media-codecs",
+            "remove-utilities",
+            "remove-productivity",
+            "remove-phone-link"
         ]
     );
 }
@@ -216,7 +220,7 @@ fn embedded_payload_extracts_and_loads() {
     assert!(!dir.join("Executables").join("XOS-Toolkit-Setup.exe").exists());
     let loaded = load(&dir).unwrap();
     assert_eq!(loaded.conf.version, shipped_version());
-    assert_eq!(loaded.actions.len(), 807);
+    assert_eq!(loaded.actions.len(), 812);
     assert_eq!(loaded.entry, "Configuration\\custom.yml");
     assert_eq!(
         fs::read(dir.join("Configuration").join("custom.yml")).unwrap(),
@@ -224,7 +228,7 @@ fn embedded_payload_extracts_and_loads() {
     );
     let folder = scratch("folder");
     extract_to(&PayloadSource::Folder(dir.clone()), &folder).unwrap();
-    assert_eq!(load(&folder).unwrap().actions.len(), 807);
+    assert_eq!(load(&folder).unwrap().actions.len(), 812);
 }
 
 #[test]

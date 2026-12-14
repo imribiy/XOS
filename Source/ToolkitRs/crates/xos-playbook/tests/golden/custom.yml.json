@@ -5533,7 +5533,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'asimov',\n  'assembly.net',\n  'ceip',\n  'clipchamp',\n  'clouddesktop',\n  'desktopimgdownldr',\n  'enterprisedataprotection',\n  'errorreporting',\n  'flipgridpwa',\n  'manifestbackup',\n  'mapcontrol',\n  'microsoft.applicationcompatibilityenhancements',\n  'microsoft.av1videoextension',\n  'microsoft.avcencodervideoextension',\n  'microsoft.3dbuilder',\n  'microsoft.microsoft3dviewer',\n  'microsoft.549981C3F5F10',\n  'microsoft.bingfinance',\n  'microsoft.bingnews',\n  'microsoft.bingsearch',\n  'microsoft.bingsports',\n  'microsoft.bingweather',\n  'microsoft.windowscommunicationsapps',\n  'microsoft.gethelp',\n  'microsoft.getstarted',\n  'microsoft.heifimageextension',\n  'microsoft.hevcvideoextension',\n  'microsoft.microsoftofficehub',\n  'microsoft.microsoftsolitairecollection',\n  'microsoft.microsoftstickynotes',\n  'microsoft.mpeg2videoextension',\n  'microsoft.people',\n  'microsoft.powerautomatedesktop',\n  'microsoft.rawimageextension',\n  'microsoft.startexperiencesapp',\n  'microsoft.todos',\n  'microsoft.wallet',\n  'microsoft.vp9videoextensions',\n  'microsoft.webmediaextensions',\n  'microsoft.webpimageextension',\n  'microsoft.widgetsplatformruntime',\n  'microsoft.windows.contentdeliverymanager',\n  'microsoft.windows.devhome',\n  'microsoft.windows.parentalcontrols',\n  'microsoft.mspaint',\n  'microsoft.windowsalarms',\n  'microsoft.windowscamera',\n  'microsoft.windowsfeedbackhub',\n  'microsoft.windowsmaps',\n  'microsoft.windowssoundrecorder',\n  'microsoft.windowsterminal',\n  'microsoft.yourphone',\n  'microsoft.zunevideo',\n  'microsoft.zunemusic',\n  'microsoft.6365217CE6EB4',\n  'microsoftcorporationii.microsoftfamily',\n  'microsoftcorporationii.quickassist',\n  'MicrosoftWindows.Client.WebExperience',\n  'microsoftwindows.crossdevice',\n  'outlookpwa',\n  'pluton',\n  'retaildemo',\n  'settingsync',\n  'skypeortc',\n  'Microsoft.SkypeApp',\n  'Microsoft.Office.OneNote',\n  'Microsoft.MixedReality',\n  'Microsoft.OutlookForWindows',\n  'stepsrecorder',\n  'webthreatdefense',\n  'whesvc',\n  'widgetsplatformruntimeapp',\n  'windowstogo',\n  'wuqisvc',\n  'Microsoft.OneConnect',\n  'Microsoft.Print3D',\n  'Microsoft.Messaging',\n  'CrossDeviceResume'\n)",
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'asimov',\n  'assembly.net',\n  'ceip',\n  'clipchamp',\n  'clouddesktop',\n  'desktopimgdownldr',\n  'enterprisedataprotection',\n  'errorreporting',\n  'flipgridpwa',\n  'manifestbackup',\n  'mapcontrol',\n  'microsoft.applicationcompatibilityenhancements',\n  'microsoft.3dbuilder',\n  'microsoft.microsoft3dviewer',\n  'microsoft.549981C3F5F10',\n  'microsoft.bingfinance',\n  'microsoft.bingnews',\n  'microsoft.bingsearch',\n  'microsoft.bingsports',\n  'microsoft.bingweather',\n  'microsoft.gethelp',\n  'microsoft.getstarted',\n  'microsoft.microsoftsolitairecollection',\n  'microsoft.people',\n  'microsoft.powerautomatedesktop',\n  'microsoft.startexperiencesapp',\n  'microsoft.wallet',\n  'microsoft.widgetsplatformruntime',\n  'microsoft.windows.contentdeliverymanager',\n  'microsoft.windows.devhome',\n  'microsoft.windows.parentalcontrols',\n  'microsoft.windowsfeedbackhub',\n  'microsoft.windowsmaps',\n  'microsoft.6365217CE6EB4',\n  'microsoftcorporationii.microsoftfamily',\n  'microsoftcorporationii.quickassist',\n  'MicrosoftWindows.Client.WebExperience',\n  'pluton',\n  'retaildemo',\n  'settingsync',\n  'skypeortc',\n  'Microsoft.SkypeApp',\n  'Microsoft.MixedReality',\n  'stepsrecorder',\n  'webthreatdefense',\n  'whesvc',\n  'widgetsplatformruntimeapp',\n  'windowstogo',\n  'wuqisvc',\n  'Microsoft.OneConnect',\n  'Microsoft.Print3D',\n  'Microsoft.Messaging'\n)",
    "errorAction": "Ignore",
    "exeDir": "true",
    "runas": "currentUserElevated",
@@ -5544,9 +5544,22 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.heifimageextension',\n  'microsoft.vp9videoextensions',\n  'microsoft.webpimageextension',\n  'microsoft.outlookforwindows'\n)",
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.av1videoextension',\n  'microsoft.avcencodervideoextension',\n  'microsoft.heifimageextension',\n  'microsoft.hevcvideoextension',\n  'microsoft.mpeg2videoextension',\n  'microsoft.rawimageextension',\n  'microsoft.vp9videoextensions',\n  'microsoft.webmediaextensions',\n  'microsoft.webpimageextension'\n)",
    "errorAction": "Ignore",
    "exeDir": "true",
+   "option": "remove-media-codecs",
+   "runas": "currentUserElevated",
+   "wait": "true",
+   "weight": "10"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.heifimageextension',\n  'microsoft.vp9videoextensions',\n  'microsoft.webpimageextension'\n)",
+   "errorAction": "Ignore",
+   "exeDir": "true",
+   "option": "remove-media-codecs",
    "runas": "trustedInstaller",
    "wait": "true"
   },
@@ -5554,9 +5567,57 @@
  },
  {
   "fields": {
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.microsoftstickynotes',\n  'microsoft.mspaint',\n  'microsoft.windowsalarms',\n  'microsoft.windowscamera',\n  'microsoft.windowssoundrecorder',\n  'microsoft.windowsterminal',\n  'microsoft.zunevideo',\n  'microsoft.zunemusic'\n)",
+   "errorAction": "Ignore",
+   "exeDir": "true",
+   "option": "remove-utilities",
+   "runas": "currentUserElevated",
+   "wait": "true",
+   "weight": "10"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
    "command": "foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\\*\\AppData\\Local\\Microsoft\\Windows\\WinX\\Group3'),(Join-Path $env:SystemDrive 'Users\\Default\\AppData\\Local\\Microsoft\\Windows\\WinX\\Group3') -ErrorAction SilentlyContinue)) {\n  Get-ChildItem $g3.FullName -Filter '*Terminal*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue;\n  $d = $g3.FullName; $ps = $env:windir + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'; $cmd = $env:windir + '\\System32\\cmd.exe'; $wsh = New-Object -ComObject WScript.Shell;\n  $lnk = $wsh.CreateShortcut($d + '\\01 - Windows PowerShell.lnk'); $lnk.TargetPath = $ps; $lnk.Save();\n  $lnk = $wsh.CreateShortcut($d + '\\01b - Windows PowerShell.lnk'); $lnk.TargetPath = $ps; $lnk.Save();\n  $p = $d + '\\01b - Windows PowerShell.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b);\n  $lnk = $wsh.CreateShortcut($d + '\\02 - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();\n  $lnk = $wsh.CreateShortcut($d + '\\02b - Command Prompt.lnk'); $lnk.TargetPath = $cmd; $lnk.Save();\n  $p = $d + '\\02b - Command Prompt.lnk'; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b)\n}",
+   "option": "remove-utilities",
    "runas": "currentUserElevated",
    "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.windowscommunicationsapps',\n  'microsoft.microsoftofficehub',\n  'microsoft.todos',\n  'outlookpwa',\n  'Microsoft.Office.OneNote',\n  'Microsoft.OutlookForWindows'\n)",
+   "errorAction": "Ignore",
+   "exeDir": "true",
+   "option": "remove-productivity",
+   "runas": "currentUserElevated",
+   "wait": "true",
+   "weight": "10"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.outlookforwindows'\n)",
+   "errorAction": "Ignore",
+   "exeDir": "true",
+   "option": "remove-productivity",
+   "runas": "trustedInstaller",
+   "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.yourphone',\n  'microsoftwindows.crossdevice',\n  'CrossDeviceResume'\n)",
+   "errorAction": "Ignore",
+   "exeDir": "true",
+   "option": "remove-phone-link",
+   "runas": "currentUserElevated",
+   "wait": "true",
+   "weight": "5"
   },
   "tag": "powerShell"
  },
@@ -5754,7 +5815,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.xboxapp',\n  'microsoft.gamingtapp',\n  'microsoft.xbox.tcui',\n  'microsoft.xboxgamecallableui',\n  'microsoft.xboxgameoverlay',\n  'microsoft.xboxidentityprovider',\n  'microsoft.xboxspeechtotext'\n)",
+   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.xboxapp',\n  'microsoft.gamingapp',\n  'microsoft.xbox.tcui',\n  'microsoft.xboxgamecallableui',\n  'microsoft.xboxgameoverlay',\n  'microsoft.xboxidentityprovider',\n  'microsoft.xboxspeechtotext'\n)",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-xbox",
