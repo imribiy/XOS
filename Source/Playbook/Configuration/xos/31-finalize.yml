@@ -29,11 +29,53 @@ actions:
       command: >-
         $pending = @();
         $dirs = @(
-          ($env:ProgramFiles + '\WindowsApps\Microsoft.HEVCVideoExtension*'),
           ($env:ProgramFiles + '\WindowsApps\Microsoft.MicrosoftSolitaireCollection*'),
-          ($env:ProgramFiles + '\WindowsApps\Microsoft.WindowsTerminal*'),
           ($env:ProgramFiles + '\WindowsApps\Microsoft.SkypeApp*'),
-           ($env:SystemDrive + '\Users\*\AppData\Local\Packages\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe')
+          ($env:SystemDrive + '\Users\*\AppData\Local\Packages\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-utilities'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.WindowsTerminal*')
+        );
+        foreach ($pattern in $dirs) {
+          Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+              $pending += ('\??\' + $_.FullName); $pending += ''
+            };
+            $pending += ('\??\' + $_.FullName); $pending += ''
+          }
+        };
+        if ($pending.Count -gt 0) {
+          $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager';
+          $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;
+          if ($existing) { $pending = $existing + $pending };
+          Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force
+        }
+  - !powerShell:
+      wait: true
+      option: 'remove-media-codecs'
+      command: >-
+        $pending = @();
+        $dirs = @(
+          ($env:ProgramFiles + '\WindowsApps\Microsoft.HEVCVideoExtension*')
         );
         foreach ($pattern in $dirs) {
           Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {

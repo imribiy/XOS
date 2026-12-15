@@ -24,6 +24,7 @@ pub struct LoadedPlaybook {
     pub actions: Vec<Action>,
     pub warnings: Vec<String>,
     pub entry: String,
+    pub appx_removal_tsv: Option<String>,
 }
 
 pub fn embedded_files() -> &'static [(&'static str, &'static [u8])] {
@@ -227,11 +228,15 @@ pub fn load_embedded() -> Result<LoadedPlaybook> {
         &mut actions,
         &mut warnings,
     )?;
+    let appx_removal_tsv = embedded_file("Executables/XOS-AppxRemoval.tsv")
+        .and_then(|b| std::str::from_utf8(b).ok())
+        .map(|s| s.to_string());
     Ok(LoadedPlaybook {
         conf,
         actions,
         warnings,
         entry: format!("Configuration\\{}", entry),
+        appx_removal_tsv,
     })
 }
 
@@ -257,10 +262,13 @@ pub fn load(dir: &Path) -> Result<LoadedPlaybook> {
         &mut actions,
         &mut warnings,
     )?;
+    let appx_path = dir.join("Executables").join("XOS-AppxRemoval.tsv");
+    let appx_removal_tsv = fs::read_to_string(&appx_path).ok();
     Ok(LoadedPlaybook {
         conf,
         actions,
         warnings,
         entry: format!("Configuration\\{}", entry),
+        appx_removal_tsv,
     })
 }

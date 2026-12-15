@@ -1008,12 +1008,20 @@ impl Page for NetworkPage {
             }
             "throttle.enable" => {
                 ops::reset();
-                xos_sys::reg_set_dword(KEY_THROTTLE, "NetworkThrottlingIndex", 10);
+                if xos_sys::reg_set_dword(KEY_THROTTLE, "NetworkThrottlingIndex", 10) {
+                    xos_playbook::update_provenance_value(KEY_THROTTLE, "NetworkThrottlingIndex", "10");
+                }
                 self.finish_sync(host, "Network Throttling enabled (default: 10 packets/ms).");
             }
             "throttle.disable" => {
                 ops::reset();
-                xos_sys::reg_set_dword(KEY_THROTTLE, "NetworkThrottlingIndex", -1);
+                if xos_sys::reg_set_dword(KEY_THROTTLE, "NetworkThrottlingIndex", -1) {
+                    xos_playbook::update_provenance_value(
+                        KEY_THROTTLE,
+                        "NetworkThrottlingIndex",
+                        "4294967295",
+                    );
+                }
                 self.finish_sync(host, "Network Throttling disabled.");
             }
             "nagle.enable" => {

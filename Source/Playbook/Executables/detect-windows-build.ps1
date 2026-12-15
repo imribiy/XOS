@@ -301,6 +301,8 @@ if ($isWin11) {
     Write-BuildLog "branch: WINDOWS 11 on build $currentBuild"
     Set-RegistryBatch -Path "\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" -Properties @{ "(Default)" = @("", "String") }
     Set-RegistryBatch -Path "\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32" -Properties @{ "(Default)" = @("", "String") }
+    Set-RegistryBatch -Path "\Software\Classes\CLSID\{51668040-5e31-4023-bbe3-149163bd80f1}" -Properties @{ "(Default)" = @("", "String") }
+    Set-RegistryBatch -Path "\Software\Classes\CLSID\{51668040-5e31-4023-bbe3-149163bd80f1}\InprocServer32" -Properties @{ "(Default)" = @("", "String") }
 
     Set-RegistryBatch -Path "\Software\Microsoft\DirectX\UserGpuPreferences" -Properties @{
         "DirectXUserGlobalSettings" = @("SwapEffectUpgradeEnable=1;VRROptimizeEnable=0;", "String")

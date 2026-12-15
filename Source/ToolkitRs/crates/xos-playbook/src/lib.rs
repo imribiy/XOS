@@ -8,6 +8,7 @@ pub mod model;
 pub mod payload;
 pub mod plan;
 pub mod runner;
+pub mod settings;
 pub mod state;
 pub mod sysinfo;
 pub mod tasksched;
@@ -25,4 +26,10 @@ pub use payload::{
     APBX_PASSWORD,
 };
 pub use plan::{make_plan, render_text, summarize, Plan, PlannedAction};
+pub use settings::{
+    check_drift, classify_drift, delete_provenance, extract_managed_settings, is_excluded_setting,
+    provenance_path, read_provenance, repair_drift_items, update_provenance_value,
+    write_provenance, AppliedProvenance, DriftItem, DriftStatus, ManagedSetting,
+    EMBEDDED_REGISTRY_DEFAULTS_TSV,
+};
 pub use yaml::{parse_bytes, parse_str, ParsedYaml};

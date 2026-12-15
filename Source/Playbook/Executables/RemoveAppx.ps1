@@ -1,6 +1,6 @@
 param(
-    [Parameter(Mandatory = $true)]
-    [string[]]$Names
+    [string[]]$Names = @(),
+    [string]$Group = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,6 +10,34 @@ New-Item -ItemType Directory -Path (Split-Path $logFile) -Force | Out-Null
 function Write-Log([string]$Message) {
     $line = '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'), $Message
     try { Add-Content -LiteralPath $logFile -Value $line -Encoding UTF8 } catch { }
+}
+
+if (-not [string]::IsNullOrWhiteSpace($Group)) {
+    $listFile = Join-Path $PSScriptRoot 'XOS-AppxRemoval.tsv'
+    if (-not (Test-Path -LiteralPath $listFile)) {
+        Write-Log "AppX removal list not found: $listFile"
+        exit 1
+    }
+    $groupNames = @()
+    foreach ($line in @(Get-Content -LiteralPath $listFile -Encoding UTF8)) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $cols = $line -split "`t"
+        if ($cols.Count -lt 4) { continue }
+        if ($cols[0] -eq 'Group') { continue }
+        if ($cols[0] -eq $Group -and -not [string]::IsNullOrWhiteSpace($cols[3])) {
+            $groupNames += $cols[3].Trim()
+        }
+    }
+    if ($groupNames.Count -eq 0) {
+        Write-Log "AppX removal group has no entries: $Group"
+        exit 1
+    }
+    $Names = @($Names) + $groupNames
+}
+
+if (-not $Names -or $Names.Count -eq 0) {
+    Write-Log 'No AppX package names or group specified.'
+    exit 1
 }
 
 function Test-Target([string]$Name) {
@@ -147,7 +175,12 @@ function Remove-RegisteredPackage($Package, [switch]$Retry) {
 }
 
 try {
-    Write-Log "Starting removal: $($Names -join ', ')"
+    $startHeader = if (-not [string]::IsNullOrWhiteSpace($Group)) {
+        "Starting removal (group $Group): $($Names -join ', ')"
+    } else {
+        "Starting removal: $($Names -join ', ')"
+    }
+    Write-Log $startHeader
     $provisioned = @()
     try {
         $provisioned = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop | Where-Object { Test-Target $_.DisplayName })

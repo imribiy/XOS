@@ -5,6 +5,14 @@ pub fn initial_selection(conf: &PlaybookConf) -> Vec<String> {
     xos_playbook::default_options(conf)
 }
 
+pub fn initial_selection_for(conf: &PlaybookConf, kind: ApplyKind) -> Vec<String> {
+    let mut out = initial_selection(conf);
+    if kind != ApplyKind::Install {
+        out.retain(|s| s != "cleanup-taskbar");
+    }
+    out
+}
+
 pub fn is_selected(selection: &[String], name: &str) -> bool {
     selection.iter().any(|s| s == name)
 }
@@ -297,6 +305,14 @@ mod tests {
         let sel = initial_selection(&c);
         assert_eq!(sel, xos_playbook::default_options(&c));
         assert_eq!(ordered_options(&c, &sel), xos_playbook::default_options(&c));
+    }
+
+    #[test]
+    fn upgrade_and_run_again_untick_cleanup_taskbar_by_default() {
+        let c = conf();
+        assert!(is_selected(&initial_selection_for(&c, ApplyKind::Install), "cleanup-taskbar"));
+        assert!(!is_selected(&initial_selection_for(&c, ApplyKind::Upgrade), "cleanup-taskbar"));
+        assert!(!is_selected(&initial_selection_for(&c, ApplyKind::RunAgain), "cleanup-taskbar"));
     }
 
     #[test]

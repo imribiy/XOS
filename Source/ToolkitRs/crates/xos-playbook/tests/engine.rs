@@ -68,7 +68,7 @@ fn custom_yml_equals_pyyaml_golden() {
     let expected: Vec<serde_json::Value> =
         serde_json::from_str(&versionless(&fs::read_to_string(golden("custom.yml.json")).unwrap())).unwrap();
     assert_eq!(ours.len(), expected.len());
-    assert_eq!(ours.len(), 847);
+    assert_eq!(ours.len(), 864);
     for (i, (a, b)) in ours.iter().zip(expected.iter()).enumerate() {
         assert_eq!(
             a,
@@ -243,7 +243,7 @@ fn every_gate_names_an_option_of_playbook_conf() {
 fn embedded_payload_extracts_and_loads() {
     let embedded = xos_playbook::load_embedded().unwrap();
     assert_eq!(embedded.conf.version, shipped_version());
-    assert_eq!(embedded.actions.len(), 847);
+    assert_eq!(embedded.actions.len(), 864);
     assert_eq!(embedded.entry, "Configuration\\custom.yml");
     let dir = scratch("embedded");
     extract_to(&PayloadSource::Embedded, &dir).unwrap();
@@ -251,7 +251,7 @@ fn embedded_payload_extracts_and_loads() {
     assert!(!dir.join("Executables").join("XOS-Toolkit-Setup.exe").exists());
     let loaded = load(&dir).unwrap();
     assert_eq!(loaded.conf.version, shipped_version());
-    assert_eq!(loaded.actions.len(), 847);
+    assert_eq!(loaded.actions.len(), 864);
     assert_eq!(loaded.entry, "Configuration\\custom.yml");
     assert_eq!(
         fs::read(dir.join("Configuration").join("custom.yml")).unwrap(),
@@ -259,7 +259,7 @@ fn embedded_payload_extracts_and_loads() {
     );
     let folder = scratch("folder");
     extract_to(&PayloadSource::Folder(dir.clone()), &folder).unwrap();
-    assert_eq!(load(&folder).unwrap().actions.len(), 847);
+    assert_eq!(load(&folder).unwrap().actions.len(), 864);
 }
 
 #[test]

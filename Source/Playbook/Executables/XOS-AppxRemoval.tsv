@@ -1,0 +1,100 @@
+Group	Option	RunAs	Pattern
+base		currentUserElevated	asimov
+base		currentUserElevated	assembly.net
+base		currentUserElevated	ceip
+base		currentUserElevated	clipchamp
+base		currentUserElevated	clouddesktop
+base		currentUserElevated	desktopimgdownldr
+base		currentUserElevated	enterprisedataprotection
+base		currentUserElevated	errorreporting
+base		currentUserElevated	flipgridpwa
+base		currentUserElevated	manifestbackup
+base		currentUserElevated	mapcontrol
+base		currentUserElevated	microsoft.applicationcompatibilityenhancements
+base		currentUserElevated	microsoft.3dbuilder
+base		currentUserElevated	microsoft.microsoft3dviewer
+base		currentUserElevated	microsoft.549981C3F5F10
+base		currentUserElevated	microsoft.bingfinance
+base		currentUserElevated	microsoft.bingnews
+base		currentUserElevated	microsoft.bingsearch
+base		currentUserElevated	microsoft.bingsports
+base		currentUserElevated	microsoft.bingweather
+base		currentUserElevated	microsoft.gethelp
+base		currentUserElevated	microsoft.getstarted
+base		currentUserElevated	microsoft.microsoftsolitairecollection
+base		currentUserElevated	microsoft.people
+base		currentUserElevated	microsoft.powerautomatedesktop
+base		currentUserElevated	microsoft.startexperiencesapp
+base		currentUserElevated	microsoft.wallet
+base		currentUserElevated	microsoft.widgetsplatformruntime
+base		currentUserElevated	microsoft.windows.contentdeliverymanager
+base		currentUserElevated	microsoft.windows.devhome
+base		currentUserElevated	microsoft.windows.parentalcontrols
+base		currentUserElevated	microsoft.windowsfeedbackhub
+base		currentUserElevated	microsoft.windowsmaps
+base		currentUserElevated	microsoft.6365217CE6EB4
+base		currentUserElevated	microsoftcorporationii.microsoftfamily
+base		currentUserElevated	microsoftcorporationii.quickassist
+base		currentUserElevated	MicrosoftWindows.Client.WebExperience
+base		currentUserElevated	pluton
+base		currentUserElevated	retaildemo
+base		currentUserElevated	settingsync
+base		currentUserElevated	skypeortc
+base		currentUserElevated	Microsoft.SkypeApp
+base		currentUserElevated	Microsoft.MixedReality
+base		currentUserElevated	stepsrecorder
+base		currentUserElevated	webthreatdefense
+base		currentUserElevated	whesvc
+base		currentUserElevated	widgetsplatformruntimeapp
+base		currentUserElevated	windowstogo
+base		currentUserElevated	wuqisvc
+base		currentUserElevated	Microsoft.OneConnect
+base		currentUserElevated	Microsoft.Print3D
+base		currentUserElevated	Microsoft.Messaging
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.av1videoextension
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.avcencodervideoextension
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.heifimageextension
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.hevcvideoextension
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.mpeg2videoextension
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.rawimageextension
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.vp9videoextensions
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.webmediaextensions
+media-codecs	remove-media-codecs	currentUserElevated	microsoft.webpimageextension
+media-codecs-ti	remove-media-codecs	trustedInstaller	microsoft.heifimageextension
+media-codecs-ti	remove-media-codecs	trustedInstaller	microsoft.vp9videoextensions
+media-codecs-ti	remove-media-codecs	trustedInstaller	microsoft.webpimageextension
+utilities	remove-utilities	currentUserElevated	microsoft.microsoftstickynotes
+utilities	remove-utilities	currentUserElevated	microsoft.mspaint
+utilities	remove-utilities	currentUserElevated	microsoft.windowsalarms
+utilities	remove-utilities	currentUserElevated	microsoft.windowscamera
+utilities	remove-utilities	currentUserElevated	microsoft.windowssoundrecorder
+utilities	remove-utilities	currentUserElevated	microsoft.windowsterminal
+utilities	remove-utilities	currentUserElevated	microsoft.zunevideo
+utilities	remove-utilities	currentUserElevated	microsoft.zunemusic
+productivity	remove-productivity	currentUserElevated	microsoft.windowscommunicationsapps
+productivity	remove-productivity	currentUserElevated	microsoft.microsoftofficehub
+productivity	remove-productivity	currentUserElevated	microsoft.todos
+productivity	remove-productivity	currentUserElevated	outlookpwa
+productivity	remove-productivity	currentUserElevated	Microsoft.Office.OneNote
+productivity	remove-productivity	currentUserElevated	Microsoft.OutlookForWindows
+productivity-ti	remove-productivity	trustedInstaller	microsoft.outlookforwindows
+phone-link	remove-phone-link	currentUserElevated	microsoft.yourphone
+phone-link	remove-phone-link	currentUserElevated	microsoftwindows.crossdevice
+phone-link	remove-phone-link	currentUserElevated	CrossDeviceResume
+wsl	remove-wsl	currentUserElevated	microsoftcorporationii.windowssubsystemforlinux
+ai	remove-ai	currentUserElevated	copilotpwa
+ai	remove-ai	currentUserElevated	microsoft.copilot
+edge	remove-edge	trustedInstaller	microsoft.microsoftedge
+edge	remove-edge	trustedInstaller	microsoft.microsoftedgedevtoolsclient
+edge	remove-edge	trustedInstaller	microsoft.edge.gameassist
+teams	remove-teams	currentUserElevated	msteams
+teams	remove-teams	currentUserElevated	MicrosoftTeams
+onedrive	remove-onedrive	currentUserElevated	onedrive
+photos	remove-photos	currentUserElevated	microsoft.windows.photos
+xbox	remove-xbox	currentUserElevated	microsoft.xboxapp
+xbox	remove-xbox	currentUserElevated	microsoft.gamingapp
+xbox	remove-xbox	currentUserElevated	microsoft.xbox.tcui
+xbox	remove-xbox	currentUserElevated	microsoft.xboxgamecallableui
+xbox	remove-xbox	currentUserElevated	microsoft.xboxgameoverlay
+xbox	remove-xbox	currentUserElevated	microsoft.xboxidentityprovider
+xbox	remove-xbox	currentUserElevated	microsoft.xboxspeechtotext

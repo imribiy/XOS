@@ -417,9 +417,14 @@ pub fn uninstall_reg_set(key: &str, value: &str, data: i32) -> bool {
 pub fn uninstall_reg_set_str(key: &str, value: &str, data: &str) -> bool {
     let before = fmt_val(xos_sys::reg_get_string(key, value).as_deref());
     let ok = if is_hklm(key) {
+        let val_arg = if value.is_empty() {
+            "/ve".to_string()
+        } else {
+            format!("/v \"{value}\"")
+        };
         xos_sys::run_as_ti(
             "reg.exe",
-            &format!("add \"{key}\" /v \"{value}\" /t REG_SZ /d \"{data}\" /f"),
+            &format!("add \"{key}\" {val_arg} /t REG_SZ /d \"{data}\" /f"),
         )
     } else {
         xos_sys::reg_set_string(key, value, data)
