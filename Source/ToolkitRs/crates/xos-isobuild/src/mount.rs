@@ -1,5 +1,7 @@
 use crate::dism;
+use crate::hive;
 use crate::job::Ctx;
+use crate::wiminfo;
 use anyhow::{anyhow, bail, Context, Result};
 use serde::Serialize;
 use std::ffi::c_void;
@@ -332,16 +334,78 @@ pub fn read_iso_info(path: &Path) -> Result<IsoInfo> {
     info_from_image(&image)
 }
 
+pub fn is_enablement_base_build(build: u32) -> bool {
+    matches!(build, 19041 | 22621 | 26100)
+}
+
+struct TempDir(PathBuf);
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn read_build_from_software_hive(hive_path: &Path) -> Result<Option<u32>> {
+    let h = hive::OfflineHive::open_read_only(hive_path)?;
+    for name in ["CurrentBuild", "CurrentBuildNumber"] {
+        if let Some(val) = h.string(r"Microsoft\Windows NT\CurrentVersion", name)? {
+            if let Ok(b) = val.trim().parse::<u32>() {
+                if b > 0 {
+                    return Ok(Some(b));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+fn resolve_enablement_build(image: &Path, index: u32, wim_build: u32) -> u32 {
+    if !is_enablement_base_build(wim_build) {
+        return wim_build;
+    }
+    let stamp = chrono::Local::now().timestamp_nanos_opt().unwrap_or(0);
+    let temp = TempDir(std::env::temp_dir().join(format!("XOS-WimBuild-{}-{}", std::process::id(), stamp)));
+    if std::fs::create_dir_all(&temp.0).is_err() {
+        return wim_build;
+    }
+    let hive_path = temp.0.join("SOFTWARE");
+    if wiminfo::extract_file(image, &temp.0, index, r"Windows\System32\config\SOFTWARE", &hive_path).is_err() {
+        return wim_build;
+    }
+    match read_build_from_software_hive(&hive_path) {
+        Ok(Some(b)) if b >= wim_build => b,
+        _ => wim_build,
+    }
+}
+
 pub fn info_from_image(image: &Path) -> Result<IsoInfo> {
     let editions = dism::wim_editions(image)?;
     let first = editions.first().ok_or_else(|| anyhow!("The image has no editions."))?;
     let detail = dism::wim_detail(image, first.index)?;
+    let build = resolve_enablement_build(image, first.index, detail.build);
     Ok(IsoInfo {
-        build: detail.build,
+        build,
         editions,
         default_language: detail.default_language,
         languages: detail.languages,
         architecture: detail.architecture,
         image_file: image.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identifies_enablement_base_builds() {
+        assert!(is_enablement_base_build(19041));
+        assert!(is_enablement_base_build(22621));
+        assert!(is_enablement_base_build(26100));
+        assert!(!is_enablement_base_build(19045));
+        assert!(!is_enablement_base_build(22631));
+        assert!(!is_enablement_base_build(26200));
+        assert!(!is_enablement_base_build(26300));
+    }
 }

@@ -19,6 +19,7 @@ type SetTempFn = unsafe extern "system" fn(*mut c_void, *const u16) -> i32;
 type LoadImageFn = unsafe extern "system" fn(*mut c_void, u32) -> *mut c_void;
 type GetInfoFn = unsafe extern "system" fn(*mut c_void, *mut *mut c_void, *mut u32) -> i32;
 type SetInfoFn = unsafe extern "system" fn(*mut c_void, *const c_void, u32) -> i32;
+type ExtractImagePathFn = unsafe extern "system" fn(*mut c_void, *const u16, *const u16, u32) -> i32;
 type CloseFn = unsafe extern "system" fn(*mut c_void) -> i32;
 
 struct Api {
@@ -27,6 +28,7 @@ struct Api {
     load_image: LoadImageFn,
     get_info: GetInfoFn,
     set_info: SetInfoFn,
+    extract_image_path: Option<ExtractImagePathFn>,
     close: CloseFn,
 }
 
@@ -50,12 +52,15 @@ fn api() -> Result<&'static Api> {
         if [a, b, c, d, e, g].iter().any(|p| p.is_null()) {
             return None;
         }
+        let extract = f(b"WIMExtractImagePath\0");
         Some(Api {
             create_file: std::mem::transmute::<*mut c_void, CreateFileFn>(a),
             set_temp: std::mem::transmute::<*mut c_void, SetTempFn>(b),
             load_image: std::mem::transmute::<*mut c_void, LoadImageFn>(c),
             get_info: std::mem::transmute::<*mut c_void, GetInfoFn>(d),
             set_info: std::mem::transmute::<*mut c_void, SetInfoFn>(e),
+            extract_image_path: (!extract.is_null())
+                .then(|| std::mem::transmute::<*mut c_void, ExtractImagePathFn>(extract)),
             close: std::mem::transmute::<*mut c_void, CloseFn>(g),
         })
     })
@@ -66,6 +71,7 @@ fn api() -> Result<&'static Api> {
 const GENERIC_READ: u32 = 0x8000_0000;
 const GENERIC_WRITE: u32 = 0x4000_0000;
 const OPEN_EXISTING: u32 = 3;
+const WIM_FLAG_ALLOW_LZMS: u32 = 0x2000_0000;
 
 fn wide(p: &Path) -> Vec<u16> {
     p.as_os_str().to_string_lossy().encode_utf16().chain(Some(0)).collect()
@@ -86,10 +92,11 @@ fn open_image(wim: &Path, temp: &Path, index: u32, write: bool) -> Result<(Handl
     let w = wide(wim);
     let t = wide(temp);
     let access = if write { GENERIC_READ | GENERIC_WRITE } else { GENERIC_READ };
+    let flags = if write { 0 } else { WIM_FLAG_ALLOW_LZMS };
     let a = api()?;
     unsafe {
         let mut result = 0u32;
-        let file = Handle((a.create_file)(w.as_ptr(), access, OPEN_EXISTING, 0, 0, &mut result));
+        let file = Handle((a.create_file)(w.as_ptr(), access, OPEN_EXISTING, flags, 0, &mut result));
         if file.0.is_null() {
             bail!("wimgapi could not open {}: error {}", wim.display(), GetLastError());
         }
@@ -177,6 +184,28 @@ pub fn ensure_edition_metadata(wim: &Path, temp: &Path, index: u32, languages: &
         }
     }
     Ok(true)
+}
+
+pub fn extract_file(wim: &Path, temp: &Path, index: u32, image_path: &str, dest: &Path) -> Result<()> {
+    let a = api()?;
+    let extract = a
+        .extract_image_path
+        .ok_or_else(|| anyhow!("WIMExtractImagePath is not available in wimgapi.dll"))?;
+    let (_file, image) = open_image(wim, temp, index, false)?;
+    let src: Vec<u16> = image_path.encode_utf16().chain(Some(0)).collect();
+    let dst = wide(dest);
+    unsafe {
+        if extract(image.0, src.as_ptr(), dst.as_ptr(), 0) == 0 {
+            bail!(
+                "WIMExtractImagePath failed for {} (index {}) from {}: error {}",
+                image_path,
+                index,
+                wim.display(),
+                GetLastError()
+            );
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
