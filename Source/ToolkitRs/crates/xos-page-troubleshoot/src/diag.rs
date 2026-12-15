@@ -170,6 +170,23 @@ pub fn create_diagnostic_bundle(destination: &Path) -> std::io::Result<()> {
             }
         }
 
+        let prov_path = xos_uninstall::path_combine(
+            &xos_uninstall::path_combine(&xos_uninstall::common_application_data(), "XOS"),
+            "applied-settings.json",
+        );
+        if Path::new(&prov_path).is_file() {
+            let target = t("Playbook-State");
+            let copied = std::fs::create_dir_all(&target)
+                .and_then(|_| copy_redacted(&prov_path, &target.join("applied-settings.json")));
+            match copied {
+                Ok(true) => nl(&mut manifest, &format!("[included] {prov_path}")),
+                Ok(false) => nl(&mut manifest, &format!("[skipped] {prov_path}")),
+                Err(e) => nl(&mut manifest, &format!("[failed] {prov_path}: {e}")),
+            }
+        } else {
+            nl(&mut manifest, &format!("[missing] {prov_path}"));
+        }
+
         export_event_log_text(
             "System",
             &t("Windows-Logs").join("System-events.txt"),

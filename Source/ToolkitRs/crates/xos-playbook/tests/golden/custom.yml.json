@@ -172,7 +172,7 @@
  },
  {
   "fields": {
-   "args": "/set {current} description \"XOS-Playbook-V*\"",
+   "args": "/set {current} description \"XOS-Playbook-V0.828\"",
    "exe": "bcdedit.exe",
    "showError": "false",
    "showOutput": "false",
@@ -5847,7 +5847,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'asimov',\n  'assembly.net',\n  'ceip',\n  'clipchamp',\n  'clouddesktop',\n  'desktopimgdownldr',\n  'enterprisedataprotection',\n  'errorreporting',\n  'flipgridpwa',\n  'manifestbackup',\n  'mapcontrol',\n  'microsoft.applicationcompatibilityenhancements',\n  'microsoft.3dbuilder',\n  'microsoft.microsoft3dviewer',\n  'microsoft.549981C3F5F10',\n  'microsoft.bingfinance',\n  'microsoft.bingnews',\n  'microsoft.bingsearch',\n  'microsoft.bingsports',\n  'microsoft.bingweather',\n  'microsoft.gethelp',\n  'microsoft.getstarted',\n  'microsoft.microsoftsolitairecollection',\n  'microsoft.people',\n  'microsoft.powerautomatedesktop',\n  'microsoft.startexperiencesapp',\n  'microsoft.wallet',\n  'microsoft.widgetsplatformruntime',\n  'microsoft.windows.contentdeliverymanager',\n  'microsoft.windows.devhome',\n  'microsoft.windows.parentalcontrols',\n  'microsoft.windowsfeedbackhub',\n  'microsoft.windowsmaps',\n  'microsoft.6365217CE6EB4',\n  'microsoftcorporationii.microsoftfamily',\n  'microsoftcorporationii.quickassist',\n  'MicrosoftWindows.Client.WebExperience',\n  'pluton',\n  'retaildemo',\n  'settingsync',\n  'skypeortc',\n  'Microsoft.SkypeApp',\n  'Microsoft.MixedReality',\n  'stepsrecorder',\n  'webthreatdefense',\n  'whesvc',\n  'widgetsplatformruntimeapp',\n  'windowstogo',\n  'wuqisvc',\n  'Microsoft.OneConnect',\n  'Microsoft.Print3D',\n  'Microsoft.Messaging'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group base",
    "errorAction": "Ignore",
    "exeDir": "true",
    "runas": "currentUserElevated",
@@ -5858,7 +5858,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.av1videoextension',\n  'microsoft.avcencodervideoextension',\n  'microsoft.heifimageextension',\n  'microsoft.hevcvideoextension',\n  'microsoft.mpeg2videoextension',\n  'microsoft.rawimageextension',\n  'microsoft.vp9videoextensions',\n  'microsoft.webmediaextensions',\n  'microsoft.webpimageextension'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group media-codecs",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-media-codecs",
@@ -5870,7 +5870,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.heifimageextension',\n  'microsoft.vp9videoextensions',\n  'microsoft.webpimageextension'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group media-codecs-ti",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-media-codecs",
@@ -5881,7 +5881,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.microsoftstickynotes',\n  'microsoft.mspaint',\n  'microsoft.windowsalarms',\n  'microsoft.windowscamera',\n  'microsoft.windowssoundrecorder',\n  'microsoft.windowsterminal',\n  'microsoft.zunevideo',\n  'microsoft.zunemusic'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group utilities",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-utilities",
@@ -5902,7 +5902,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.windowscommunicationsapps',\n  'microsoft.microsoftofficehub',\n  'microsoft.todos',\n  'outlookpwa',\n  'Microsoft.Office.OneNote',\n  'Microsoft.OutlookForWindows'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group productivity",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-productivity",
@@ -5914,7 +5914,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.outlookforwindows'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group productivity-ti",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-productivity",
@@ -5925,7 +5925,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.yourphone',\n  'microsoftwindows.crossdevice',\n  'CrossDeviceResume'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group phone-link",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-phone-link",
@@ -5965,7 +5965,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @('microsoftcorporationii.windowssubsystemforlinux')",
+   "command": ".\\RemoveAppx.ps1 -Group wsl",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-wsl",
@@ -5992,7 +5992,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'copilotpwa',\n   'microsoft.copilot'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group ai",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-ai",
@@ -6012,7 +6012,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.microsoftedge',\n  'microsoft.microsoftedgedevtoolsclient',\n  'microsoft.edge.gameassist'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group edge",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-edge",
@@ -6024,7 +6024,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'msteams',\n  'MicrosoftTeams'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group teams",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-teams",
@@ -6066,7 +6066,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @('onedrive')",
+   "command": ".\\RemoveAppx.ps1 -Group onedrive",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-onedrive",
@@ -6077,7 +6077,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @('microsoft.windows.photos')",
+   "command": ".\\RemoveAppx.ps1 -Group photos",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-photos",
@@ -6129,7 +6129,7 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Names @(\n  'microsoft.xboxapp',\n  'microsoft.gamingapp',\n  'microsoft.xbox.tcui',\n  'microsoft.xboxgamecallableui',\n  'microsoft.xboxgameoverlay',\n  'microsoft.xboxidentityprovider',\n  'microsoft.xboxspeechtotext'\n)",
+   "command": ".\\RemoveAppx.ps1 -Group xbox",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-xbox",
@@ -6209,6 +6209,137 @@
  {
   "fields": {
    "command": "$pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }; $xsudo = Join-Path $pf 'XSudo\\XSudo.exe'; if (-not (Test-Path -LiteralPath $xsudo)) { Write-Warning ('XSudo is missing, so the TrustedInstaller right-click entries were not added: ' + $xsudo); exit 0 }; $output = & $xsudo --ContextMenu=On 2>&1; $code = $LASTEXITCODE; $prefix = [char]34 + $xsudo + [char]34 + ' '; $missing = @(@('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellScript.1', 'regfile', 'Folder') | Where-Object { $key = Get-Item -LiteralPath ('HKLM:\\SOFTWARE\\Classes\\' + $_ + '\\shell\\XSudoRunAsTI\\command') -ErrorAction SilentlyContinue; -not $key -or -not ([string]$key.GetValue('')).StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) }); if ($code -ne 0 -or $missing.Count -gt 0) { Write-Warning ('XSudo --ContextMenu=On did not add every TrustedInstaller right-click entry (exit ' + $code + ', missing: ' + ($missing -join ', ') + '): ' + (($output | ForEach-Object { [string]$_ }) -join ' ')) }",
+   "runas": "currentUserElevated",
+   "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "data": "Cabinet Package",
+   "path": "HKCR\\XOS.CabInstaller",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\system32\\cabview.dll,0",
+   "path": "HKCR\\XOS.CabInstaller\\DefaultIcon",
+   "type": "REG_EXPAND_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "Windows Package Installer (DISM)",
+   "path": "HKCR\\XOS.CabInstaller\\Application",
+   "type": "REG_SZ",
+   "value": "ApplicationName"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "Install Windows .cab packages using DISM",
+   "path": "HKCR\\XOS.CabInstaller\\Application",
+   "type": "REG_SZ",
+   "value": "ApplicationDescription"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\system32\\cabview.dll,0",
+   "path": "HKCR\\XOS.CabInstaller\\Application",
+   "type": "REG_EXPAND_SZ",
+   "value": "ApplicationIcon"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "open",
+   "path": "HKCR\\XOS.CabInstaller\\shell",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "Install",
+   "path": "HKCR\\XOS.CabInstaller\\shell\\open",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "",
+   "path": "HKCR\\XOS.CabInstaller\\shell\\open",
+   "type": "REG_SZ",
+   "value": "HasLUAShield"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -WindowStyle Hidden -Command \"Start-Process -FilePath $env:ComSpec -Verb RunAs -ArgumentList ('/d /s /c \\\"title Installing CAB Package & dism.exe /Online /Add-Package /PackagePath:\\\"' + '%1' + '\\\" & echo. & pause\\\"')\"",
+   "path": "HKCR\\XOS.CabInstaller\\shell\\open\\command",
+   "type": "REG_EXPAND_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "Open in File Explorer",
+   "path": "HKCR\\XOS.CabInstaller\\shell\\explore_cab",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "%SystemRoot%\\Explorer.exe /idlist,%I,%L",
+   "path": "HKCR\\XOS.CabInstaller\\shell\\explore_cab\\command",
+   "type": "REG_EXPAND_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "{11dbb47c-a525-400b-9e80-a54615a090c0}",
+   "path": "HKCR\\XOS.CabInstaller\\shell\\explore_cab\\command",
+   "type": "REG_SZ",
+   "value": "DelegateExecute"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "XOS.CabInstaller",
+   "path": "HKCR\\.cab",
+   "type": "REG_SZ",
+   "value": ""
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "path": "HKCR\\.cab\\OpenWithProgids"
+  },
+  "tag": "registryKey"
+ },
+ {
+  "fields": {
+   "command": "if (Test-Path -LiteralPath 'HKCU:\\Software\\Classes\\.cab') { Remove-Item -LiteralPath 'HKCU:\\Software\\Classes\\.cab' -Recurse -Force -ErrorAction SilentlyContinue }; $fe = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cab'; if (Test-Path -LiteralPath ($fe + '\\OpenWithProgids')) { Remove-Item -LiteralPath ($fe + '\\OpenWithProgids') -Recurse -Force -ErrorAction SilentlyContinue }; try {\n  $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cab', $true);\n  if ($parent) {\n    foreach ($sub in @('UserChoice', 'UserChoiceLatest')) {\n      try { $parent.DeleteSubKey($sub, $false) } catch { }\n    };\n    $parent.Close()\n  }\n} catch { }; try {\n  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class XosCabAssoc { [DllImport(\"shell32.dll\")] public static extern void SHChangeNotify(int e, int f, IntPtr i1, IntPtr i2); }' -ErrorAction SilentlyContinue;\n  [XosCabAssoc]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)\n} catch { }",
    "runas": "currentUserElevated",
    "wait": "true"
   },
@@ -7322,7 +7453,23 @@
  },
  {
   "fields": {
-   "command": "$pending = @(); $dirs = @(\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.HEVCVideoExtension*'),\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.MicrosoftSolitaireCollection*'),\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.WindowsTerminal*'),\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.SkypeApp*'),\n   ($env:SystemDrive + '\\Users\\*\\AppData\\Local\\Packages\\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe')\n); foreach ($pattern in $dirs) {\n  Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {\n    Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {\n      $pending += ('\\??\\' + $_.FullName); $pending += ''\n    };\n    $pending += ('\\??\\' + $_.FullName); $pending += ''\n  }\n}; if ($pending.Count -gt 0) {\n  $regPath = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager';\n  $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;\n  if ($existing) { $pending = $existing + $pending };\n  Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force\n}",
+   "command": "$pending = @(); $dirs = @(\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.MicrosoftSolitaireCollection*'),\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.SkypeApp*'),\n  ($env:SystemDrive + '\\Users\\*\\AppData\\Local\\Packages\\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe')\n); foreach ($pattern in $dirs) {\n  Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {\n    Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {\n      $pending += ('\\??\\' + $_.FullName); $pending += ''\n    };\n    $pending += ('\\??\\' + $_.FullName); $pending += ''\n  }\n}; if ($pending.Count -gt 0) {\n  $regPath = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager';\n  $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;\n  if ($existing) { $pending = $existing + $pending };\n  Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force\n}",
+   "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "command": "$pending = @(); $dirs = @(\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.WindowsTerminal*')\n); foreach ($pattern in $dirs) {\n  Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {\n    Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {\n      $pending += ('\\??\\' + $_.FullName); $pending += ''\n    };\n    $pending += ('\\??\\' + $_.FullName); $pending += ''\n  }\n}; if ($pending.Count -gt 0) {\n  $regPath = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager';\n  $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;\n  if ($existing) { $pending = $existing + $pending };\n  Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force\n}",
+   "option": "remove-utilities",
+   "wait": "true"
+  },
+  "tag": "powerShell"
+ },
+ {
+  "fields": {
+   "command": "$pending = @(); $dirs = @(\n  ($env:ProgramFiles + '\\WindowsApps\\Microsoft.HEVCVideoExtension*')\n); foreach ($pattern in $dirs) {\n  Get-Item $pattern -ErrorAction SilentlyContinue | ForEach-Object {\n    Get-ChildItem $_.FullName -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {\n      $pending += ('\\??\\' + $_.FullName); $pending += ''\n    };\n    $pending += ('\\??\\' + $_.FullName); $pending += ''\n  }\n}; if ($pending.Count -gt 0) {\n  $regPath = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager';\n  $existing = (Get-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;\n  if ($existing) { $pending = $existing + $pending };\n  Set-ItemProperty -Path $regPath -Name 'PendingFileRenameOperations' -Value ([string[]]$pending) -Force\n}",
+   "option": "remove-media-codecs",
    "wait": "true"
   },
   "tag": "powerShell"

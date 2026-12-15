@@ -10,7 +10,7 @@ use xos_playbook::host::{
     RunResult,
 };
 use xos_isobuild::job::BuildHandle;
-use xos_playbook::{PayloadSource, PlaybookConf};
+use xos_playbook::{DriftItem, DriftStatus, PayloadSource, PlaybookConf};
 
 use crate::logic;
 use crate::playbook_update;
@@ -40,6 +40,7 @@ struct State {
     conf: Option<PlaybookConf>,
     load_error: Option<String>,
     selection: Vec<String>,
+    selection_touched: bool,
     preflight: Option<Preflight>,
     kind: ApplyKind,
     applied: Option<AppliedState>,
@@ -56,6 +57,10 @@ struct State {
     iso: IsoUi,
     report: Option<IsoReport>,
     update_status: Option<(String, Tone)>,
+    drift_has_provenance: bool,
+    drift_user_sid: String,
+    drift_total: usize,
+    drift_items: Vec<DriftItem>,
 }
 
 pub struct SetupPage {
@@ -77,6 +82,25 @@ fn unique_probe_dir() -> PathBuf {
         .map(|d| d.as_millis())
         .unwrap_or(0);
     std::env::temp_dir().join(format!("XOS-Setup-Probe-{}-{}", std::process::id(), stamp))
+}
+
+fn log_drift_details(items: &[DriftItem]) {
+    for item in items.iter().take(25) {
+        let live = item.live_value.as_deref().unwrap_or("absent");
+        log::log(&format!(
+            "[Setup]   drifted: {} | status={} | current={} | xos={}",
+            item.setting.id,
+            item.status.label(),
+            live,
+            item.setting.xos_data
+        ));
+    }
+    if items.len() > 25 {
+        log::log(&format!(
+            "[Setup]   ... and {} more drifted setting(s).",
+            items.len() - 25
+        ));
+    }
 }
 
 pub(crate) fn read_conf(source: &PayloadSource) -> anyhow::Result<PlaybookConf> {
@@ -142,6 +166,7 @@ impl SetupPage {
                 conf: None,
                 load_error: None,
                 selection: Vec::new(),
+                selection_touched: false,
                 preflight: None,
                 kind: ApplyKind::Install,
                 applied: None,
@@ -158,6 +183,10 @@ impl SetupPage {
                 iso: IsoUi::new(),
                 report: None,
                 update_status: None,
+                drift_has_provenance: false,
+                drift_user_sid: String::new(),
+                drift_total: 0,
+                drift_items: Vec::new(),
             }),
             run: Mutex::new(None),
             build: Mutex::new(None),
@@ -192,13 +221,19 @@ impl SetupPage {
     fn apply_loaded(&self, loaded: anyhow::Result<PlaybookConf>) {
         self.update(|s| match loaded {
             Ok(conf) => {
-                s.selection = logic::initial_selection(&conf);
+                s.selection = if s.mode == Mode::Install {
+                    logic::initial_selection_for(&conf, s.kind)
+                } else {
+                    logic::initial_selection(&conf)
+                };
+                s.selection_touched = false;
                 s.conf = Some(conf);
                 s.load_error = None;
             }
             Err(e) => {
                 s.conf = None;
                 s.selection.clear();
+                s.selection_touched = false;
                 s.load_error = Some(format!("{e:#}"));
             }
         });
@@ -212,12 +247,48 @@ impl SetupPage {
             Some(c) => (host::apply_kind(c), Some(host::preflight(c))),
             None => (ApplyKind::Install, None),
         };
+        let (drift_has_provenance, drift_user_sid, drift_total, drift_items) = if installed {
+            match xos_playbook::read_provenance() {
+                Some(prov) => {
+                    let total = prov
+                        .settings
+                        .iter()
+                        .filter(|s| !xos_playbook::is_excluded_setting(&s.path, &s.value))
+                        .count();
+                    if total == 0 {
+                        (false, String::new(), 0, Vec::new())
+                    } else {
+                        let sid = prov.user_sid.clone();
+                        let items = xos_playbook::check_drift(&prov);
+                        log::log(&format!(
+                            "[Setup] Drift check: {} drifted out of {} tracked settings.",
+                            items.len(),
+                            total
+                        ));
+                        log_drift_details(&items);
+                        (true, sid, total, items)
+                    }
+                }
+                _ => (false, String::new(), 0, Vec::new()),
+            }
+        } else {
+            (false, String::new(), 0, Vec::new())
+        };
         self.update(|s| {
             s.installed = installed;
             s.applied = applied;
             s.kind = kind;
+            if !s.selection_touched && s.mode == Mode::Install {
+                if let Some(conf) = &s.conf {
+                    s.selection = logic::initial_selection_for(conf, kind);
+                }
+            }
             s.preflight = preflight;
             s.checking = false;
+            s.drift_has_provenance = drift_has_provenance;
+            s.drift_user_sid = drift_user_sid;
+            s.drift_total = drift_total;
+            s.drift_items = drift_items;
         });
     }
 
@@ -283,6 +354,77 @@ impl SetupPage {
             Control::button("open_log", "Open Output.txt", BtnStyle::Action)
                 .enabled(s.log_path.is_some())
                 .tooltip("Opens the session log of the last run in Notepad."),
+        ])
+    }
+
+    fn model_drift(&self, s: &State) -> Card {
+        let count = s.drift_items.len();
+        let repairable = s
+            .drift_items
+            .iter()
+            .filter(|d| d.status.is_auto_repairable())
+            .count();
+        let badge = if !s.drift_has_provenance || s.drift_total == 0 {
+            Badge::new("No baseline", Tone::Neutral)
+        } else if count == 0 {
+            Badge::new("Intact", Tone::Green)
+        } else {
+            Badge::new(format!("{count} drifted"), Tone::Orange)
+        };
+        let mut card = Card::new(
+            "drift",
+            "Settings Drift",
+            "Checks whether Windows Update or other changes altered your applied XOS registry settings, and repairs reverted or missing items without re-running the full playbook.",
+        )
+        .badge(badge)
+        .not_searchable()
+        .full_width();
+        if !s.drift_has_provenance || s.drift_total == 0 {
+            card = card.controls(vec![Control::muted(
+                "No per-setting baseline is recorded for this install yet. Use the Toolkit pages for individual settings, or re-apply the playbook below to record a baseline.",
+            )]);
+        } else if count == 0 {
+            card = card.controls(vec![Control::label(format!(
+                "All {} tracked XOS settings match their applied values.",
+                s.drift_total
+            ))]);
+        } else {
+            let reverted = s
+                .drift_items
+                .iter()
+                .filter(|d| d.status == DriftStatus::RevertedToStock)
+                .count();
+            let missing = s
+                .drift_items
+                .iter()
+                .filter(|d| d.status == DriftStatus::Missing)
+                .count();
+            let modified = count - reverted - missing;
+            card = card.controls(vec![Control::label(format!(
+                "{} of {} tracked XOS setting(s) drifted ({} reverted to Windows defaults, {} missing, {} changed to custom values).",
+                count, s.drift_total, reverted, missing, modified
+            ))]);
+            for item in s.drift_items.iter().take(5) {
+                let live = item.live_value.as_deref().unwrap_or("absent");
+                card = card.controls(vec![Control::muted(format!(
+                    "{} ({}; current: {}, XOS: {})",
+                    item.setting.id,
+                    item.status.label(),
+                    live,
+                    item.setting.xos_data
+                ))]);
+            }
+            if count > 5 {
+                card = card.controls(vec![Control::muted(format!("... and {} more.", count - 5))]);
+            }
+        }
+        card.actions(vec![
+            Control::button("drift_check", "Check Drift", BtnStyle::Action)
+                .enabled(!s.running)
+                .tooltip("Re-scans tracked XOS settings against the live registry."),
+            Control::button("drift_repair", "Repair Drifted", BtnStyle::Warning)
+                .enabled(!s.running && s.drift_has_provenance && repairable > 0)
+                .tooltip("Re-applies only reverted or missing XOS registry values, leaving custom user values untouched."),
         ])
     }
 
@@ -429,11 +571,12 @@ impl SetupPage {
         let reason = logic::block_reason(s.preflight.as_ref(), s.conf.is_some(), self.iso_busy(s));
         let label = logic::button_label(s.kind);
         let badge = s.last_result.map(|r| Badge::new(r.label(), result_tone(r)));
-        let mut card = Card::new(
-            "install",
-            "Install",
-            "Applies the playbook with the options above. The run continues if you close XOS.",
-        )
+        let desc = if s.installed {
+            "Secondary action for settled PCs: re-applies the full playbook with the options above. Use Settings Drift above to repair individual changes without re-running everything."
+        } else {
+            "Applies the playbook with the options above. The run continues if you close XOS."
+        };
+        let mut card = Card::new("install", "Install", desc)
         .badge_opt(badge)
         .not_searchable()
         .full_width();
@@ -484,6 +627,119 @@ impl SetupPage {
         }
     }
 
+    fn check_drift_click(&self, host: &dyn Host) {
+        let Some(prov) = xos_playbook::read_provenance() else {
+            self.update(|s| {
+                s.drift_has_provenance = false;
+                s.drift_user_sid.clear();
+                s.drift_total = 0;
+                s.drift_items.clear();
+            });
+            host.set_status("Settings Drift: no per-setting baseline recorded.");
+            host.publish(self.model());
+            return;
+        };
+        let total = prov
+            .settings
+            .iter()
+            .filter(|s| !xos_playbook::is_excluded_setting(&s.path, &s.value))
+            .count();
+        if total == 0 {
+            self.update(|s| {
+                s.drift_has_provenance = false;
+                s.drift_user_sid.clear();
+                s.drift_total = 0;
+                s.drift_items.clear();
+            });
+            host.set_status("Settings Drift: no per-setting baseline recorded.");
+            host.publish(self.model());
+            return;
+        }
+        let sid = prov.user_sid.clone();
+        let items = xos_playbook::check_drift(&prov);
+        let count = items.len();
+        log::log(&format!("[Setup] Drift check: {count} drifted out of {total} tracked settings."));
+        log_drift_details(&items);
+        self.update(|s| {
+            s.drift_has_provenance = true;
+            s.drift_user_sid = sid;
+            s.drift_total = total;
+            s.drift_items = items;
+        });
+        if count == 0 {
+            host.set_status(&format!("Settings Drift: all {total} tracked settings are intact."));
+        } else {
+            host.set_status(&format!("Settings Drift: {count} of {total} tracked setting(s) drifted."));
+        }
+        host.publish(self.model());
+    }
+
+    fn repair_drift_click(&self, host: &dyn Host) {
+        let snap = self.snapshot();
+        let repairable: Vec<DriftItem> = snap
+            .drift_items
+            .iter()
+            .filter(|d| d.status.is_auto_repairable())
+            .cloned()
+            .collect();
+        if repairable.is_empty() {
+            host.set_status("Settings Drift: no reverted or missing settings to repair.");
+            return;
+        }
+        let count = repairable.len();
+        let skipped_custom = snap.drift_items.len() - count;
+        let custom_note = if skipped_custom > 0 {
+            format!(" ({skipped_custom} custom-modified setting(s) will be left untouched)")
+        } else {
+            String::new()
+        };
+        let msg = format!(
+            "Repair {count} reverted or missing XOS registry setting(s){custom_note}?\n\nThis re-applies only the {count} reverted or missing value(s) recorded at install time and does not re-run the full playbook or remove any apps.\n\nContinue?"
+        );
+        if !host.confirm(&msg, TITLE, Icon::Warning) {
+            return;
+        }
+        let _op = app_state::operation();
+        self.set_busy(host, Some("Repairing drifted XOS settings..."));
+        let sid = snap.drift_user_sid.clone();
+        let (repaired, failed, errors) = std::thread::spawn(move || {
+            xos_playbook::repair_drift_items(&repairable, &sid)
+        })
+        .join()
+        .unwrap_or_else(|_| (0, count, vec!["repair worker panicked".to_string()]));
+        self.set_busy(host, None);
+        for err in &errors {
+            log::log(&format!("[ERROR] Setup/Drift repair: {err}"));
+        }
+        self.check_drift_click(host);
+        let remaining_repairable = self
+            .snapshot()
+            .drift_items
+            .iter()
+            .filter(|d| d.status.is_auto_repairable())
+            .count();
+        log::result(
+            failed == 0 && remaining_repairable == 0,
+            "Setup/Drift repair",
+            &format!("repaired={repaired} failed={failed} remaining={remaining_repairable}"),
+        );
+        if failed == 0 && remaining_repairable == 0 {
+            host.dialog(
+                &format!("Repaired {repaired} drifted XOS setting(s). Verified: 0 reverted or missing settings remain."),
+                TITLE,
+                Buttons::Ok,
+                Icon::Information,
+            );
+        } else {
+            host.dialog(
+                &format!("Repaired {repaired} setting(s), {failed} failed, {remaining_repairable} still drifted after read-back. Check the Toolkit log for details."),
+                TITLE,
+                Buttons::Ok,
+                Icon::Warning,
+            );
+        }
+    }
+
     fn load_archive(&self, host: &dyn Host) {
         let filters = [FileFilter::new("XOS playbook archive", &["apbx"])];
         let Some(path) = host.open_file("Load playbook archive", &filters, None) else {
@@ -512,7 +768,12 @@ impl SetupPage {
         self.update(|s| {
             s.source = source;
             s.file_name = Some(name.clone());
-            s.selection = logic::initial_selection(&conf);
+            s.selection = if s.mode == Mode::Install {
+                logic::initial_selection_for(&conf, s.kind)
+            } else {
+                logic::initial_selection(&conf)
+            };
+            s.selection_touched = false;
             s.conf = Some(conf);
             s.load_error = None;
             s.update_status = None;
@@ -592,9 +853,13 @@ impl SetupPage {
             let Some(conf) = s.conf.clone() else { return };
             match (&event.kind, option) {
                 (EventKind::Select(i), None) if *i >= 0 => {
-                    logic::select_radio(&conf, &mut s.selection, page, *i as usize)
+                    logic::select_radio(&conf, &mut s.selection, page, *i as usize);
+                    s.selection_touched = true;
                 }
-                (EventKind::Check(on), Some(j)) => logic::set_checkbox(&conf, &mut s.selection, page, j, *on),
+                (EventKind::Check(on), Some(j)) => {
+                    logic::set_checkbox(&conf, &mut s.selection, page, j, *on);
+                    s.selection_touched = true;
+                }
                 _ => {}
             }
         });
@@ -751,9 +1016,15 @@ impl SetupPage {
         }
         let kind = host::apply_kind(&conf);
         self.update(|s| s.kind = kind);
+        let settled_warning = if !snap.installed && kind == ApplyKind::Install {
+            ""
+        } else {
+            "\n\nWarning: this PC already has XOS installed. Re-applying the full playbook overwrites all XOS settings and may undo choices you changed later. To fix only settings reverted by Windows Update, cancel and use Settings Drift -> Repair Drifted instead."
+        };
         let message = format!(
-            "This will {} on this PC with the options you chose. Save any work you have open and close all running applications. The run can take a long time and should not be interrupted.\n\n{}\n\nContinue?",
+            "This will {} on this PC with the options you chose. Save any work you have open and close all running applications. The run can take a long time and should not be interrupted.{}\n\n{}\n\nContinue?",
             logic::kind_verb(kind),
+            settled_warning,
             if snap.restart {
                 "Windows restarts automatically when the run finishes."
             } else {
@@ -909,6 +1180,9 @@ impl Page for SetupPage {
             model = model.card(card);
         }
         model = model.card(self.model_status(&s));
+        if s.installed {
+            model = model.card(self.model_drift(&s));
+        }
         model = model.card(self.model_playbook(&s));
         model = model.card(self.model_requirements(&s));
         for card in self.model_options(&s) {
@@ -947,6 +1221,8 @@ impl Page for SetupPage {
             ("playbook_check", EventKind::Click) => self.check_playbook(host),
             ("playbook_get", EventKind::Click) => self.download_playbook(host),
             ("open_log", EventKind::Click) => self.open_log(),
+            ("drift_check", EventKind::Click) => self.check_drift_click(host),
+            ("drift_repair", EventKind::Click) => self.repair_drift_click(host),
             ("security", EventKind::Click) => {
                 if !xos_sys::shell_start(SECURITY_URI, "") {
                     host.warn("Windows Security could not be opened. Open it from the Start menu.", TITLE);
@@ -1333,5 +1609,150 @@ mod tests {
             .find(|c| c.id == "opt6.2")
             .unwrap();
         assert!(!ai.enabled && ai.checked);
+    }
+
+    #[test]
+    fn drift_card_shows_for_settled_installs_and_tracks_drifted_items() {
+        let page = SetupPage::new();
+        assert!(!page.model().cards.iter().any(|c| c.id == "drift"));
+
+        page.update(|s| {
+            s.installed = true;
+            s.drift_has_provenance = false;
+            s.drift_total = 0;
+        });
+        let m0 = page.model();
+        let drift0 = m0.cards.iter().find(|c| c.id == "drift").expect("drift card");
+        assert_eq!(drift0.badge.as_ref().unwrap().text, "No baseline");
+        let repair0 = drift0
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|a| a.id == "drift_repair")
+            .unwrap();
+        assert!(!repair0.enabled);
+
+        page.update(|s| {
+            s.drift_has_provenance = true;
+            s.drift_total = 180;
+            s.drift_items.clear();
+        });
+        let m1 = page.model();
+        let drift1 = m1.cards.iter().find(|c| c.id == "drift").expect("drift card");
+        assert_eq!(drift1.badge.as_ref().unwrap().text, "Intact");
+        let repair1 = drift1
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|a| a.id == "drift_repair")
+            .unwrap();
+        assert!(!repair1.enabled);
+
+        page.update(|s| {
+            s.drift_items.push(DriftItem {
+                setting: xos_playbook::ManagedSetting {
+                    id: r"HKLM\SOFTWARE\Test\Custom".into(),
+                    path: r"HKLM\SOFTWARE\Test".into(),
+                    value: "Custom".into(),
+                    reg_type: "REG_DWORD".into(),
+                    xos_data: "0".into(),
+                    stock_kind: Some("dword".into()),
+                    stock_data: Some("1".into()),
+                    source_file: "test.yml".into(),
+                },
+                status: DriftStatus::ModifiedByUserOrOther,
+                live_value: Some("99".into()),
+            });
+        });
+        let m_custom = page.model();
+        let drift_custom = m_custom.cards.iter().find(|c| c.id == "drift").expect("drift card");
+        assert_eq!(drift_custom.badge.as_ref().unwrap().text, "1 drifted");
+        let repair_custom = drift_custom
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|a| a.id == "drift_repair")
+            .unwrap();
+        assert!(!repair_custom.enabled);
+
+        page.update(|s| {
+            s.drift_items.push(DriftItem {
+                setting: xos_playbook::ManagedSetting {
+                    id: r"HKLM\SOFTWARE\Test\Val".into(),
+                    path: r"HKLM\SOFTWARE\Test".into(),
+                    value: "Val".into(),
+                    reg_type: "REG_DWORD".into(),
+                    xos_data: "0".into(),
+                    stock_kind: Some("dword".into()),
+                    stock_data: Some("1".into()),
+                    source_file: "test.yml".into(),
+                },
+                status: DriftStatus::RevertedToStock,
+                live_value: Some("1".into()),
+            });
+        });
+        let m2 = page.model();
+        let drift2 = m2.cards.iter().find(|c| c.id == "drift").expect("drift card");
+        assert_eq!(drift2.badge.as_ref().unwrap().text, "2 drifted");
+        let repair2 = drift2
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|a| a.id == "drift_repair")
+            .unwrap();
+        assert!(repair2.enabled);
+    }
+
+    #[test]
+    fn upgrade_mode_defaults_cleanup_taskbar_off_and_preserves_user_toggle() {
+        let page = SetupPage::new();
+        page.ensure_conf();
+        let host = xos_core::host::NullHost;
+        page.update(|s| {
+            s.kind = ApplyKind::Upgrade;
+            if let Some(conf) = &s.conf {
+                s.selection = logic::initial_selection_for(conf, s.kind);
+            }
+        });
+        assert!(!logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
+        page.handle(
+            &host,
+            &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(1) },
+        );
+        assert!(logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
+        page.handle(
+            &host,
+            &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(0) },
+        );
+        assert!(!logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
+
+        let conf = page.snapshot().conf.unwrap();
+        let (i, j) = conf
+            .pages
+            .iter()
+            .enumerate()
+            .find_map(|(i, p)| {
+                p.options.iter().position(|o| o.name == "cleanup-taskbar").map(|j| (i, j))
+            })
+            .unwrap();
+        page.handle(
+            &host,
+            &Event {
+                card: format!("opt{i}"),
+                control: format!("opt{i}.{j}"),
+                kind: EventKind::Check(true),
+            },
+        );
+        assert!(page.snapshot().selection_touched);
+        assert!(logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
+        page.handle(
+            &host,
+            &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(1) },
+        );
+        page.handle(
+            &host,
+            &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(0) },
+        );
+        assert!(logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
     }
 }

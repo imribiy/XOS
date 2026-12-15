@@ -64,11 +64,60 @@ pub fn names_in_command(command: &str) -> Option<Vec<String>> {
     }
 }
 
+pub fn group_in_command(command: &str) -> Option<String> {
+    let at = command.find(SCRIPT_NAME)?;
+    let rest = &command[at + SCRIPT_NAME.len()..];
+    let flag = rest.find("-Group")?;
+    let after = rest[flag + "-Group".len()..].trim_start();
+    if let Some(quoted) = after.strip_prefix('\'') {
+        let end = quoted.find('\'')?;
+        let g = quoted[..end].trim();
+        return (!g.is_empty()).then(|| g.to_string());
+    }
+    let token: String = after
+        .chars()
+        .take_while(|c| !c.is_whitespace() && *c != ';' && *c != ')')
+        .collect();
+    let g = token.trim();
+    (!g.is_empty()).then(|| g.to_string())
+}
+
+pub fn patterns_for_group(tsv: &str, group: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in tsv.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        if cols.len() < 4 || cols[0].trim() == "Group" {
+            continue;
+        }
+        if cols[0].trim() == group {
+            let pat = cols[3].trim();
+            if !pat.is_empty() {
+                out.push(pat.to_string());
+            }
+        }
+    }
+    out
+}
+
 pub fn removal_patterns(loaded: &LoadedPlaybook, options: &[String], build: u32) -> Vec<String> {
     let plan = xos_playbook::make_plan(&loaded.actions, &loaded.conf, options, Some(u64::from(build)), &[]);
     let mut out: Vec<String> = Vec::new();
     for planned in plan.actions.iter().filter(|a| a.included) {
         if let ActionKind::PowerShell { command, .. } = &planned.action.kind {
+            if let Some(group) = group_in_command(command) {
+                if let Some(tsv) = loaded.appx_removal_tsv.as_deref() {
+                    for n in patterns_for_group(tsv, &group) {
+                        let n = n.trim().to_ascii_lowercase();
+                        if !n.is_empty() && !out.contains(&n) {
+                            out.push(n);
+                        }
+                    }
+                }
+            }
             if let Some(names) = names_in_command(command) {
                 for n in names {
                     let n = n.trim().to_ascii_lowercase();
@@ -198,5 +247,89 @@ mod tests {
         assert!(with.contains(&"microsoft.office.onenote".to_string()));
         assert!(with.contains(&"microsoft.yourphone".to_string()));
         assert!(with.len() > none.len());
+    }
+
+    #[test]
+    fn group_parsing_and_tsv_consistency() {
+        assert_eq!(group_in_command(".\\RemoveAppx.ps1 -Group base").as_deref(), Some("base"));
+        assert_eq!(group_in_command(".\\RemoveAppx.ps1 -Group 'media-codecs-ti'").as_deref(), Some("media-codecs-ti"));
+        assert!(group_in_command(".\\RemoveAppx.ps1 -Names @('onedrive')").is_none());
+
+        let loaded = load_embedded().expect("embedded playbook");
+        let tsv = loaded.appx_removal_tsv.as_deref().expect("embedded XOS-AppxRemoval.tsv");
+
+        let mut tsv_groups: Vec<String> = Vec::new();
+        for line in tsv.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            let cols: Vec<&str> = line.split('\t').collect();
+            assert!(cols.len() >= 4, "malformed TSV row: {line}");
+            if cols[0].trim() == "Group" {
+                continue;
+            }
+            let g = cols[0].trim().to_string();
+            if !tsv_groups.contains(&g) {
+                tsv_groups.push(g);
+            }
+        }
+
+        let mut referenced_groups: Vec<String> = Vec::new();
+        for action in &loaded.actions {
+            if let ActionKind::PowerShell { command, spec } = &action.kind {
+                if let Some(group) = group_in_command(command) {
+                    let pats = patterns_for_group(tsv, &group);
+                    assert!(!pats.is_empty(), "group '{group}' has no rows in XOS-AppxRemoval.tsv");
+                    let action_opt = action.gates.option.first().map(|s| s.as_str()).unwrap_or("");
+                    let action_runas = match spec.runas {
+                        xos_playbook::RunAs::CurrentUserElevated => "currentUserElevated",
+                        xos_playbook::RunAs::TrustedInstaller => "trustedInstaller",
+                        xos_playbook::RunAs::System => "system",
+                        xos_playbook::RunAs::CurrentUser => "currentUser",
+                    };
+                    for line in tsv.lines() {
+                        let cols: Vec<&str> = line.split('\t').collect();
+                        if cols.len() >= 4 && cols[0].trim() == group {
+                            assert_eq!(
+                                cols[1].trim(),
+                                action_opt,
+                                "TSV Option mismatch for group '{group}'"
+                            );
+                            assert_eq!(
+                                cols[2].trim(),
+                                action_runas,
+                                "TSV RunAs mismatch for group '{group}'"
+                            );
+                        }
+                    }
+                    if !referenced_groups.contains(&group) {
+                        referenced_groups.push(group);
+                    }
+                }
+            }
+        }
+        assert_eq!(referenced_groups.len(), 14, "expected 14 RemoveAppx groups");
+        for g in &tsv_groups {
+            assert!(referenced_groups.contains(g), "orphan group '{g}' in XOS-AppxRemoval.tsv");
+        }
+
+        let edge_patterns: Vec<String> = patterns_for_group(tsv, "edge")
+            .into_iter()
+            .map(|p| p.to_ascii_lowercase())
+            .collect();
+        let edge_ps1 = include_str!("../../xos-page-apps/src/edge_appx.ps1");
+        let target_line = edge_ps1
+            .lines()
+            .find(|l| l.trim_start().starts_with("$targetNames"))
+            .expect("$targetNames in edge_appx.ps1");
+        let targets = quoted_tokens(target_line);
+        assert!(!targets.is_empty(), "no targets parsed from edge_appx.ps1");
+        for target in &targets {
+            assert!(
+                target_matches(&edge_patterns, target),
+                "edge_appx.ps1 target '{target}' is not covered by edge group in XOS-AppxRemoval.tsv"
+            );
+        }
     }
 }

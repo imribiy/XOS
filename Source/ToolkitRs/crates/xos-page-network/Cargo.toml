@@ -10,6 +10,7 @@ xos-sys.workspace = true
 xos-helpers.workspace = true
 xos-winupdate.workspace = true
 xos-page-apps.workspace = true
+xos-playbook = { path = "../xos-playbook" }
 windows.workspace = true
 winreg.workspace = true
 anyhow.workspace = true

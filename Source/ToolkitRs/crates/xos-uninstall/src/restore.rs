@@ -2564,6 +2564,7 @@ pub fn restore_deterministic_xos_leftovers() -> bool {
         r"HKCR\*\shell\TakeOwnership",
         r"HKCR\Directory\shell\TakeOwnership",
         r"HKCR\Microsoft.PowerShellScript.1\Shell\RunAs",
+        r"HKCR\XOS.CabInstaller",
         r"HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal\MSIServer",
         r"HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\MSIServer",
         r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\BingChatInstaller.exe",
@@ -2611,6 +2612,14 @@ pub fn restore_deterministic_xos_leftovers() -> bool {
         let label_matches = gamebar_label.is_empty() || eq_ci(&gamebar_label, "URL:ms-gamebar");
         if label_matches && contains_ci(&gamebar_cmd, "systray.exe") {
             ok &= uninstall_reg_del_key(gamebar_proto);
+        }
+    }
+
+    {
+        let cab_ext = r"HKLM\SOFTWARE\Classes\.cab";
+        let cab_progid = xos_sys::reg_get_string(cab_ext, "").unwrap_or_default();
+        if eq_ci(&cab_progid, "XOS.CabInstaller") {
+            ok &= uninstall_reg_set_str(cab_ext, "", "CABFolder");
         }
     }
 
@@ -2953,6 +2962,19 @@ pub fn restore_windows_registry_defaults() -> bool {
     ));
     ok &= restore_default_user_hive(&default_hive_rows);
     ok &= restore_power_shell_script_association();
+    let prov_path = path_combine(
+        &crate::helpers::common_application_data(),
+        r"XOS\applied-settings.json",
+    );
+    if path_exists(&prov_path) {
+        match std::fs::remove_file(&prov_path) {
+            Ok(()) => uninstall_log("  Removed provenance baseline: applied-settings.json"),
+            Err(e) => {
+                uninstall_log(&format!("  Could not remove applied-settings.json: {e}"));
+                ok = false;
+            }
+        }
+    }
     ok
 }
 

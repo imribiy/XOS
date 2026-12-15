@@ -9,61 +9,7 @@ actions:
       weight: 70
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'asimov',
-          'assembly.net',
-          'ceip',
-          'clipchamp',
-          'clouddesktop',
-          'desktopimgdownldr',
-          'enterprisedataprotection',
-          'errorreporting',
-          'flipgridpwa',
-          'manifestbackup',
-          'mapcontrol',
-          'microsoft.applicationcompatibilityenhancements',
-          'microsoft.3dbuilder',
-          'microsoft.microsoft3dviewer',
-          'microsoft.549981C3F5F10',
-          'microsoft.bingfinance',
-          'microsoft.bingnews',
-          'microsoft.bingsearch',
-          'microsoft.bingsports',
-          'microsoft.bingweather',
-          'microsoft.gethelp',
-          'microsoft.getstarted',
-          'microsoft.microsoftsolitairecollection',
-          'microsoft.people',
-          'microsoft.powerautomatedesktop',
-          'microsoft.startexperiencesapp',
-          'microsoft.wallet',
-          'microsoft.widgetsplatformruntime',
-          'microsoft.windows.contentdeliverymanager',
-          'microsoft.windows.devhome',
-          'microsoft.windows.parentalcontrols',
-          'microsoft.windowsfeedbackhub',
-          'microsoft.windowsmaps',
-          'microsoft.6365217CE6EB4',
-          'microsoftcorporationii.microsoftfamily',
-          'microsoftcorporationii.quickassist',
-          'MicrosoftWindows.Client.WebExperience',
-          'pluton',
-          'retaildemo',
-          'settingsync',
-          'skypeortc',
-          'Microsoft.SkypeApp',
-          'Microsoft.MixedReality',
-          'stepsrecorder',
-          'webthreatdefense',
-          'whesvc',
-          'widgetsplatformruntimeapp',
-          'windowstogo',
-          'wuqisvc',
-          'Microsoft.OneConnect',
-          'Microsoft.Print3D',
-          'Microsoft.Messaging'
-        )
+      command: '.\RemoveAppx.ps1 -Group base'
   - !powerShell:
       wait: true
       errorAction: Ignore
@@ -71,30 +17,14 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.av1videoextension',
-          'microsoft.avcencodervideoextension',
-          'microsoft.heifimageextension',
-          'microsoft.hevcvideoextension',
-          'microsoft.mpeg2videoextension',
-          'microsoft.rawimageextension',
-          'microsoft.vp9videoextensions',
-          'microsoft.webmediaextensions',
-          'microsoft.webpimageextension'
-        )
+      command: '.\RemoveAppx.ps1 -Group media-codecs'
   - !powerShell:
       wait: true
       runas: trustedInstaller
       errorAction: Ignore
       option: 'remove-media-codecs'
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.heifimageextension',
-          'microsoft.vp9videoextensions',
-          'microsoft.webpimageextension'
-        )
+      command: '.\RemoveAppx.ps1 -Group media-codecs-ti'
   - !powerShell:
       wait: true
       errorAction: Ignore
@@ -102,17 +32,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.microsoftstickynotes',
-          'microsoft.mspaint',
-          'microsoft.windowsalarms',
-          'microsoft.windowscamera',
-          'microsoft.windowssoundrecorder',
-          'microsoft.windowsterminal',
-          'microsoft.zunevideo',
-          'microsoft.zunemusic'
-        )
+      command: '.\RemoveAppx.ps1 -Group utilities'
   - !powerShell:
       wait: true
       runas: currentUserElevated
@@ -135,25 +55,14 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.windowscommunicationsapps',
-          'microsoft.microsoftofficehub',
-          'microsoft.todos',
-          'outlookpwa',
-          'Microsoft.Office.OneNote',
-          'Microsoft.OutlookForWindows'
-        )
+      command: '.\RemoveAppx.ps1 -Group productivity'
   - !powerShell:
       wait: true
       runas: trustedInstaller
       errorAction: Ignore
       option: 'remove-productivity'
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.outlookforwindows'
-        )
+      command: '.\RemoveAppx.ps1 -Group productivity-ti'
   - !powerShell:
       wait: true
       errorAction: Ignore
@@ -161,12 +70,7 @@ actions:
       weight: 5
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.yourphone',
-          'microsoftwindows.crossdevice',
-          'CrossDeviceResume'
-        )
+      command: '.\RemoveAppx.ps1 -Group phone-link'
   - !powerShell:
       wait: true
       option: 'remove-wsl'
@@ -181,8 +85,7 @@ actions:
       option: 'remove-wsl'
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @('microsoftcorporationii.windowssubsystemforlinux')
+      command: '.\RemoveAppx.ps1 -Group wsl'
   - !powerShell:
       wait: true
       option: 'remove-wsl'
@@ -209,11 +112,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'copilotpwa',
-           'microsoft.copilot'
-        )
+      command: '.\RemoveAppx.ps1 -Group ai'
   - !powerShell:
       wait: true
       option: 'remove-ai'
@@ -234,12 +133,7 @@ actions:
       weight: 10
       runas: trustedInstaller
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.microsoftedge',
-          'microsoft.microsoftedgedevtoolsclient',
-          'microsoft.edge.gameassist'
-        )
+      command: '.\RemoveAppx.ps1 -Group edge'
   - !powerShell:
       wait: true
       errorAction: Ignore
@@ -247,11 +141,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'msteams',
-          'MicrosoftTeams'
-        )
+      command: '.\RemoveAppx.ps1 -Group teams'
   - !powerShell:
       wait: true
       option: 'remove-teams'
@@ -279,8 +169,7 @@ actions:
       option: 'remove-onedrive'
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @('onedrive')
+      command: '.\RemoveAppx.ps1 -Group onedrive'
   - !powerShell:
       wait: true
       errorAction: Ignore
@@ -288,8 +177,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @('microsoft.windows.photos')
+      command: '.\RemoveAppx.ps1 -Group photos'
   - !powerShell:
       wait: true
       errorAction: Ignore
@@ -346,16 +234,7 @@ actions:
       weight: 15
       runas: currentUserElevated
       exeDir: true
-      command: >-
-        .\RemoveAppx.ps1 -Names @(
-          'microsoft.xboxapp',
-          'microsoft.gamingapp',
-          'microsoft.xbox.tcui',
-          'microsoft.xboxgamecallableui',
-          'microsoft.xboxgameoverlay',
-          'microsoft.xboxidentityprovider',
-          'microsoft.xboxspeechtotext'
-        )
+      command: '.\RemoveAppx.ps1 -Group xbox'
 
   - !appx: {operation: clearCache, name: '*Microsoft.Windows.SecHealthUI*'}
   - !powerShell:
@@ -426,6 +305,40 @@ actions:
         $prefix = [char]34 + $xsudo + [char]34 + ' ';
         $missing = @(@('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellScript.1', 'regfile', 'Folder') | Where-Object { $key = Get-Item -LiteralPath ('HKLM:\SOFTWARE\Classes\' + $_ + '\shell\XSudoRunAsTI\command') -ErrorAction SilentlyContinue; -not $key -or -not ([string]$key.GetValue('')).StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) });
         if ($code -ne 0 -or $missing.Count -gt 0) { Write-Warning ('XSudo --ContextMenu=On did not add every TrustedInstaller right-click entry (exit ' + $code + ', missing: ' + ($missing -join ', ') + '): ' + (($output | ForEach-Object { [string]$_ }) -join ' ')) }
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller', value: '', type: REG_SZ, data: 'Cabinet Package'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\DefaultIcon', value: '', type: REG_EXPAND_SZ, data: '%SystemRoot%\system32\cabview.dll,0'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\Application', value: 'ApplicationName', type: REG_SZ, data: 'Windows Package Installer (DISM)'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\Application', value: 'ApplicationDescription', type: REG_SZ, data: 'Install Windows .cab packages using DISM'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\Application', value: 'ApplicationIcon', type: REG_EXPAND_SZ, data: '%SystemRoot%\system32\cabview.dll,0'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell', value: '', type: REG_SZ, data: 'open'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell\open', value: '', type: REG_SZ, data: 'Install'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell\open', value: 'HasLUAShield', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell\open\command', value: '', type: REG_EXPAND_SZ, data: '%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath $env:ComSpec -Verb RunAs -ArgumentList (''/d /s /c \"title Installing CAB Package & dism.exe /Online /Add-Package /PackagePath:\"'' + ''%1'' + ''\" & echo. & pause\"'')"'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell\explore_cab', value: '', type: REG_SZ, data: 'Open in File Explorer'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell\explore_cab\command', value: '', type: REG_EXPAND_SZ, data: '%SystemRoot%\Explorer.exe /idlist,%I,%L'}
+  - !registryValue: {path: 'HKCR\XOS.CabInstaller\shell\explore_cab\command', value: 'DelegateExecute', type: REG_SZ, data: '{11dbb47c-a525-400b-9e80-a54615a090c0}'}
+  - !registryValue: {path: 'HKCR\.cab', value: '', type: REG_SZ, data: 'XOS.CabInstaller'}
+  - !registryKey: {path: 'HKCR\.cab\OpenWithProgids'}
+  - !powerShell:
+      wait: true
+      runas: currentUserElevated
+      command: >-
+        if (Test-Path -LiteralPath 'HKCU:\Software\Classes\.cab') { Remove-Item -LiteralPath 'HKCU:\Software\Classes\.cab' -Recurse -Force -ErrorAction SilentlyContinue };
+        $fe = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.cab';
+        if (Test-Path -LiteralPath ($fe + '\OpenWithProgids')) { Remove-Item -LiteralPath ($fe + '\OpenWithProgids') -Recurse -Force -ErrorAction SilentlyContinue };
+        try {
+          $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.cab', $true);
+          if ($parent) {
+            foreach ($sub in @('UserChoice', 'UserChoiceLatest')) {
+              try { $parent.DeleteSubKey($sub, $false) } catch { }
+            };
+            $parent.Close()
+          }
+        } catch { };
+        try {
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class XosCabAssoc { [DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr i1, IntPtr i2); }' -ErrorAction SilentlyContinue;
+          [XosCabAssoc]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)
+        } catch { }
   - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseSpeed', type: REG_SZ, data: '0'}
   - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold1', type: REG_SZ, data: '0'}
   - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold2', type: REG_SZ, data: '0'}

@@ -5,6 +5,10 @@ use crate::log::{SessionLog, AME_LOG_ROOT};
 use crate::model::{Action, ActionKind, ErrorAction, RunAs};
 use crate::payload;
 use crate::plan::{make_plan, summarize};
+use crate::settings::{
+    extract_managed_settings, filter_accepted_settings, write_provenance, AppliedProvenance,
+    EMBEDDED_REGISTRY_DEFAULTS_TSV,
+};
 use crate::toolkit_setup::{self, SetupDecision};
 use crate::{state, sysinfo, tasksched};
 use anyhow::{Context, Result};
@@ -494,6 +498,31 @@ fn run_locked(run_dir: &Path) -> RunResult {
         };
         if let Err(e) = state::write_state(&rec) {
             log.warning_entry(&format!("[IOException] State record could not be written: {}", e), "");
+        }
+        let extracted = extract_managed_settings(
+            &loaded,
+            &cfg.options,
+            Some(build),
+            Some(EMBEDDED_REGISTRY_DEFAULTS_TSV),
+        );
+        let total_extracted = extracted.len();
+        let accepted = filter_accepted_settings(extracted, &cfg.user.sid);
+        let prov = AppliedProvenance {
+            playbook_version: loaded.conf.version.clone(),
+            applied_utc: rec.applied_utc.clone(),
+            user_sid: cfg.user.sid.clone(),
+            options: cfg.options.clone(),
+            settings: accepted,
+        };
+        if let Err(e) = write_provenance(&prov) {
+            log.warning_entry(&format!("[IOException] Provenance record could not be written: {}", e), "");
+        } else {
+            log.info(&format!(
+                "Provenance recorded: {} of {} managed settings verified (SID {}).",
+                prov.settings.len(),
+                total_extracted,
+                prov.user_sid
+            ));
         }
     }
     tlog::result(

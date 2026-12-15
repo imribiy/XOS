@@ -1454,6 +1454,7 @@ impl SetupPage {
                     s.conf = Some(conf);
                     s.load_error = None;
                     s.selection = cfg.options.clone();
+                    s.selection_touched = true;
                     s.mode = Mode::Install;
                 });
                 self.recheck();
@@ -1474,7 +1475,18 @@ impl SetupPage {
         match (event.control.as_str(), &event.kind) {
             ("mode", EventKind::Select(i)) => {
                 let iso = *i == 1;
-                self.update(|s| s.mode = if iso { Mode::Iso } else { Mode::Install });
+                self.update(|s| {
+                    s.mode = if iso { Mode::Iso } else { Mode::Install };
+                    if !s.selection_touched {
+                        if let Some(conf) = &s.conf {
+                            s.selection = if iso {
+                                logic::initial_selection(conf)
+                            } else {
+                                logic::initial_selection_for(conf, s.kind)
+                            };
+                        }
+                    }
+                });
                 host.publish(self.model());
             }
             ("iso_back", EventKind::Click) => {
@@ -1601,6 +1613,7 @@ impl SetupPage {
                     }
                     if conflicts {
                         s.selection.retain(|x| x != features::REMOVE_WSL_OPTION);
+                        s.selection_touched = true;
                     }
                 });
                 host.publish(self.model());
