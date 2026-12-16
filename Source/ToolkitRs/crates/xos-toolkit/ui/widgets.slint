@@ -53,15 +53,54 @@ export global Bridge {
     callback header-click(string, string, int);
 }
 
+export global TooltipState {
+    in-out property <bool> visible: false;
+    in-out property <string> text;
+    in-out property <length> anchor-x;
+    in-out property <length> anchor-y;
+    in-out property <length> anchor-w;
+    in-out property <length> anchor-h;
+    in-out property <bool> align-right: false;
+    in-out property <int> active-id: 0;
+    in-out property <int> next-id: 0;
+    public function show(text: string, x: length, y: length, w: length, h: length, align-right: bool) -> int {
+        if (text == "") {
+            self.visible = false;
+            return 0;
+        }
+        self.next-id += 1;
+        self.active-id = self.next-id;
+        self.text = text;
+        self.anchor-x = x;
+        self.anchor-y = y;
+        self.anchor-w = w;
+        self.anchor-h = h;
+        self.align-right = align-right;
+        self.visible = true;
+        return self.active-id;
+    }
+    public function hide(id: int) {
+        if (id != 0 && self.active-id == id) {
+            self.visible = false;
+        }
+    }
+    public function clear() {
+        self.visible = false;
+    }
+}
+
 export component Tip inherits Rectangle {
     in property <string> text;
+    in property <length> max-w: 380px;
     background: Theme.bg-elevated;
     border-color: Theme.border-strong;
     border-width: 1px;
     border-radius: 6px;
-    width: min(tip-text.preferred-width + 16px, 340px);
+    drop-shadow-blur: 12px;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-color: Theme.dark ? #00000080 : #00000028;
+    width: min(tip-text.preferred-width + 16px, root.max-w);
     height: tip-text.preferred-height + 10px;
-    z: 1000;
     tip-text := Text {
         x: 8px;
         y: 5px;
@@ -119,15 +158,25 @@ export component XButton inherits Rectangle {
             return reject;
         }
     }
-    ta := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+    property <int> tip-id: 0;
+    property <bool> show-tip: (ta.has-hover || fs.has-focus) && root.tooltip != "";
+    changed show-tip => {
+        if (self.show-tip) {
+            self.tip-id = TooltipState.show(root.tooltip, root.absolute-position.x, root.absolute-position.y, root.width, root.height, false);
+        } else {
+            TooltipState.hide(self.tip-id);
+            self.tip-id = 0;
+        }
     }
-    if (ta.has-hover || fs.has-focus) && root.tooltip != "": Tip {
-        text: root.tooltip;
-        x: 0;
-        y: root.height + 4px;
+    changed tooltip => {
+        if (self.show-tip) {
+            self.tip-id = TooltipState.show(root.tooltip, root.absolute-position.x, root.absolute-position.y, root.width, root.height, false);
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled || root.tooltip != "";
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if (root.enabled) { root.clicked(); } }
     }
 }
 
@@ -135,7 +184,23 @@ export component BadgeView inherits Rectangle {
     in property <string> text;
     in property <int> tone;
     in property <string> tooltip;
+    in property <bool> tip-align-right: true;
     in property <string> aid;
+    property <int> tip-id: 0;
+    property <bool> show-tip: ta.has-hover && root.tooltip != "";
+    changed show-tip => {
+        if (self.show-tip) {
+            self.tip-id = TooltipState.show(root.tooltip, root.absolute-position.x, root.absolute-position.y, root.width, root.height, root.tip-align-right);
+        } else {
+            TooltipState.hide(self.tip-id);
+            self.tip-id = 0;
+        }
+    }
+    changed tooltip => {
+        if (self.show-tip) {
+            self.tip-id = TooltipState.show(root.tooltip, root.absolute-position.x, root.absolute-position.y, root.width, root.height, root.tip-align-right);
+        }
+    }
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     accessible-description: root.tooltip;
@@ -158,11 +223,6 @@ export component BadgeView inherits Rectangle {
         vertical-alignment: center;
     }
     ta := TouchArea { }
-    if ta.has-hover && root.tooltip != "": Tip {
-        text: root.tooltip;
-        x: root.width - self.width;
-        y: root.height + 4px;
-    }
 }
 
 component TableView inherits Rectangle {
@@ -268,9 +328,10 @@ component TableView inherits Rectangle {
         }
         if c.rows.length > 0: ListView {
             vertical-stretch: 1;
+            changed viewport-y => { TooltipState.clear(); }
             for row[i] in c.rows: Rectangle {
                 height: 32px;
-                background: row.selected ? Theme.sidebar-active : (rta.has-hover ? Theme.hover-overlay : transparent);
+                background: row.selected ? Theme.sidebar-active : (c.selectable && row.enabled && rta.has-hover ? Theme.hover-overlay : transparent);
                 accessible-role: list-item;
                 accessible-label: row.label;
                 accessible-description: row.tooltip;
@@ -294,9 +355,25 @@ component TableView inherits Rectangle {
                     border-width: rfs.has-focus ? 1px : 0px;
                 }
                 rta := TouchArea {
-                    enabled: c.selectable && row.enabled;
-                    clicked => { Bridge.row-select(card-id, c.id, i); }
-                    double-clicked => { Bridge.row-activate(card-id, c.id, i); }
+                    property <int> tip-id: 0;
+                    property <string> tip-text: row.tooltip;
+                    property <bool> show-tip: self.has-hover && self.tip-text != "";
+                    changed show-tip => {
+                        if (self.show-tip) {
+                            self.tip-id = TooltipState.show(self.tip-text, self.absolute-position.x + 40px, self.absolute-position.y, self.width - 40px, self.height, false);
+                        } else {
+                            TooltipState.hide(self.tip-id);
+                            self.tip-id = 0;
+                        }
+                    }
+                    changed tip-text => {
+                        if (self.show-tip) {
+                            self.tip-id = TooltipState.show(self.tip-text, self.absolute-position.x + 40px, self.absolute-position.y, self.width - 40px, self.height, false);
+                        }
+                    }
+                    enabled: (c.selectable && row.enabled) || row.tooltip != "";
+                    clicked => { if (c.selectable && row.enabled) { Bridge.row-select(card-id, c.id, i); } }
+                    double-clicked => { if (c.selectable && row.enabled) { Bridge.row-activate(card-id, c.id, i); } }
                 }
                 Rectangle {
                     y: parent.height - 1px;
@@ -344,11 +421,6 @@ component TableView inherits Rectangle {
                             clicked => { Bridge.row-button(card-id, c.id, i, b.id); }
                         }
                     }
-                }
-                if rta.has-hover && row.tooltip != "": Tip {
-                    text: row.tooltip;
-                    x: 40px;
-                    y: parent.height - 2px;
                 }
             }
         }
@@ -541,7 +613,25 @@ export component ControlView inherits Rectangle {
                 text: c.text;
                 tone: c.tone;
                 tooltip: c.tooltip;
+                tip-align-right: false;
                 aid: card-id + "/" + c.id;
+            }
+        }
+    }
+    if (c.kind == 4 || c.kind == 5 || c.kind == 6) && c.tooltip != "": TouchArea {
+        property <int> tip-id: 0;
+        property <string> tip-text: c.tooltip;
+        changed has-hover => {
+            if (self.has-hover) {
+                self.tip-id = TooltipState.show(self.tip-text, self.absolute-position.x, self.absolute-position.y, self.width, self.height, false);
+            } else {
+                TooltipState.hide(self.tip-id);
+                self.tip-id = 0;
+            }
+        }
+        changed tip-text => {
+            if (self.has-hover) {
+                self.tip-id = TooltipState.show(self.tip-text, self.absolute-position.x, self.absolute-position.y, self.width, self.height, false);
             }
         }
     }

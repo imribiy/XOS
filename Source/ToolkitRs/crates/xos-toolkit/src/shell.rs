@@ -1,5 +1,5 @@
 use crate::view::{apply_busy, pair_cards, PageView};
-use crate::{platform, AppWindow, Bridge, NavItemD, PickItemD, Theme};
+use crate::{platform, AppWindow, Bridge, NavItemD, PickItemD, Theme, TooltipState};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -224,6 +224,7 @@ impl Shell {
     }
 
     fn reset_view(&self, ui: &AppWindow) {
+        ui.global::<TooltipState>().invoke_clear();
         VIEW.with(|v| {
             let pv = PageView::new();
             ui.set_pairs(pv.model());
@@ -461,15 +462,26 @@ fn repaint_after_restore(ui: &AppWindow) {
     let weak = ui.as_weak();
     let mut minimized = false;
     ui.window().on_winit_window_event(move |_, event| {
-        if let WindowEvent::Resized(size) = event {
-            if size.width == 0 || size.height == 0 {
-                minimized = true;
-            } else if minimized {
-                minimized = false;
+        match event {
+            WindowEvent::Resized(size) => {
+                if size.width == 0 || size.height == 0 {
+                    minimized = true;
+                } else if minimized {
+                    minimized = false;
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_repaint_epoch(ui.get_repaint_epoch().wrapping_add(1));
+                    }
+                }
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_repaint_epoch(ui.get_repaint_epoch().wrapping_add(1));
+                    ui.global::<TooltipState>().invoke_clear();
                 }
             }
+            WindowEvent::CursorLeft { .. } | WindowEvent::Focused(false) => {
+                if let Some(ui) = weak.upgrade() {
+                    ui.global::<TooltipState>().invoke_clear();
+                }
+            }
+            _ => {}
         }
         EventResult::Propagate
     });

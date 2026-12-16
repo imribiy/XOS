@@ -1,8 +1,8 @@
 import { ScrollView, LineEdit, Palette, ListView, CheckBox } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Bridge, Modal, PairD, CardD, RowD, ControlD, CellRowD, ColumnD, RowButtonD, BadgeD, XButton, PairView } from "widgets.slint";
+import { Bridge, Modal, TooltipState, Tip, PairD, CardD, RowD, ControlD, CellRowD, ColumnD, RowButtonD, BadgeD, XButton, PairView } from "widgets.slint";
 
-export { Theme, Bridge, PairD, CardD, RowD, ControlD, CellRowD, ColumnD, RowButtonD, BadgeD }
+export { Theme, Bridge, TooltipState, PairD, CardD, RowD, ControlD, CellRowD, ColumnD, RowButtonD, BadgeD }
 export { FirstBootWindow } from "firstboot.slint";
 
 export struct NavItemD { id: string, label: string, group: string, active: bool }
@@ -141,7 +141,12 @@ export component AppWindow inherits Window {
     callback pick-done(bool);
 
     property <bool> modal-open: root.dialog-visible || root.input-visible || root.pick-visible || root.overlay-visible;
-    changed modal-open => { Modal.open = root.modal-open; }
+    changed modal-open => {
+        Modal.open = root.modal-open;
+        TooltipState.clear();
+    }
+    changed scroll-y => { TooltipState.clear(); }
+    changed page-title => { TooltipState.clear(); }
 
     property <bool> dark-mirror: Theme.dark;
     changed dark-mirror => { Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light; }
@@ -699,5 +704,19 @@ export component AppWindow inherits Window {
                 clicked => { root.pick-done(false); }
             }
         }
+    }
+
+    if TooltipState.visible && TooltipState.text != "": Tip {
+        text: TooltipState.text;
+        max-w: min(380px, root.width - 16px);
+        x: max(8px, min(
+            TooltipState.align-right
+                ? TooltipState.anchor-x + TooltipState.anchor-w - self.width
+                : TooltipState.anchor-x,
+            root.width - self.width - 8px
+        ));
+        y: TooltipState.anchor-y + TooltipState.anchor-h + 4px + self.height <= root.height - 8px
+            ? TooltipState.anchor-y + TooltipState.anchor-h + 4px
+            : max(8px, TooltipState.anchor-y - self.height - 4px);
     }
 }
