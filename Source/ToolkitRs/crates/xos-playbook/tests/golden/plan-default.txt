@@ -665,170 +665,170 @@ actions: 864 total, 851 in, 13 out, weight 1044
 0663 L4     taskKill      in  msteams* [errorAction=Ignore]
 0664 L5     taskKill      in  Widgets [errorAction=Ignore]
 0665 L6     powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group base [errorAction=Ignore] [weight=70]
-0666 L13    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group media-codecs [errorAction=Ignore] [weight=10]
-0667 L21    powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Group media-codecs-ti [errorAction=Ignore]
-0668 L28    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group utilities [errorAction=Ignore] [weight=10]
-0669 L36    powerShell    in  as user-elevated wait=true foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Mic...
-0670 L51    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group productivity [errorAction=Ignore] [weight=10]
-0671 L59    powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Group productivity-ti [errorAction=Ignore]
-0672 L66    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group phone-link [errorAction=Ignore] [weight=5]
-0673 L74    powerShell    in  as ti wait=true @('Microsoft-Windows-Subsystem-Linux','VirtualMachinePlatform','HypervisorPlatfo...
-0674 L80    service       in  WslService Change startup=4 [errorAction=Ignore]
-0675 L81    cmd           in  as ti wait=true net stop WslService >nul 2>&1 & taskkill /f /im wslservice.exe >nul 2>&1 & taskk... [errorAction=Ignore]
-0676 L82    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group wsl [errorAction=Ignore]
-0677 L89    powerShell    in  as ti wait=true $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace...
-0678 L94    powerShell    in  as ti wait=true Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserS...
-0679 L108   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group ai [errorAction=Ignore] [weight=10]
-0680 L116   powerShell    in  as ti wait=true $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\S...
-0681 L129   powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Group edge [errorAction=Ignore] [weight=10]
-0682 L137   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group teams [errorAction=Ignore] [weight=10]
-0683 L145   powerShell    in  as ti wait=true $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\S...
-0684 L158   file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook (new).lnk
-0685 L159   file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook.lnk
-0686 L160   powerShell    in  as ti wait=true Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Win...
-0687 L166   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group onedrive [errorAction=Ignore]
-0688 L173   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group photos [errorAction=Ignore] [weight=10]
-0689 L181   powerShell    in  as ti wait=true $base='HKLM:\SOFTWARE\Classes\Applications\photoviewer.dll'; New-Item "$base\she... [errorAction=Ignore] [weight=10]
-0690 L198   powerShell    in  as ti wait=true $p='HKLM:\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff'; New-Item "$p\shell\open\... [errorAction=Ignore] [weight=5]
-0691 L214   powerShell    in  as ti wait=true $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif',... [errorAction=Ignore] [weight=5]
-0692 L222   powerShell    in  as user-elevated wait=true $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif',... [errorAction=Ignore]
-0693 L230   powerShell    out as user-elevated wait=true .\RemoveAppx.ps1 -Group xbox [errorAction=Ignore] [weight=15] (option remove-xbox not satisfied)
-0694 L239   appx          in  ClearCache *Microsoft.Windows.SecHealthUI*
-0695 L240   powerShell    in  as user-elevated wait=true $manifests=@(); $manifests+=Get-ChildItem "$env:windir\SystemApps\*SecHealthUI*\... [errorAction=Ignore]
-0696 L249   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy [LetAppsRunInBackground] Dword = 2
-0697 L250   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications [GlobalUserOverride] Dword = 1
-0698 L251   powerShell    in  as user-elevated wait=true $b=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').... [errorAction=Ignore]
-0699 L263   cmd           in  as user-elevated wait=true reg import TakeOwnership.reg >nul 2>&1
-0700 L264   powerShell    in  as ti wait=true if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Directory\shell\Ta...
-0701 L276   powerShell    in  as user-elevated wait=true $classes = @('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellSc...
-0702 L296   powerShell    in  as user-elevated wait=true $pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }; $...
-0703 L308   registryValue in  set HKCR\XOS.CabInstaller [] Sz = Cabinet Package
-0704 L309   registryValue in  set HKCR\XOS.CabInstaller\DefaultIcon [] ExpandSz = %SystemRoot%\system32\cabview.dll,0
-0705 L310   registryValue in  set HKCR\XOS.CabInstaller\Application [ApplicationName] Sz = Windows Package Installer (DISM)
-0706 L311   registryValue in  set HKCR\XOS.CabInstaller\Application [ApplicationDescription] Sz = Install Windows .cab packages using DISM
-0707 L312   registryValue in  set HKCR\XOS.CabInstaller\Application [ApplicationIcon] ExpandSz = %SystemRoot%\system32\cabview.dll,0
-0708 L313   registryValue in  set HKCR\XOS.CabInstaller\shell [] Sz = open
-0709 L314   registryValue in  set HKCR\XOS.CabInstaller\shell\open [] Sz = Install
-0710 L315   registryValue in  set HKCR\XOS.CabInstaller\shell\open [HasLUAShield] Sz = 
-0711 L316   registryValue in  set HKCR\XOS.CabInstaller\shell\open\command [] ExpandSz = %SystemRoot%\System32\WindowsPowerShell\...
-0712 L317   registryValue in  set HKCR\XOS.CabInstaller\shell\explore_cab [] Sz = Open in File Explorer
-0713 L318   registryValue in  set HKCR\XOS.CabInstaller\shell\explore_cab\command [] ExpandSz = %SystemRoot%\Explorer.exe /idlist,%I,%L
-0714 L319   registryValue in  set HKCR\XOS.CabInstaller\shell\explore_cab\command [DelegateExecute] Sz = {11dbb47c-a525-400b-9e80-a54615a090c0}
-0715 L320   registryValue in  set HKCR\.cab [] Sz = XOS.CabInstaller
-0716 L321   registryKey   in  delete HKCR\.cab\OpenWithProgids
-0717 L322   powerShell    in  as user-elevated wait=true if (Test-Path -LiteralPath 'HKCU:\Software\Classes\.cab') { Remove-Item -Literal...
-0718 L342   registryValue in  set HKCU\Control Panel\Mouse [MouseSpeed] Sz = 0
-0719 L343   registryValue in  set HKCU\Control Panel\Mouse [MouseThreshold1] Sz = 0
-0720 L344   registryValue in  set HKCU\Control Panel\Mouse [MouseThreshold2] Sz = 0
-0721 L346   powerShell    in  as user-elevated wait=true $executableFilename = 'DeviceCensus.exe'; $registryPath = 'HKCU:\Software\Micros...
-0722 L369   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer [DisallowRun] Dword = 1
-0723 L370   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\DeviceCensus.exe [Debugger] Sz = %SYSTEMROOT%\System32\taskkill.exe
-0724 L371   registryValue in  set HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume [value] Dword = 1
-0725 L372   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell\ShellUIHosts\CrossDeviceResumeHost [ProcessPath] Sz = %SystemRoot%\system32\ShellHost.exe
-0726 L373   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides [1387020943] Dword = 0
-0727 L374   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [EnabledState] Dword = 1
-0728 L375   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [EnabledStateOptions] Dword = 0
-0729 L376   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [Variant] Dword = 0
-0730 L377   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [VariantPayload] Dword = 0
-0731 L378   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [VariantPayloadKind] Dword = 0
-0732 L379   registryValue in  set HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings [DownloadMode] Dword = 0
-0733 L380   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization [SystemSettingsDownloadMode] Dword = 0
-0734 L381   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Language [Enabled] Dword = 0
-0735 L3     writeStatus   in  Removing Microsoft Edge
-0736 L4     taskKill      in  MicrosoftEdgeUpdate [errorAction=Ignore]
-0737 L5     taskKill      in  msedge [errorAction=Ignore]
-0738 L6     taskKill      in  msedgewebview2 [errorAction=Ignore]
-0739 L7     taskKill      in  setup (path contains \Edge) [errorAction=Ignore]
-0740 L8     powerShell    in  as ti wait=true $ErrorActionPreference = 'Stop'; try {   try {     & '.\RemoveEdge.ps1' -Action ...
-0741 L24    powerShell    in  as ti wait=true .\RemoveEdge.ps1 -Action BlockUpdater
-0742 L25    service       in  MicrosoftEdgeElevationService Delete
-0743 L26    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [InstallDefault] Dword = 0
-0744 L27    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [UpdateDefault] Dword = 0
-0745 L28    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [CreateDesktopShortcutDefault] Dword = 0
-0746 L29    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [DoNotUpdateToEdgeWithChromium] Dword = 1
-0747 L30    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}] Dword = 0
-0748 L31    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}] Dword = 0
-0749 L32    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}] Dword = 0
-0750 L33    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{65C35B14-6C1D-4122-AC46-7148CC9D6497}] Dword = 0
-0751 L34    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}] Dword = 0
-0752 L35    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}] Dword = 0
-0753 L36    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}] Dword = 0
-0754 L37    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{65C35B14-6C1D-4122-AC46-7148CC9D6497}] Dword = 0
-0755 L38    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] Dword = 0
-0756 L39    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] Dword = 0
-0757 L40    file          in  delete %SystemDrive%\Users\Public\Desktop\Microsoft Edge.lnk
-0758 L41    file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk
-0759 L42    powerShell    in  as user-elevated wait=true Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Int...
-0760 L50    powerShell    in  as user-elevated wait=true $cmd = 'cmd.exe /c del /F /Q ' + [char]34 + '%USERPROFILE%\Desktop\Microsoft Edg...
-0761 L57    file          in  delete %windir%\system32\MicrosoftEdgeBCHost.exe
-0762 L58    file          in  delete %windir%\system32\MicrosoftEdgeCP.exe
-0763 L59    file          in  delete %windir%\system32\MicrosoftEdgeDevTools.exe
-0764 L60    file          in  delete %windir%\system32\MicrosoftEdgeSH.exe
-0765 L61    file          in  delete %ProgramFiles(x86)%\Microsoft\Edge
-0766 L62    file          in  delete %ProgramFiles%\Microsoft\Edge
-0767 L63    file          in  delete %ProgramFiles(x86)%\Microsoft\EdgeCore
-0768 L64    file          in  delete %ProgramFiles%\Microsoft\EdgeCore
-0769 L65    file          in  delete %ProgramFiles(x86)%\Internet Explorer
-0770 L66    registryValue in  delete HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [TaskbarMigratedBrowserPin]
-0771 L67    registryKey   in  delete HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}
-0772 L68    registryKey   in  delete HKCR\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}
-0773 L69    registryKey   in  delete HKCR\Interface\{C9C2B807-7731-4F34-81B7-44FF7779522B}
-0774 L70    registryKey   in  delete HKCR\TypeLib\{C9C2B807-7731-4F34-81B7-44FF7779522B}
-0775 L71    registryKey   in  delete HKCR\MSEdgeHTM
-0776 L72    registryKey   in  delete HKCR\MSEdgePDF
-0777 L73    registryKey   in  delete HKCR\MSEdgeMHT
-0778 L74    registryKey   in  delete HKCR\AppID\{628ACE20-B77A-456F-A88D-547DB6CEEDD5}
-0779 L75    registryKey   in  delete HKCR\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
-0780 L76    registryKey   in  delete HKCR\WOW6432Node\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
-0781 L77    registryKey   in  delete HKCR\AppID\ie_to_edge_bho.dll
-0782 L78    registryKey   in  delete HKCR\AppID\{31575964-95F7-414B-85E4-0E9A93699E13}
-0783 L79    registryKey   in  delete HKCR\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
-0784 L80    registryKey   in  delete HKCR\WOW6432Node\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
-0785 L81    registryKey   in  delete HKCR\ie_to_edge_bho.IEToEdgeBHO
-0786 L82    registryKey   in  delete HKCR\ie_to_edge_bho.IEToEdgeBHO.1
-0787 L83    registryValue in  delete HKCR\.htm\OpenWithProgIds [MSEdgeHTM]
-0788 L84    registryValue in  delete HKCR\.html\OpenWithProgIds [MSEdgeHTM]
-0789 L85    registryValue in  delete HKCR\.shtml\OpenWithProgids [MSEdgeHTM]
-0790 L86    registryValue in  delete HKCR\.svg\OpenWithProgIds [MSEdgeHTM]
-0791 L87    registryValue in  delete HKCR\.xht\OpenWithProgIds [MSEdgeHTM]
-0792 L88    registryValue in  delete HKCR\.xhtml\OpenWithProgIds [MSEdgeHTM]
-0793 L89    registryValue in  delete HKCR\.webp\OpenWithProgids [MSEdgeHTM]
-0794 L90    registryValue in  delete HKCR\.xml\OpenWithProgIds [MSEdgeHTM]
-0795 L91    registryValue in  delete HKCR\.pdf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f} [(Default)]
-0796 L92    registryValue in  delete HKCU\SOFTWARE\RegisteredApplications [Microsoft Edge]
-0797 L93    registryValue in  delete HKCU\SOFTWARE\Classes\.htm\OpenWithProgids [MSEdgeHTM]
-0798 L94    registryValue in  delete HKCU\SOFTWARE\Classes\.html\OpenWithProgids [MSEdgeHTM]
-0799 L95    registryValue in  delete HKCU\SOFTWARE\Classes\.shtml\OpenWithProgids [MSEdgeHTM]
-0800 L96    registryValue in  delete HKCU\SOFTWARE\Classes\.svg\OpenWithProgids [MSEdgeHTM]
-0801 L97    registryValue in  delete HKCU\SOFTWARE\Classes\.xht\OpenWithProgids [MSEdgeHTM]
-0802 L98    registryValue in  delete HKCU\SOFTWARE\Classes\.xhtml\OpenWithProgids [MSEdgeHTM]
-0803 L99    registryValue in  delete HKCU\SOFTWARE\Classes\.webp\OpenWithProgids [MSEdgeHTM]
-0804 L100   registryValue in  delete HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts [MSEdgeHTM_microsoft-edge]
-0805 L101   registryKey   in  delete HKCU\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
-0806 L102   registryKey   in  delete HKCU\SOFTWARE\Microsoft\Edge
-0807 L103   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts [MSEdgeHTM_microsoft-edge]
-0808 L104   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
-0809 L105   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\Microsoft Edge
-0810 L106   registryKey   in  delete HKLM\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge
-0811 L107   registryValue in  delete HKLM\SOFTWARE\RegisteredApplications [Microsoft Edge]
-0812 L108   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe
-0813 L109   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Edge
-0814 L110   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Edge
-0815 L111   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers [{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}]
-0816 L112   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
-0817 L113   registryKey   in  delete HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\Edge
-0818 L114   registryKey   in  delete HKLM\SOFTWARE\Microsoft\MediaPlayer\ShimInclusionList\msedge.exe
-0819 L115   registryValue in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode [MSEdgePath]
-0820 L116   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}
-0821 L117   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}
-0822 L118   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge
-0823 L119   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge
-0824 L120   powerShell    in  as ti wait=true $adapterRoot = 'HKLM:\SOFTWARE\Microsoft\Internet Explorer\EdgeIntegration\Adapt...
-0825 L131   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
-0826 L132   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
-0827 L133   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Ext\PreApproved\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
-0828 L134   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID [{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}]
-0829 L135   registryValue in  set HKLM\Software\OEM\MicrosoftEdge [AutoLaunchOnLogonBehavior] Dword = 0
+0666 L14    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group media-codecs [errorAction=Ignore] [weight=10]
+0667 L23    powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Group media-codecs-ti [errorAction=Ignore]
+0668 L31    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group utilities [errorAction=Ignore] [weight=10]
+0669 L40    powerShell    in  as user-elevated wait=true foreach ($g3 in (Get-Item (Join-Path $env:SystemDrive 'Users\*\AppData\Local\Mic...
+0670 L55    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group productivity [errorAction=Ignore] [weight=10]
+0671 L64    powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Group productivity-ti [errorAction=Ignore]
+0672 L72    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group phone-link [errorAction=Ignore] [weight=5]
+0673 L81    powerShell    in  as ti wait=true @('Microsoft-Windows-Subsystem-Linux','VirtualMachinePlatform','HypervisorPlatfo...
+0674 L87    service       in  WslService Change startup=4 [errorAction=Ignore]
+0675 L88    cmd           in  as ti wait=true net stop WslService >nul 2>&1 & taskkill /f /im wslservice.exe >nul 2>&1 & taskk... [errorAction=Ignore]
+0676 L89    powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group wsl [errorAction=Ignore]
+0677 L97    powerShell    in  as ti wait=true $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace...
+0678 L102   powerShell    in  as ti wait=true Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserS...
+0679 L116   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group ai [errorAction=Ignore] [weight=10]
+0680 L125   powerShell    in  as ti wait=true $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\S...
+0681 L138   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group teams [errorAction=Ignore] [weight=10]
+0682 L147   powerShell    in  as ti wait=true $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\S...
+0683 L160   file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook (new).lnk
+0684 L161   file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Outlook.lnk
+0685 L162   powerShell    in  as ti wait=true Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Win...
+0686 L168   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group onedrive [errorAction=Ignore]
+0687 L176   powerShell    in  as user-elevated wait=true .\RemoveAppx.ps1 -Group photos [errorAction=Ignore] [weight=10]
+0688 L185   powerShell    in  as ti wait=true $base='HKLM:\SOFTWARE\Classes\Applications\photoviewer.dll'; New-Item "$base\she... [errorAction=Ignore] [weight=10]
+0689 L202   powerShell    in  as ti wait=true $p='HKLM:\SOFTWARE\Classes\PhotoViewer.FileAssoc.Tiff'; New-Item "$p\shell\open\... [errorAction=Ignore] [weight=5]
+0690 L218   powerShell    in  as ti wait=true $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif',... [errorAction=Ignore] [weight=5]
+0691 L226   powerShell    in  as user-elevated wait=true $exts=@('.bmp','.dib','.jpg','.jpe','.jpeg','.jxr','.jfif','.wdp','.png','.gif',... [errorAction=Ignore]
+0692 L234   powerShell    out as user-elevated wait=true .\RemoveAppx.ps1 -Group xbox [errorAction=Ignore] [weight=15] (option remove-xbox not satisfied)
+0693 L244   appx          in  ClearCache *Microsoft.Windows.SecHealthUI*
+0694 L245   powerShell    in  as user-elevated wait=true $manifests=@(); $manifests+=Get-ChildItem "$env:windir\SystemApps\*SecHealthUI*\... [errorAction=Ignore]
+0695 L254   registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy [LetAppsRunInBackground] Dword = 2
+0696 L255   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications [GlobalUserOverride] Dword = 1
+0697 L256   powerShell    in  as user-elevated wait=true $b=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').... [errorAction=Ignore]
+0698 L268   cmd           in  as user-elevated wait=true reg import TakeOwnership.reg >nul 2>&1
+0699 L269   powerShell    in  as ti wait=true if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Directory\shell\Ta...
+0700 L281   powerShell    in  as user-elevated wait=true $classes = @('batfile', 'cmdfile', 'exefile', 'mscfile', 'Microsoft.PowerShellSc...
+0701 L301   powerShell    in  as user-elevated wait=true $pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }; $...
+0702 L313   registryValue in  set HKCR\XOS.CabInstaller [] Sz = Cabinet Package
+0703 L314   registryValue in  set HKCR\XOS.CabInstaller\DefaultIcon [] ExpandSz = %SystemRoot%\system32\cabview.dll,0
+0704 L315   registryValue in  set HKCR\XOS.CabInstaller\Application [ApplicationName] Sz = Windows Package Installer (DISM)
+0705 L316   registryValue in  set HKCR\XOS.CabInstaller\Application [ApplicationDescription] Sz = Install Windows .cab packages using DISM
+0706 L317   registryValue in  set HKCR\XOS.CabInstaller\Application [ApplicationIcon] ExpandSz = %SystemRoot%\system32\cabview.dll,0
+0707 L318   registryValue in  set HKCR\XOS.CabInstaller\shell [] Sz = open
+0708 L319   registryValue in  set HKCR\XOS.CabInstaller\shell\open [] Sz = Install
+0709 L320   registryValue in  set HKCR\XOS.CabInstaller\shell\open [HasLUAShield] Sz = 
+0710 L321   registryValue in  set HKCR\XOS.CabInstaller\shell\open\command [] ExpandSz = %SystemRoot%\System32\WindowsPowerShell\...
+0711 L322   registryValue in  set HKCR\XOS.CabInstaller\shell\explore_cab [] Sz = Open in File Explorer
+0712 L323   registryValue in  set HKCR\XOS.CabInstaller\shell\explore_cab\command [] ExpandSz = %SystemRoot%\Explorer.exe /idlist,%I,%L
+0713 L324   registryValue in  set HKCR\XOS.CabInstaller\shell\explore_cab\command [DelegateExecute] Sz = {11dbb47c-a525-400b-9e80-a54615a090c0}
+0714 L325   registryValue in  set HKCR\.cab [] Sz = XOS.CabInstaller
+0715 L326   registryKey   in  delete HKCR\.cab\OpenWithProgids
+0716 L327   powerShell    in  as user-elevated wait=true if (Test-Path -LiteralPath 'HKCU:\Software\Classes\.cab') { Remove-Item -Literal...
+0717 L347   registryValue in  set HKCU\Control Panel\Mouse [MouseSpeed] Sz = 0
+0718 L348   registryValue in  set HKCU\Control Panel\Mouse [MouseThreshold1] Sz = 0
+0719 L349   registryValue in  set HKCU\Control Panel\Mouse [MouseThreshold2] Sz = 0
+0720 L351   powerShell    in  as user-elevated wait=true $executableFilename = 'DeviceCensus.exe'; $registryPath = 'HKCU:\Software\Micros...
+0721 L374   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer [DisallowRun] Dword = 1
+0722 L375   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\DeviceCensus.exe [Debugger] Sz = %SYSTEMROOT%\System32\taskkill.exe
+0723 L376   registryValue in  set HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume [value] Dword = 1
+0724 L377   registryValue in  set HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell\ShellUIHosts\CrossDeviceResumeHost [ProcessPath] Sz = %SystemRoot%\system32\ShellHost.exe
+0725 L378   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides [1387020943] Dword = 0
+0726 L379   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [EnabledState] Dword = 1
+0727 L380   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [EnabledStateOptions] Dword = 0
+0728 L381   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [Variant] Dword = 0
+0729 L382   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [VariantPayload] Dword = 0
+0730 L383   registryValue in  set HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943 [VariantPayloadKind] Dword = 0
+0731 L384   registryValue in  set HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings [DownloadMode] Dword = 0
+0732 L385   registryValue in  set HKCU\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization [SystemSettingsDownloadMode] Dword = 0
+0733 L386   registryValue in  set HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Language [Enabled] Dword = 0
+0734 L3     writeStatus   in  Removing Microsoft Edge
+0735 L4     taskKill      in  MicrosoftEdgeUpdate [errorAction=Ignore]
+0736 L5     taskKill      in  msedge [errorAction=Ignore]
+0737 L6     taskKill      in  msedgewebview2 [errorAction=Ignore]
+0738 L7     taskKill      in  setup (path contains \Edge) [errorAction=Ignore]
+0739 L8     powerShell    in  as ti wait=true $ErrorActionPreference = 'Stop'; try {   try {     & '.\RemoveEdge.ps1' -Action ...
+0740 L24    powerShell    in  as ti wait=true .\RemoveEdge.ps1 -Action BlockUpdater
+0741 L25    service       in  MicrosoftEdgeElevationService Delete
+0742 L26    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [InstallDefault] Dword = 0
+0743 L27    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [UpdateDefault] Dword = 0
+0744 L28    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [CreateDesktopShortcutDefault] Dword = 0
+0745 L29    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [DoNotUpdateToEdgeWithChromium] Dword = 1
+0746 L30    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}] Dword = 0
+0747 L31    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}] Dword = 0
+0748 L32    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}] Dword = 0
+0749 L33    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{65C35B14-6C1D-4122-AC46-7148CC9D6497}] Dword = 0
+0750 L34    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}] Dword = 0
+0751 L35    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}] Dword = 0
+0752 L36    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}] Dword = 0
+0753 L37    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{65C35B14-6C1D-4122-AC46-7148CC9D6497}] Dword = 0
+0754 L38    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] Dword = 0
+0755 L39    registryValue in  set HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate [Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] Dword = 0
+0756 L40    file          in  delete %SystemDrive%\Users\Public\Desktop\Microsoft Edge.lnk
+0757 L41    file          in  delete %ProgramData%\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk
+0758 L42    powerShell    in  as user-elevated wait=true Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\AppData\Roaming\Microsoft\Int...
+0759 L50    powerShell    in  as user-elevated wait=true $cmd = 'cmd.exe /c del /F /Q ' + [char]34 + '%USERPROFILE%\Desktop\Microsoft Edg...
+0760 L57    file          in  delete %windir%\system32\MicrosoftEdgeBCHost.exe
+0761 L58    file          in  delete %windir%\system32\MicrosoftEdgeCP.exe
+0762 L59    file          in  delete %windir%\system32\MicrosoftEdgeDevTools.exe
+0763 L60    file          in  delete %windir%\system32\MicrosoftEdgeSH.exe
+0764 L61    file          in  delete %ProgramFiles(x86)%\Microsoft\Edge
+0765 L62    file          in  delete %ProgramFiles%\Microsoft\Edge
+0766 L63    file          in  delete %ProgramFiles(x86)%\Microsoft\EdgeCore
+0767 L64    file          in  delete %ProgramFiles%\Microsoft\EdgeCore
+0768 L65    powerShell    in  as ti wait=true .\RemoveAppx.ps1 -Group edge [errorAction=Ignore] [weight=10]
+0769 L74    file          in  delete %ProgramFiles(x86)%\Internet Explorer
+0770 L75    registryValue in  delete HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced [TaskbarMigratedBrowserPin]
+0771 L76    registryKey   in  delete HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}
+0772 L77    registryKey   in  delete HKCR\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}
+0773 L78    registryKey   in  delete HKCR\Interface\{C9C2B807-7731-4F34-81B7-44FF7779522B}
+0774 L79    registryKey   in  delete HKCR\TypeLib\{C9C2B807-7731-4F34-81B7-44FF7779522B}
+0775 L80    registryKey   in  delete HKCR\MSEdgeHTM
+0776 L81    registryKey   in  delete HKCR\MSEdgePDF
+0777 L82    registryKey   in  delete HKCR\MSEdgeMHT
+0778 L83    registryKey   in  delete HKCR\AppID\{628ACE20-B77A-456F-A88D-547DB6CEEDD5}
+0779 L84    registryKey   in  delete HKCR\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
+0780 L85    registryKey   in  delete HKCR\WOW6432Node\CLSID\{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}
+0781 L86    registryKey   in  delete HKCR\AppID\ie_to_edge_bho.dll
+0782 L87    registryKey   in  delete HKCR\AppID\{31575964-95F7-414B-85E4-0E9A93699E13}
+0783 L88    registryKey   in  delete HKCR\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0784 L89    registryKey   in  delete HKCR\WOW6432Node\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0785 L90    registryKey   in  delete HKCR\ie_to_edge_bho.IEToEdgeBHO
+0786 L91    registryKey   in  delete HKCR\ie_to_edge_bho.IEToEdgeBHO.1
+0787 L92    registryValue in  delete HKCR\.htm\OpenWithProgIds [MSEdgeHTM]
+0788 L93    registryValue in  delete HKCR\.html\OpenWithProgIds [MSEdgeHTM]
+0789 L94    registryValue in  delete HKCR\.shtml\OpenWithProgids [MSEdgeHTM]
+0790 L95    registryValue in  delete HKCR\.svg\OpenWithProgIds [MSEdgeHTM]
+0791 L96    registryValue in  delete HKCR\.xht\OpenWithProgIds [MSEdgeHTM]
+0792 L97    registryValue in  delete HKCR\.xhtml\OpenWithProgIds [MSEdgeHTM]
+0793 L98    registryValue in  delete HKCR\.webp\OpenWithProgids [MSEdgeHTM]
+0794 L99    registryValue in  delete HKCR\.xml\OpenWithProgIds [MSEdgeHTM]
+0795 L100   registryValue in  delete HKCR\.pdf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f} [(Default)]
+0796 L101   registryValue in  delete HKCU\SOFTWARE\RegisteredApplications [Microsoft Edge]
+0797 L102   registryValue in  delete HKCU\SOFTWARE\Classes\.htm\OpenWithProgids [MSEdgeHTM]
+0798 L103   registryValue in  delete HKCU\SOFTWARE\Classes\.html\OpenWithProgids [MSEdgeHTM]
+0799 L104   registryValue in  delete HKCU\SOFTWARE\Classes\.shtml\OpenWithProgids [MSEdgeHTM]
+0800 L105   registryValue in  delete HKCU\SOFTWARE\Classes\.svg\OpenWithProgids [MSEdgeHTM]
+0801 L106   registryValue in  delete HKCU\SOFTWARE\Classes\.xht\OpenWithProgids [MSEdgeHTM]
+0802 L107   registryValue in  delete HKCU\SOFTWARE\Classes\.xhtml\OpenWithProgids [MSEdgeHTM]
+0803 L108   registryValue in  delete HKCU\SOFTWARE\Classes\.webp\OpenWithProgids [MSEdgeHTM]
+0804 L109   registryValue in  delete HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts [MSEdgeHTM_microsoft-edge]
+0805 L110   registryKey   in  delete HKCU\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
+0806 L111   registryKey   in  delete HKCU\SOFTWARE\Microsoft\Edge
+0807 L112   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts [MSEdgeHTM_microsoft-edge]
+0808 L113   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}
+0809 L114   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\Microsoft Edge
+0810 L115   registryKey   in  delete HKLM\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge
+0811 L116   registryValue in  delete HKLM\SOFTWARE\RegisteredApplications [Microsoft Edge]
+0812 L117   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe
+0813 L118   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Edge
+0814 L119   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Edge
+0815 L120   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers [{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}]
+0816 L121   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
+0817 L122   registryKey   in  delete HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\Edge
+0818 L123   registryKey   in  delete HKLM\SOFTWARE\Microsoft\MediaPlayer\ShimInclusionList\msedge.exe
+0819 L124   registryValue in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode [MSEdgePath]
+0820 L125   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}
+0821 L126   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}
+0822 L127   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge
+0823 L128   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge
+0824 L129   powerShell    in  as ti wait=true $adapterRoot = 'HKLM:\SOFTWARE\Microsoft\Internet Explorer\EdgeIntegration\Adapt...
+0825 L140   registryKey   in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0826 L141   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0827 L142   registryKey   in  delete HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Ext\PreApproved\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}
+0828 L143   registryValue in  delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID [{1FD49718-1D00-4B19-AF5F-070AF6D5D54C}]
+0829 L144   registryValue in  set HKLM\Software\OEM\MicrosoftEdge [AutoLaunchOnLogonBehavior] Dword = 0
 0830 L3     writeStatus   in  Optimizing Accessibility
 0831 L4     registryValue in  set HKCU\SOFTWARE\Microsoft\Narrator\NoRoam [WinEnterLaunchEnabled] Dword = 0
 0832 L5     registryValue in  set HKCU\Control Panel\Accessibility\StickyKeys [Flags] Sz = 506

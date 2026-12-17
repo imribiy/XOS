@@ -130,6 +130,7 @@ function Remove-RegisteredPackage($Package, [switch]$Retry) {
         }
         $allUsersFailed = $false
         try {
+            Write-Log "Removing package: $fullName; Retry=$Retry"
             Remove-AppxPackage -Package $fullName -AllUsers -ErrorAction Stop
             Write-Log "Removal requested: $fullName; Retry=$Retry"
         } catch {

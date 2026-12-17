@@ -172,7 +172,7 @@
  },
  {
   "fields": {
-   "args": "/set {current} description \"XOS-Playbook-V0.828\"",
+   "args": "/set {current} description \"XOS-Playbook-V0.829\"",
    "exe": "bcdedit.exe",
    "showError": "false",
    "showOutput": "false",
@@ -5851,6 +5851,7 @@
    "errorAction": "Ignore",
    "exeDir": "true",
    "runas": "currentUserElevated",
+   "timeout": "300000",
    "wait": "true",
    "weight": "70"
   },
@@ -5863,6 +5864,7 @@
    "exeDir": "true",
    "option": "remove-media-codecs",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "10"
   },
@@ -5875,6 +5877,7 @@
    "exeDir": "true",
    "option": "remove-media-codecs",
    "runas": "trustedInstaller",
+   "timeout": "180000",
    "wait": "true"
   },
   "tag": "powerShell"
@@ -5886,6 +5889,7 @@
    "exeDir": "true",
    "option": "remove-utilities",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "10"
   },
@@ -5907,6 +5911,7 @@
    "exeDir": "true",
    "option": "remove-productivity",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "10"
   },
@@ -5919,6 +5924,7 @@
    "exeDir": "true",
    "option": "remove-productivity",
    "runas": "trustedInstaller",
+   "timeout": "180000",
    "wait": "true"
   },
   "tag": "powerShell"
@@ -5930,6 +5936,7 @@
    "exeDir": "true",
    "option": "remove-phone-link",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "5"
   },
@@ -5970,6 +5977,7 @@
    "exeDir": "true",
    "option": "remove-wsl",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true"
   },
   "tag": "powerShell"
@@ -5997,6 +6005,7 @@
    "exeDir": "true",
    "option": "remove-ai",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "10"
   },
@@ -6012,23 +6021,12 @@
  },
  {
   "fields": {
-   "command": ".\\RemoveAppx.ps1 -Group edge",
-   "errorAction": "Ignore",
-   "exeDir": "true",
-   "option": "remove-edge",
-   "runas": "trustedInstaller",
-   "wait": "true",
-   "weight": "10"
-  },
-  "tag": "powerShell"
- },
- {
-  "fields": {
    "command": ".\\RemoveAppx.ps1 -Group teams",
    "errorAction": "Ignore",
    "exeDir": "true",
    "option": "remove-teams",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "10"
   },
@@ -6071,6 +6069,7 @@
    "exeDir": "true",
    "option": "remove-onedrive",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true"
   },
   "tag": "powerShell"
@@ -6082,6 +6081,7 @@
    "exeDir": "true",
    "option": "remove-photos",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "10"
   },
@@ -6134,6 +6134,7 @@
    "exeDir": "true",
    "option": "remove-xbox",
    "runas": "currentUserElevated",
+   "timeout": "180000",
    "wait": "true",
    "weight": "15"
   },
@@ -6790,6 +6791,19 @@
    "path": "%ProgramFiles%\\Microsoft\\EdgeCore"
   },
   "tag": "file"
+ },
+ {
+  "fields": {
+   "command": ".\\RemoveAppx.ps1 -Group edge",
+   "errorAction": "Ignore",
+   "exeDir": "true",
+   "option": "remove-edge",
+   "runas": "trustedInstaller",
+   "timeout": "180000",
+   "wait": "true",
+   "weight": "10"
+  },
+  "tag": "powerShell"
  },
  {
   "fields": {

@@ -9,6 +9,7 @@ actions:
       weight: 70
       runas: currentUserElevated
       exeDir: true
+      timeout: 300000
       command: '.\RemoveAppx.ps1 -Group base'
   - !powerShell:
       wait: true
@@ -17,6 +18,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group media-codecs'
   - !powerShell:
       wait: true
@@ -24,6 +26,7 @@ actions:
       errorAction: Ignore
       option: 'remove-media-codecs'
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group media-codecs-ti'
   - !powerShell:
       wait: true
@@ -32,6 +35,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group utilities'
   - !powerShell:
       wait: true
@@ -55,6 +59,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group productivity'
   - !powerShell:
       wait: true
@@ -62,6 +67,7 @@ actions:
       errorAction: Ignore
       option: 'remove-productivity'
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group productivity-ti'
   - !powerShell:
       wait: true
@@ -70,6 +76,7 @@ actions:
       weight: 5
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group phone-link'
   - !powerShell:
       wait: true
@@ -85,6 +92,7 @@ actions:
       option: 'remove-wsl'
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group wsl'
   - !powerShell:
       wait: true
@@ -112,6 +120,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group ai'
   - !powerShell:
       wait: true
@@ -129,18 +138,11 @@ actions:
   - !powerShell:
       wait: true
       errorAction: Ignore
-      option: 'remove-edge'
-      weight: 10
-      runas: trustedInstaller
-      exeDir: true
-      command: '.\RemoveAppx.ps1 -Group edge'
-  - !powerShell:
-      wait: true
-      errorAction: Ignore
       option: 'remove-teams'
       weight: 10
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group teams'
   - !powerShell:
       wait: true
@@ -169,6 +171,7 @@ actions:
       option: 'remove-onedrive'
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group onedrive'
   - !powerShell:
       wait: true
@@ -177,6 +180,7 @@ actions:
       weight: 10
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group photos'
   - !powerShell:
       wait: true
@@ -234,6 +238,7 @@ actions:
       weight: 15
       runas: currentUserElevated
       exeDir: true
+      timeout: 180000
       command: '.\RemoveAppx.ps1 -Group xbox'
 
   - !appx: {operation: clearCache, name: '*Microsoft.Windows.SecHealthUI*'}

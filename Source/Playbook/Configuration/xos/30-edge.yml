@@ -62,6 +62,15 @@ actions:
   - !file: {path: '%ProgramFiles%\Microsoft\Edge', option: 'remove-edge'}
   - !file: {path: '%ProgramFiles(x86)%\Microsoft\EdgeCore', option: 'remove-edge'}
   - !file: {path: '%ProgramFiles%\Microsoft\EdgeCore', option: 'remove-edge'}
+  - !powerShell:
+      wait: true
+      errorAction: Ignore
+      option: 'remove-edge'
+      weight: 10
+      runas: trustedInstaller
+      exeDir: true
+      timeout: 180000
+      command: '.\RemoveAppx.ps1 -Group edge'
   - !file: {path: '%ProgramFiles(x86)%\Internet Explorer', option: 'remove-edge'}
   - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarMigratedBrowserPin', operation: delete, option: 'remove-edge'}
   - !registryKey: {path: 'HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}', operation: delete, option: 'remove-edge'}
