@@ -225,20 +225,55 @@ pub fn summarize_mask(cores: &[bool], topo: &Topo) -> String {
     format!("{selected}/{available} cores [{}]", indices.join(","))
 }
 
-pub fn service_label(state: i32, running: bool, installed: bool) -> &'static str {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ServiceState {
+    Enabled,
+    Disabled,
+    Partial,
+    NotInstalled,
+}
+
+impl ServiceState {
+    pub fn label(self) -> &'static str {
+        match self {
+            ServiceState::Enabled => "Enabled",
+            ServiceState::Disabled => "Disabled",
+            ServiceState::Partial => "Partial",
+            ServiceState::NotInstalled => "N/A",
+        }
+    }
+
+    pub fn prompt_message(self) -> Option<&'static str> {
+        match self {
+            ServiceState::Disabled => Some(
+                "The CPU Background Service is currently disabled. Your CPU affinity rules will not take effect automatically until you enable it.\n\nWould you like to enable the Background Service now?",
+            ),
+            ServiceState::Partial => Some(
+                "The CPU Background Service is not fully active. Your CPU affinity rules may not take effect automatically until you enable it.\n\nWould you like to enable the Background Service now?",
+            ),
+            ServiceState::Enabled | ServiceState::NotInstalled => None,
+        }
+    }
+}
+
+pub fn classify_service_state(state: i32, running: bool, installed: bool) -> ServiceState {
     if state == 1 && running {
-        "Enabled"
+        ServiceState::Enabled
     } else if state == 0 && !running {
-        "Disabled"
+        ServiceState::Disabled
     } else if state < 0 && !running {
         if installed {
-            "Disabled"
+            ServiceState::Disabled
         } else {
-            "N/A"
+            ServiceState::NotInstalled
         }
     } else {
-        "Partial"
+        ServiceState::Partial
     }
+}
+
+pub fn service_label(state: i32, running: bool, installed: bool) -> &'static str {
+    classify_service_state(state, running, installed).label()
 }
 
 pub fn process_display_name(exe_file: &str) -> String {
@@ -319,7 +354,8 @@ struct State {
     process_name: String,
     affinity: bool,
     core_checked: Vec<bool>,
-    service_label: Option<String>,
+    service_state: Option<ServiceState>,
+    service_prompt_dismissed: bool,
 }
 
 pub struct CpuPage {
@@ -396,7 +432,8 @@ impl CpuPage {
                 process_name: String::new(),
                 affinity,
                 core_checked,
-                service_label: None,
+                service_state: None,
+                service_prompt_dismissed: false,
             }),
         }
     }
@@ -656,6 +693,9 @@ impl CpuPage {
         }
         log::action_done("Cpu", false, false, Some(&msg));
         host.set_status(&msg);
+        if added > 0 || replaced > 0 {
+            self.prompt_enable_service_if_needed(host);
+        }
     }
 
     fn add_rule(&self, host: &dyn Host) {
@@ -765,6 +805,7 @@ impl CpuPage {
             Some(&format!("rule saved for {process_name}")),
         );
         host.set_status(&format!("Rule saved for {process_name}"));
+        self.prompt_enable_service_if_needed(host);
     }
 
     fn edit_rule(&self, index: usize) {
@@ -996,6 +1037,9 @@ impl CpuPage {
         log::action_done("Cpu", false, false, Some(&msg));
         host.set_status(&msg);
         host.info(&msg, TITLE);
+        if added > 0 || replaced > 0 {
+            self.prompt_enable_service_if_needed(host);
+        }
     }
 
     fn apply_now(&self, host: &dyn Host) {
@@ -1047,9 +1091,33 @@ impl CpuPage {
         let state = states.get(TASK_NAME).copied().unwrap_or(-1);
         let running = is_cpu_service_running();
         let installed = service_exe_path().map(|p| p.is_file()).unwrap_or(false);
-        let label = service_label(state, running, installed);
-        self.st.lock().unwrap().service_label = Some(label.to_string());
+        let svc_state = classify_service_state(state, running, installed);
+        let mut st = self.st.lock().unwrap();
+        st.service_state = Some(svc_state);
+        if svc_state == ServiceState::Enabled {
+            st.service_prompt_dismissed = false;
+        }
         state
+    }
+
+    fn prompt_enable_service_if_needed(&self, host: &dyn Host) {
+        if self.st.lock().unwrap().service_prompt_dismissed {
+            return;
+        }
+        self.refresh_service_badge();
+        let msg = {
+            let st = self.st.lock().unwrap();
+            st.service_state.and_then(ServiceState::prompt_message)
+        };
+        let Some(msg) = msg else {
+            return;
+        };
+        host.publish(self.model());
+        if host.confirm(msg, TITLE, Icon::Warning) {
+            self.service_enable(host);
+        } else {
+            self.st.lock().unwrap().service_prompt_dismissed = true;
+        }
     }
 
     fn service_enable(&self, host: &dyn Host) {
@@ -1152,6 +1220,7 @@ impl CpuPage {
             )),
         );
         if disabled {
+            self.st.lock().unwrap().service_prompt_dismissed = false;
             host.set_status("XOS CPU Service disabled.");
             host.info("XOS CPU Service has been disabled.", TITLE);
         } else {
@@ -1195,20 +1264,21 @@ impl Page for CpuPage {
         let st = self.st.lock().unwrap();
         let topo = &self.topo;
 
-        let badge = match &st.service_label {
+        let badge = match st.service_state {
             None => Badge::checking(),
-            Some(label) => {
-                let tone = match label.as_str() {
-                    "Enabled" => Tone::Green,
-                    "Disabled" => Tone::Red,
-                    _ => Tone::Neutral,
+            Some(svc_state) => {
+                let label = svc_state.label();
+                let tone = match svc_state {
+                    ServiceState::Enabled => Tone::Green,
+                    ServiceState::Disabled => Tone::Red,
+                    ServiceState::Partial | ServiceState::NotInstalled => Tone::Neutral,
                 };
-                let tip = if label == "Partial" {
+                let tip = if svc_state == ServiceState::Partial {
                     "The startup task and running process do not match.".to_string()
                 } else {
                     status::description(label)
                 };
-                Badge::new(label.clone(), tone).tooltip(tip)
+                Badge::new(label, tone).tooltip(tip)
             }
         };
 
@@ -1589,6 +1659,18 @@ mod tests {
         assert_eq!(service_label(-1, false, false), "N/A");
         assert_eq!(service_label(1, false, true), "Partial");
         assert_eq!(service_label(-1, true, true), "Partial");
+    }
+
+    #[test]
+    fn service_prompt_messages() {
+        let disabled = ServiceState::Disabled.prompt_message().unwrap();
+        assert!(disabled.contains("disabled"));
+        assert!(disabled.contains("Background Service"));
+        let partial = ServiceState::Partial.prompt_message().unwrap();
+        assert!(partial.contains("not fully active"));
+        assert!(partial.contains("Background Service"));
+        assert_eq!(ServiceState::Enabled.prompt_message(), None);
+        assert_eq!(ServiceState::NotInstalled.prompt_message(), None);
     }
 
     #[test]

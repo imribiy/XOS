@@ -5881,7 +5881,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xos-core"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "chrono",
  "fancy-regex",
@@ -5893,7 +5893,7 @@ dependencies = [
 
 [[package]]
 name = "xos-cpu"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5906,7 +5906,7 @@ dependencies = [
 
 [[package]]
 name = "xos-cpuservice"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "chrono",
  "embed-resource",
@@ -5917,7 +5917,7 @@ dependencies = [
 
 [[package]]
 name = "xos-helpers"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -5932,7 +5932,7 @@ dependencies = [
 
 [[package]]
 name = "xos-isobuild"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5948,7 +5948,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-apps"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -5966,7 +5966,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-config"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -5988,7 +5988,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-cpu"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6005,7 +6005,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-gaming"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6020,7 +6020,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-network"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6039,7 +6039,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-setup"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -6052,7 +6052,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-software"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6066,7 +6066,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-system"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -6083,7 +6083,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-troubleshoot"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -6107,7 +6107,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-update"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -6124,7 +6124,7 @@ dependencies = [
 
 [[package]]
 name = "xos-page-visuals"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6140,7 +6140,7 @@ dependencies = [
 
 [[package]]
 name = "xos-playbook"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6157,7 +6157,7 @@ dependencies = [
 
 [[package]]
 name = "xos-sys"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -6172,7 +6172,7 @@ dependencies = [
 
 [[package]]
 name = "xos-toolkit"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "chrono",
  "embed-resource",
@@ -6204,7 +6204,7 @@ dependencies = [
 
 [[package]]
 name = "xos-uninstall"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
@@ -6223,7 +6223,7 @@ dependencies = [
 
 [[package]]
 name = "xos-winupdate"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "anyhow",
  "base64",
