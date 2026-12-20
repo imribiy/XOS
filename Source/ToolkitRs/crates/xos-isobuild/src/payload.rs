@@ -1,4 +1,5 @@
 use crate::config::{self, IsoSetupConfig};
+use crate::hive::OfflineHive;
 use crate::job::Ctx;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -15,12 +16,59 @@ pub struct PayloadInput<'a> {
 
 pub fn firstlogon_cmd() -> String {
     format!(
-        "@echo off\r\ncopy /y \"%~dp0{}\" \"%~dp0{}\" >nul\r\nstart \"\" /wait \"%~dp0{}\" --iso-firstboot \"%~dp0{}\"\r\n",
+        "@echo off\r\nif not exist \"%~dp0{}\" copy /y \"%~dp0{}\" \"%~dp0{}\" >nul 2>nul\r\nstart \"\" /wait \"%~dp0{}\" --iso-firstboot \"%~dp0{}\"\r\n",
+        config::FIRSTBOOT_EXE,
         config::TOOLKIT_EXE,
         config::FIRSTBOOT_EXE,
         config::FIRSTBOOT_EXE,
         config::CONFIG_FILE
     )
+}
+
+pub fn setupcomplete_line() -> String {
+    format!(
+        "\"%WINDIR%\\{}\\{}\" --iso-setup-complete \"%WINDIR%\\{}\\{}\"",
+        config::PAYLOAD_DIR,
+        config::TOOLKIT_EXE,
+        config::PAYLOAD_DIR,
+        config::CONFIG_FILE
+    )
+}
+
+pub fn runonce_command() -> String {
+    format!("cmd.exe /c \"%WINDIR%\\{}\\{}\"", config::PAYLOAD_DIR, config::FIRSTLOGON_CMD)
+}
+
+pub fn write_setupcomplete(mount_dir: &Path) -> Result<()> {
+    let dir = mount_dir.join("Windows").join("Setup").join("Scripts");
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    let path = dir.join("SetupComplete.cmd");
+    let line = setupcomplete_line();
+    let content = if path.is_file() {
+        let existing = std::fs::read_to_string(&path).unwrap_or_default();
+        if existing.to_ascii_lowercase().contains("--iso-setup-complete") {
+            return Ok(());
+        }
+        let mut out = existing;
+        if !out.is_empty() && !out.ends_with('\n') {
+            out.push_str("\r\n");
+        }
+        out.push_str(&line);
+        out.push_str("\r\n");
+        out
+    } else {
+        format!("@echo off\r\n{line}\r\n")
+    };
+    std::fs::write(&path, content).with_context(|| format!("writing {}", path.display()))?;
+    Ok(())
+}
+
+pub fn write_runonce_fallback(mount_dir: &Path) -> Result<()> {
+    let hive_path = mount_dir.join("Windows").join("System32").join("config").join("SOFTWARE");
+    let mut hive = OfflineHive::open(&hive_path)?;
+    hive.set_string_create(config::RUNONCE_KEY, config::RUNONCE_VALUE, &runonce_command(), true)?;
+    hive.save()?;
+    Ok(())
 }
 
 pub fn payload_dir_in(mount_dir: &Path) -> PathBuf {
@@ -32,6 +80,8 @@ pub fn write_payload(input: &PayloadInput) -> Result<()> {
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
     std::fs::copy(input.toolkit_exe, dir.join(config::TOOLKIT_EXE))
         .with_context(|| format!("copying {}", input.toolkit_exe.display()))?;
+    std::fs::copy(input.toolkit_exe, dir.join(config::FIRSTBOOT_EXE))
+        .with_context(|| format!("copying {} to {}", input.toolkit_exe.display(), config::FIRSTBOOT_EXE))?;
     input.config.save(&dir.join(config::CONFIG_FILE))?;
     if let Some(a) = input.apbx {
         std::fs::copy(a, dir.join(config::APBX_FILE)).with_context(|| format!("copying {}", a.display()))?;
@@ -40,6 +90,7 @@ pub fn write_payload(input: &PayloadInput) -> Result<()> {
         std::fs::copy(s, dir.join(config::TOOLKIT_SETUP_EXE)).with_context(|| format!("copying {}", s.display()))?;
     }
     std::fs::write(dir.join(config::FIRSTLOGON_CMD), firstlogon_cmd())?;
+    write_setupcomplete(input.mount_dir)?;
     Ok(())
 }
 
@@ -246,11 +297,22 @@ mod tests {
             .unwrap();
         let dir = payload_dir_in(&mount);
         assert!(dir.join("XOS-Toolkit.exe").is_file());
+        assert!(dir.join("XOS-IsoSetup.exe").is_file());
         assert!(dir.join("FirstLogon.cmd").is_file());
         assert_eq!(IsoSetupConfig::load(&dir.join("iso-setup.json")).unwrap(), cfg);
         let cmd = std::fs::read_to_string(dir.join("FirstLogon.cmd")).unwrap();
-        assert!(cmd.contains("copy /y \"%~dp0XOS-Toolkit.exe\" \"%~dp0XOS-IsoSetup.exe\""));
+        assert!(cmd.contains("if not exist \"%~dp0XOS-IsoSetup.exe\" copy /y \"%~dp0XOS-Toolkit.exe\" \"%~dp0XOS-IsoSetup.exe\""));
         assert!(cmd.contains("start \"\" /wait \"%~dp0XOS-IsoSetup.exe\" --iso-firstboot"));
+        let sc = mount.join("Windows").join("Setup").join("Scripts").join("SetupComplete.cmd");
+        let sc_text = std::fs::read_to_string(&sc).unwrap();
+        assert!(sc_text.contains("--iso-setup-complete"));
+        write_setupcomplete(&mount).unwrap();
+        assert_eq!(std::fs::read_to_string(&sc).unwrap(), sc_text, "idempotent");
+        std::fs::write(&sc, "@echo off\r\necho existing").unwrap();
+        write_setupcomplete(&mount).unwrap();
+        let merged = std::fs::read_to_string(&sc).unwrap();
+        assert!(merged.contains("echo existing\r\n") && merged.contains("--iso-setup-complete"));
+        assert!(runonce_command().contains("FirstLogon.cmd"));
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

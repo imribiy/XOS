@@ -123,6 +123,11 @@ impl Ctx {
         g.percent = lo as f32;
     }
 
+    pub fn set_stage_text(&self, name: &str) {
+        let mut g = self.lock();
+        g.stage = name.to_string();
+    }
+
     pub fn range(&self, lo: f32, hi: f32) {
         let mut g = self.lock();
         g.lo = lo;
@@ -321,14 +326,24 @@ pub fn setup_boot_index(images: &[crate::mount::EditionInfo]) -> u32 {
         .unwrap_or(2)
 }
 
-fn compact_wim(ctx: &Ctx, wim: &Path, images: &[mount::EditionInfo], compact: &Path) -> Result<()> {
+pub fn should_compact_wim(req: &BuildRequest) -> bool {
+    req.remove_apps_offline
+        || !req.remove_components.is_empty()
+        || !req.remove_deep.is_empty()
+        || (req.reset_base && req.updates_dir.is_some())
+}
+
+fn compact_wim(ctx: &Ctx, wim: &Path, images: &[mount::EditionInfo], compact: &Path, fast_compress: bool) -> Result<()> {
     let before = std::fs::metadata(wim).map(|m| m.len()).unwrap_or(0);
     let _ = std::fs::remove_file(compact);
     for (n, img) in images.iter().enumerate() {
         ctx.check_cancel()?;
         let span = 8.0 / images.len() as f32;
         ctx.range(64.0 + span * n as f32, 64.0 + span * (n + 1) as f32);
-        dism::export_image(ctx, wim, img.index, compact, false)?;
+        if images.len() > 1 {
+            ctx.set_stage_text(&format!("Compacting Windows image ({} of {}: {})", n + 1, images.len(), img.name));
+        }
+        dism::export_image(ctx, wim, img.index, compact, fast_compress)?;
     }
     let after = std::fs::metadata(compact).map(|m| m.len()).unwrap_or(0);
     std::fs::remove_file(wim).context("replacing install.wim with the compacted copy")?;
@@ -693,7 +708,6 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
     }
 
     ctx.stage("Exporting the Windows image", 14, 34);
-    let new_wim = work.join("install-new.wim");
     let is_esd = image.extension().is_some_and(|e| e.eq_ignore_ascii_case("esd"));
     let to_export: Vec<u32> = match req.edition_index {
         Some(i) => vec![i],
@@ -705,17 +719,28 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
     if to_export.len() < info.editions.len() && req.edition_index.is_none() {
         ctx.log(&format!("Keeping {} of {} editions", to_export.len(), info.editions.len()));
     }
-    for (n, idx) in to_export.iter().enumerate() {
-        ctx.check_cancel()?;
-        let span = 20.0 / to_export.len() as f32;
-        ctx.range(14.0 + span * n as f32, 14.0 + span * (n + 1) as f32);
-        dism::export_image(ctx, &image, *idx, &new_wim, is_esd)?;
-    }
-    drop(source);
-    let _ = std::fs::remove_file(iso_dir.join("sources").join("install.esd"));
     let final_wim = iso_dir.join("sources").join("install.wim");
-    let _ = std::fs::remove_file(&final_wim);
-    std::fs::rename(&new_wim, &final_wim).context("moving the exported install.wim into place")?;
+    let reuse_extracted_wim = source.extracted && !is_esd && to_export.len() == info.editions.len() && final_wim.is_file();
+    if reuse_extracted_wim {
+        ctx.log("Using the extracted install.wim directly (all editions kept)");
+        drop(source);
+    } else {
+        let new_wim = work.join("install-new.wim");
+        for (n, idx) in to_export.iter().enumerate() {
+            ctx.check_cancel()?;
+            let span = 20.0 / to_export.len() as f32;
+            ctx.range(14.0 + span * n as f32, 14.0 + span * (n + 1) as f32);
+            if to_export.len() > 1 {
+                let ed_name = info.editions.iter().find(|e| e.index == *idx).map(|e| e.name.as_str()).unwrap_or("");
+                ctx.set_stage_text(&format!("Exporting Windows image ({} of {}: {ed_name})", n + 1, to_export.len()));
+            }
+            dism::export_image(ctx, &image, *idx, &new_wim, is_esd)?;
+        }
+        drop(source);
+        let _ = std::fs::remove_file(iso_dir.join("sources").join("install.esd"));
+        let _ = std::fs::remove_file(&final_wim);
+        std::fs::rename(&new_wim, &final_wim).context("moving the exported install.wim into place")?;
+    }
 
     let images = dism::wim_editions(&final_wim)?;
     let patterns = if req.remove_apps_offline {
@@ -736,48 +761,92 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
     let mut deep_total = 0usize;
     let mut features_total = 0usize;
     ctx.stage("Servicing the Windows image", 34, 64);
+    let work_phases = [
+        drivers.is_some(),
+        !updates.is_empty(),
+        req.remove_apps_offline,
+        !req.remove_components.is_empty(),
+        !req.remove_deep.is_empty(),
+        req.reset_base && !updates.is_empty(),
+        !req.add_features.is_empty(),
+    ]
+    .into_iter()
+    .filter(|&on| on)
+    .count()
+    .max(1);
     for (n, img) in images.iter().enumerate() {
         ctx.check_cancel()?;
         let span = 30.0 / images.len() as f32;
         let lo = 34.0 + span * n as f32;
-        ctx.range(lo, lo + span);
+        let prefix = if images.len() > 1 {
+            format!("({} of {}: {})", n + 1, images.len(), img.name)
+        } else {
+            img.name.clone()
+        };
+        let work_lo = lo + span * 0.15;
+        let work_hi = lo + span * 0.80;
+        let phase_span = (work_hi - work_lo) / work_phases as f32;
+        let mut phase_idx = 0usize;
+        let next_phase = |idx: &mut usize| -> (f32, f32) {
+            let p_lo = work_lo + phase_span * (*idx as f32);
+            let p_hi = (p_lo + phase_span).min(work_hi);
+            *idx += 1;
+            (p_lo, p_hi)
+        };
         ctx.log(&format!("Image {}: {}", img.index, img.name));
+        ctx.set_stage_text(&format!("Mounting {prefix}"));
+        ctx.range(lo, work_lo);
         std::fs::create_dir_all(&mount_dir)?;
         *mounted = Some(mount_dir.clone());
         dism::mount_image(ctx, &final_wim, img.index, &mount_dir)?;
         if let Some(d) = &drivers {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            ctx.set_stage_text(&format!("Adding drivers to {prefix}"));
+            ctx.range(p_lo, p_hi);
             ctx.log("Adding drivers");
             dism::add_drivers(ctx, &mount_dir, d)?;
         }
-        for pkg in &updates {
-            ctx.check_cancel()?;
-            ctx.log(&format!("Adding update {}", pkg.display()));
-            match dism::add_package(ctx, &mount_dir, pkg) {
-                Ok(()) => {}
-                Err(e) => match e.downcast_ref::<DismError>() {
-                    Some(d) if d.code == dism::ERROR_NOT_APPLICABLE => {
-                        ctx.warn(&format!(
-                            "{} does not apply to {} and was skipped.",
-                            pkg.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-                            img.name
-                        ));
-                    }
-                    Some(d) if dism::is_invalid_acl(d.code) => {
-                        bail!(
-                            "Windows on this PC could not read the update package {} (DISM error 0x80070228): its DISM is older than the package format. Install the latest Windows updates on this PC, then build again. Packages the image already contains, such as checkpoint updates for older builds, can be left out.",
-                            pkg.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-                        );
-                    }
-                    _ => return Err(e),
-                },
+        if !updates.is_empty() {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            let u_span = (p_hi - p_lo) / updates.len() as f32;
+            for (u_i, pkg) in updates.iter().enumerate() {
+                ctx.check_cancel()?;
+                ctx.set_stage_text(&format!("Adding updates to {prefix} ({} of {})", u_i + 1, updates.len()));
+                ctx.range(p_lo + u_span * u_i as f32, p_lo + u_span * (u_i + 1) as f32);
+                ctx.log(&format!("Adding update {}", pkg.display()));
+                match dism::add_package(ctx, &mount_dir, pkg) {
+                    Ok(()) => {}
+                    Err(e) => match e.downcast_ref::<DismError>() {
+                        Some(d) if d.code == dism::ERROR_NOT_APPLICABLE => {
+                            ctx.warn(&format!(
+                                "{} does not apply to {} and was skipped.",
+                                pkg.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                                img.name
+                            ));
+                        }
+                        Some(d) if dism::is_invalid_acl(d.code) => {
+                            bail!(
+                                "Windows on this PC could not read the update package {} (DISM error 0x80070228): its DISM is older than the package format. Install the latest Windows updates on this PC, then build again. Packages the image already contains, such as checkpoint updates for older builds, can be left out.",
+                                pkg.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                            );
+                        }
+                        _ => return Err(e),
+                    },
+                }
             }
         }
         if req.remove_apps_offline {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            ctx.set_stage_text(&format!("Listing apps in {prefix}"));
+            ctx.range(p_lo, p_lo);
             let provisioned = dism::list_provisioned(ctx, &mount_dir)?;
             let victims = appx::select(&patterns, &provisioned);
             ctx.log(&format!("Removing {} of {} provisioned apps", victims.len(), provisioned.len()));
-            for v in &victims {
+            let a_span = (p_hi - p_lo) / victims.len().max(1) as f32;
+            for (v_i, v) in victims.iter().enumerate() {
                 ctx.check_cancel()?;
+                ctx.set_stage_text(&format!("Removing apps from {prefix} ({} of {})", v_i + 1, victims.len()));
+                ctx.range(p_lo + a_span * v_i as f32, p_lo + a_span * (v_i + 1) as f32);
                 match dism::remove_provisioned(ctx, &mount_dir, &v.package_name) {
                     Ok(()) => removed_total += 1,
                     Err(e) if dism::is_cancelled(&e) => return Err(e),
@@ -786,9 +855,15 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
             }
         }
         if !req.remove_components.is_empty() {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            ctx.set_stage_text(&format!("Removing Windows components from {prefix}"));
+            ctx.range(p_lo, p_hi);
             components_total += remove_components(ctx, &mount_dir, &req.remove_components, &img.name)?;
         }
         if !req.remove_deep.is_empty() {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            ctx.set_stage_text(&format!("Deep removal in {prefix}"));
+            ctx.range(p_lo, p_hi);
             ctx.log("Deep removal: servicing records are changed so Windows lets these parts go");
             match deep::run(ctx, &mount_dir, &req.remove_deep, &img.name) {
                 Ok(o) => {
@@ -808,6 +883,9 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
         if req.reset_base && updates.is_empty() {
             ctx.log("Component store cleanup skipped: no updates were added, and on a stock image it makes the image larger");
         } else if req.reset_base {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            ctx.set_stage_text(&format!("Cleaning component store in {prefix}"));
+            ctx.range(p_lo, p_hi);
             ctx.log("Cleaning up the component store (ResetBase)");
             match dism::reset_base(ctx, &mount_dir) {
                 Ok(()) => ctx.log("Component store cleaned up"),
@@ -816,11 +894,16 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
             }
         }
         if !req.add_features.is_empty() {
+            let (p_lo, p_hi) = next_phase(&mut phase_idx);
+            ctx.set_stage_text(&format!("Turning on Windows features in {prefix}"));
+            ctx.range(p_lo, p_hi);
             let sxs = iso_dir.join("sources").join("sxs");
             let sxs = sxs.is_dir().then_some(sxs);
             ctx.log("Turning on Windows features");
             features_total += features::enable(ctx, &mount_dir, &req.add_features, sxs.as_deref(), &img.name)?;
         }
+        ctx.set_stage_text(&format!("Writing XOS payload to {prefix}"));
+        ctx.range(work_hi, work_hi);
         if deep::removes_defender(&req.remove_deep) {
             ctx.log("Defender: removed by deep removal, so it is not disabled separately");
         } else if defender::wanted(&req.options) {
@@ -840,6 +923,11 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
                 }
                 Err(e) => ctx.warn(&format!("Driver downloads from Windows Update could not be blocked in {}: {e}. Windows may install drivers before XOS blocks them at first sign-in.", img.name)),
             }
+        }
+        if let Err(e) = payload::write_runonce_fallback(&mount_dir) {
+            ctx.warn(&format!("The fallback first-boot trigger could not be written to {}: {e}.", img.name));
+        } else {
+            ctx.log("Wrote RunOnce fallback trigger to the image's SOFTWARE hive");
         }
         let cfg = IsoSetupConfig {
             schema: config::SCHEMA,
@@ -869,12 +957,18 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
             toolkit_setup: setup.as_deref(),
         })?;
         ctx.log("Saving the image");
+        ctx.set_stage_text(&format!("Saving {prefix}"));
+        ctx.range(work_hi, lo + span);
         dism::unmount(ctx, &mount_dir, true)?;
         *mounted = None;
     }
 
-    ctx.stage("Compacting the Windows image", 64, 72);
-    compact_wim(ctx, &final_wim, &images, &work.join("install-compact.wim"))?;
+    if should_compact_wim(req) {
+        ctx.stage("Compacting the Windows image", 64, 72);
+        compact_wim(ctx, &final_wim, &images, &work.join("install-compact.wim"), is_esd)?;
+    } else {
+        ctx.log("Skipping WIM compaction: no apps or components were removed");
+    }
 
     if let Some(d) = &drivers {
         ctx.stage("Adding drivers to Windows Setup", 72, 78);
@@ -1001,10 +1095,31 @@ mod tests {
     }
 
     #[test]
+    fn compact_wim_gate_follows_removals() {
+        let mut r = BuildRequest::new("a.iso", "b.iso");
+        assert!(!should_compact_wim(&r));
+        r.remove_apps_offline = true;
+        assert!(should_compact_wim(&r));
+        r.remove_apps_offline = false;
+        r.remove_components.push("speech".into());
+        assert!(should_compact_wim(&r));
+        r.remove_components.clear();
+        r.remove_deep.push("edge".into());
+        assert!(should_compact_wim(&r));
+        r.remove_deep.clear();
+        r.reset_base = true;
+        assert!(!should_compact_wim(&r));
+        r.updates_dir = Some(PathBuf::from("C:\\upd"));
+        assert!(should_compact_wim(&r));
+    }
+
+    #[test]
     fn ctx_progress_and_log() {
         let c = Ctx::detached();
         c.stage("a", 10, 30);
+        c.set_stage_text("a1");
         c.sub_progress(50.0);
+        assert_eq!(c.snapshot().stage, "a1");
         assert_eq!(c.snapshot().percent, 20);
         c.log("one");
         c.log("two");
