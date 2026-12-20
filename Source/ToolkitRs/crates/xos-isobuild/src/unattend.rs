@@ -274,7 +274,7 @@ fn oobe_system(p: &UnattendParams, arch: &str) -> String {
         shell.push_str(&format!("      <OOBE>\n{oobe}      </OOBE>\n"));
     }
     if let Some(a) = &p.local_account {
-        let user = xml_escape(&a.user);
+        let user = xml_escape(a.user.trim());
         shell.push_str(&format!(
             "      <UserAccounts>\n        <LocalAccounts>\n          <LocalAccount wcm:action=\"add\">\n            <Name>{user}</Name>\n            <DisplayName>{user}</DisplayName>\n            <Group>Administrators</Group>\n{}          </LocalAccount>\n        </LocalAccounts>\n      </UserAccounts>\n",
             password_block("            ", &a.password)
@@ -295,6 +295,15 @@ pub fn generate(p: &UnattendParams) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n{}{}{}</unattend>\n",
         windows_pe(p, arch),
+        specialize(p, arch),
+        oobe_system(p, arch)
+    )
+}
+
+pub fn generate_post_install(p: &UnattendParams) -> String {
+    let arch = architecture_attr(&p.architecture);
+    format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n{}{}</unattend>\n",
         specialize(p, arch),
         oobe_system(p, arch)
     )
@@ -531,5 +540,27 @@ mod tests {
         let x = generate(&p);
         parse(&x);
         assert!(x.contains("processorArchitecture=\"arm64\""));
+    }
+
+    #[test]
+    fn post_install_has_specialize_and_oobe_without_windows_pe() {
+        let mut p = base();
+        p.bypass_hardware = true;
+        p.pick_edition_index = Some(6);
+        p.edition_id = "Professional".into();
+        p.local_account = Some(LocalAccount { user: " Khiem ".into(), password: String::new() });
+        p.skip_oobe = Some(SkipOobe { input_locale: "en-US".into(), user_locale: "en-US".into() });
+        p.time_zone = Some("SE Asia Standard Time".into());
+        let x = generate_post_install(&p);
+        parse(&x);
+        assert!(!x.contains("pass=\"windowsPE\""));
+        assert!(x.contains("pass=\"specialize\""));
+        assert!(x.contains("pass=\"oobeSystem\""));
+        assert!(x.contains("BypassNRO"));
+        assert!(has(&x, "HideOnlineAccountScreens") && has(&x, "HideLocalAccountScreen"));
+        assert_eq!(text_of(&x, "Name"), vec!["Khiem".to_string()]);
+        assert_eq!(text_of(&x, "Username"), vec!["Khiem".to_string()]);
+        assert_eq!(text_of(&x, "TimeZone"), vec!["SE Asia Standard Time".to_string()]);
+        assert!(x.contains("%WINDIR%\\XOS\\IsoSetup\\FirstLogon.cmd"));
     }
 }

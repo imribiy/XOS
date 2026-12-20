@@ -956,6 +956,22 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
             apbx,
             toolkit_setup: setup.as_deref(),
         })?;
+        let post_unattend = UnattendParams {
+            edition_id: String::new(),
+            architecture: info.architecture.clone(),
+            pick_edition_index: None,
+            local_account: req.local_account.clone(),
+            bypass_hardware: false,
+            skip_oobe: req.skip_oobe.clone(),
+            image_language: info.default_language.clone(),
+            lab_auto_disk: false,
+            computer_name: req.computer_name.clone(),
+            time_zone: req.time_zone.clone(),
+            owner: req.owner.clone(),
+            organization: req.organization.clone(),
+        };
+        payload::write_panther_unattend(&mount_dir, &unattend::generate_post_install(&post_unattend))?;
+        ctx.log("Wrote offline Panther unattend.xml to the image");
         ctx.log("Saving the image");
         ctx.set_stage_text(&format!("Saving {prefix}"));
         ctx.range(work_hi, lo + span);
@@ -1016,6 +1032,20 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
         String::new()
     };
     ctx.log(&format!("Edition id for the answer file: '{edition_id}'"));
+    ctx.log(&format!(
+        "Answer file options: local_account={}, bypass_hardware={}, skip_oobe={}, computer_name={}, time_zone={}",
+        match &req.local_account {
+            Some(a) => format!("yes (user='{}')", a.user.trim()),
+            None => "no".to_string(),
+        },
+        req.bypass_hardware,
+        match &req.skip_oobe {
+            Some(o) => format!("yes (kbd='{}', region='{}')", o.input_locale.trim(), o.user_locale.trim()),
+            None => "no".to_string(),
+        },
+        req.computer_name.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or("auto"),
+        req.time_zone.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or("auto"),
+    ));
     let params = UnattendParams {
         edition_id,
         architecture: info.architecture.clone(),

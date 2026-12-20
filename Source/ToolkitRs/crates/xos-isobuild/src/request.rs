@@ -129,6 +129,7 @@ impl BuildRequest {
         }
         if let Some(a) = &self.local_account {
             check_user_name(&a.user)?;
+            check_user_vs_computer(&a.user, self.computer_name.as_deref())?;
             if a.password.chars().any(|c| c.is_control()) {
                 bail!("The password contains a control character.");
             }
@@ -221,9 +222,22 @@ pub fn check_user_name(name: &str) -> Result<()> {
     if name.chars().all(|c| c == '.' || c == ' ') {
         bail!("The user name cannot be only periods or spaces.");
     }
+    if name.ends_with('.') {
+        bail!("The user name cannot end with a period.");
+    }
     let lower = name.to_ascii_lowercase();
     if ["administrator", "guest", "defaultaccount", "wdagutilityaccount", "system"].contains(&lower.as_str()) {
         bail!("The user name '{}' is reserved by Windows.", name);
+    }
+    Ok(())
+}
+
+pub fn check_user_vs_computer(user: &str, computer_name: Option<&str>) -> Result<()> {
+    let u = user.trim();
+    if let Some(pc) = computer_name.map(str::trim).filter(|s| !s.is_empty()) {
+        if !u.is_empty() && u.eq_ignore_ascii_case(pc) {
+            bail!("The user name and computer name cannot be the same.");
+        }
     }
     Ok(())
 }
@@ -240,9 +254,13 @@ mod tests {
         assert!(check_user_name("a/b").is_err());
         assert!(check_user_name("a@b").is_err());
         assert!(check_user_name("...").is_err());
+        assert!(check_user_name("alex.").is_err());
         assert!(check_user_name(" x").is_err());
         assert!(check_user_name("Administrator").is_err());
         assert!(check_user_name(&"x".repeat(21)).is_err());
+        assert!(check_user_vs_computer("Alex", Some("alex")).is_err());
+        assert!(check_user_vs_computer("Alex", Some("XOS-PC")).is_ok());
+        assert!(check_user_vs_computer("Alex", None).is_ok());
     }
 
     #[test]

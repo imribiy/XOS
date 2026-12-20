@@ -71,6 +71,14 @@ pub fn write_runonce_fallback(mount_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn write_panther_unattend(mount_dir: &Path, xml: &str) -> Result<()> {
+    let dir = mount_dir.join("Windows").join("Panther");
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    let path = dir.join("unattend.xml");
+    std::fs::write(&path, xml).with_context(|| format!("writing {}", path.display()))?;
+    Ok(())
+}
+
 pub fn payload_dir_in(mount_dir: &Path) -> PathBuf {
     mount_dir.join("Windows").join(config::PAYLOAD_DIR)
 }
@@ -313,6 +321,11 @@ mod tests {
         let merged = std::fs::read_to_string(&sc).unwrap();
         assert!(merged.contains("echo existing\r\n") && merged.contains("--iso-setup-complete"));
         assert!(runonce_command().contains("FirstLogon.cmd"));
+        write_panther_unattend(&mount, "<unattend/>").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(mount.join("Windows").join("Panther").join("unattend.xml")).unwrap(),
+            "<unattend/>"
+        );
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

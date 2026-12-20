@@ -376,12 +376,46 @@ fn remove_panther() -> Vec<String> {
     gone
 }
 
-fn clear_runonce_fallback() -> bool {
+fn decode_reg_string(bytes: &[u8]) -> String {
+    let units: Vec<u16> = bytes
+        .chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .take_while(|&u| u != 0)
+        .collect();
+    String::from_utf16_lossy(&units)
+}
+
+fn is_xos_runonce_entry(name: &str, data: &str) -> bool {
+    name.eq_ignore_ascii_case(config::RUNONCE_VALUE) || data.to_ascii_lowercase().contains(r"xos\isosetup\firstlogon.cmd")
+}
+
+fn list_xos_runonce_entries() -> Vec<String> {
     let key = format!(r"SOFTWARE\{}", config::RUNONCE_KEY);
-    if let Ok(k) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags(&key, KEY_READ | KEY_WRITE | KEY_WOW64_64KEY) {
-        return k.delete_value(config::RUNONCE_VALUE).is_ok();
+    let Ok(k) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags(&key, KEY_READ | KEY_WOW64_64KEY) else {
+        return Vec::new();
+    };
+    k.enum_values()
+        .flatten()
+        .filter_map(|(name, val)| {
+            let data = decode_reg_string(&val.bytes);
+            is_xos_runonce_entry(&name, &data).then_some(name)
+        })
+        .collect()
+}
+
+fn clear_runonce_fallback() -> Vec<String> {
+    let key = format!(r"SOFTWARE\{}", config::RUNONCE_KEY);
+    let Ok(k) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags(&key, KEY_READ | KEY_WRITE | KEY_WOW64_64KEY) else {
+        return Vec::new();
+    };
+    let names = list_xos_runonce_entries();
+    let mut cleared = Vec::new();
+    for name in names {
+        if k.delete_value(&name).is_ok() {
+            cleared.push(name);
+        }
     }
-    false
+    cleared
 }
 
 fn cleanup(user: &str, local_account: bool) {
@@ -390,8 +424,9 @@ fn cleanup(user: &str, local_account: bool) {
     if clear_autologon(user, local_account) {
         flog("Cleanup: cleared AutoAdminLogon and DefaultPassword set by the answer file");
     }
-    if clear_runonce_fallback() {
-        flog("Cleanup: removed RunOnce fallback trigger");
+    let cleared_runonce = clear_runonce_fallback();
+    if !cleared_runonce.is_empty() {
+        flog(&format!("Cleanup: removed RunOnce entry/entries: {}", cleared_runonce.join(", ")));
     }
     if let Err(e) = tasksched::delete_task(RESUME_TASK) {
         flog(&format!("Cleanup: resume task could not be removed: {e:#}"));
@@ -926,8 +961,9 @@ fn firstboot_main(args: &[String]) -> i32 {
         }
         let _keep_open = h;
     }
-    if clear_runonce_fallback() {
-        flog("Cleared RunOnce fallback trigger on first-boot start");
+    let cleared_runonce = clear_runonce_fallback();
+    if !cleared_runonce.is_empty() {
+        flog(&format!("Cleared RunOnce entry/entries on first-boot start: {}", cleared_runonce.join(", ")));
     }
     let launches = bump_launches();
     let saved = read_saved();
@@ -1220,7 +1256,8 @@ fn lab_collect_main() -> i32 {
             .and_then(|k| k.get_value::<u32, _>("Start").ok()),
         "toolkit_sha256": file_sha256(&toolkit),
         "payload_toolkit_sha256": file_sha256(&payload.join(config::TOOLKIT_EXE)),
-        "defender_service_keys": defender_service_names()
+        "defender_service_keys": defender_service_names(),
+        "runonce_xos_entries": list_xos_runonce_entries()
             .iter()
             .filter(|n| {
                 RegKey::predef(HKEY_LOCAL_MACHINE)
@@ -1274,10 +1311,7 @@ fn setup_complete_main(args: &[String]) -> i32 {
     let _ = LOG_FILE.set(dir.join("XOS-IsoSetup.log"));
     let wd = windir();
     if unattend_has_xos(&wd) {
-        if clear_runonce_fallback() {
-            flog("SetupComplete: cleared RunOnce fallback trigger");
-        }
-        flog("SetupComplete: Panther unattend.xml contains XOS FirstLogon.cmd; fallback task not needed");
+        flog("SetupComplete: Panther unattend.xml contains XOS FirstLogon.cmd; fallback task not needed (RunOnce kept armed)");
         return 0;
     }
     flog("SetupComplete: Panther unattend.xml is missing or lacks XOS FirstLogon.cmd; registering fallback logon task");
@@ -1289,8 +1323,9 @@ fn setup_complete_main(args: &[String]) -> i32 {
     match register_task_xml(config::FALLBACK_TASK, &xml) {
         Ok(()) => {
             flog(&format!("SetupComplete: registered fallback task {}", config::FALLBACK_TASK));
-            if clear_runonce_fallback() {
-                flog("SetupComplete: cleared RunOnce fallback trigger (scheduled task armed)");
+            let cleared_runonce = clear_runonce_fallback();
+            if !cleared_runonce.is_empty() {
+                flog(&format!("SetupComplete: cleared RunOnce entry/entries (scheduled task armed): {}", cleared_runonce.join(", ")));
             }
         }
         Err(e) => flog(&format!("SetupComplete: fallback task registration failed: {e}")),
@@ -1463,6 +1498,18 @@ mod tests {
         std::fs::write(panther.join("unattend.xml"), utf16).unwrap();
         assert!(unattend_has_xos(&root));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn runonce_entry_matching() {
+        let mut raw = Vec::new();
+        for u in "cmd.exe /c \"%WINDIR%\\XOS\\IsoSetup\\FirstLogon.cmd\"\0".encode_utf16() {
+            raw.extend_from_slice(&u.to_le_bytes());
+        }
+        let decoded = decode_reg_string(&raw);
+        assert!(is_xos_runonce_entry("Unattend0000000001{guid}", &decoded));
+        assert!(is_xos_runonce_entry("XOS-IsoSetup", ""));
+        assert!(!is_xos_runonce_entry("OtherApp", r"C:\Windows\System32\cmd.exe"));
     }
 
     #[test]

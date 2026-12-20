@@ -309,7 +309,7 @@ impl SetupPage {
             source_issue: issue.as_deref(),
             has_output: s.iso.output.is_some(),
             local_account: s.iso.local,
-            user: &s.iso.user,
+            user: s.iso.user.trim(),
             free: s.iso.free,
             needed: logic::needed_bytes(s.iso.size, s.iso.updates_size, iso_is_esd(&s.iso)),
         })
@@ -349,10 +349,21 @@ impl SetupPage {
                     None
                 }
             }
-            STEP_SETUP if s.iso.local && s.iso.user.trim().is_empty() => {
-                Some("Enter a user name for the local account.".to_string())
+            STEP_SETUP => {
+                if s.iso.local {
+                    let user = s.iso.user.trim();
+                    if let Err(e) = xos_isobuild::request::check_user_name(user) {
+                        return Some(e.to_string());
+                    }
+                    if let Err(e) = xos_isobuild::request::check_user_vs_computer(user, Some(&s.iso.computer_name)) {
+                        return Some(e.to_string());
+                    }
+                }
+                if !s.iso.computer_name.trim().is_empty() {
+                    return unattend::computer_name_issue(&s.iso.computer_name);
+                }
+                None
             }
-            STEP_SETUP if !s.iso.computer_name.trim().is_empty() => unattend::computer_name_issue(&s.iso.computer_name),
             STEP_ADD if features::conflict(&s.iso.features, &s.selection).is_some() => Some(
                 "Remove WSL is ticked on the Remove step. Go back to Remove and untick Remove WSL, or untick WSL here.".to_string(),
             ),
@@ -574,7 +585,7 @@ impl SetupPage {
     pub(super) fn model_iso_setup(&self, s: &State) -> Card {
         let iso = &s.iso;
         let editable = !self.iso_busy(s);
-        Card::new(
+        let mut card = Card::new(
             "iso_setup",
             "Windows Setup",
             "What Windows Setup asks for on the installed PC. The disk to install to is always chosen during Setup; the ISO never wipes a disk by itself.",
@@ -590,9 +601,19 @@ impl SetupPage {
             Control::label("User name"),
             Control::text_input("iso_user", iso.user.clone(), "User name")
                 .width(220.0)
+                .max_len(20)
                 .enabled(editable && iso.local),
-        ]))
-        .row(Row::new(vec![
+        ]));
+        if iso.local && !iso.user.is_empty() {
+            let user_err = xos_isobuild::request::check_user_name(iso.user.trim())
+                .and_then(|()| xos_isobuild::request::check_user_vs_computer(iso.user.trim(), Some(&iso.computer_name)))
+                .err()
+                .map(|e| e.to_string());
+            if let Some(issue) = user_err {
+                card = card.controls(vec![Control::label(issue).tone(Tone::Red)]);
+            }
+        }
+        card.row(Row::new(vec![
             Control::label("Password"),
             Control::text_input("iso_pass", iso.password.clone(), "Password (can be empty)")
                 .width(220.0)
@@ -1262,7 +1283,7 @@ impl SetupPage {
         req.options = logic::ordered_options(conf, &s.selection);
         req.local_account = iso
             .local
-            .then(|| LocalAccount { user: iso.user.clone(), password: iso.password.clone() });
+            .then(|| LocalAccount { user: iso.user.trim().to_string(), password: iso.password.clone() });
         req.bypass_hardware = iso.bypass;
         req.skip_oobe = iso.oobe.then(|| SkipOobe {
             input_locale: iso.keyboard.trim().to_string(),
