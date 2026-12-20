@@ -257,6 +257,30 @@ impl OfflineHive {
         Ok(())
     }
 
+    pub fn set_string(&mut self, sub: &str, name: &str, value: &str, expand: bool) -> Result<bool> {
+        if self.read_only {
+            bail!("cannot modify a read-only hive");
+        }
+        let Some(k) = self.key(sub)? else { return Ok(false) };
+        let n = wide(name);
+        let bytes: Vec<u8> = wide(value).into_iter().flat_map(|u| u.to_le_bytes()).collect();
+        let kind = if expand { REG_EXPAND_SZ } else { REG_SZ };
+        let e = unsafe { (self.api.set_value)(k.1, n.as_ptr(), kind, bytes.as_ptr(), bytes.len() as u32) };
+        if e != OK {
+            bail!("ORSetValue {sub}\\{name} failed (Win32 error {e})");
+        }
+        self.changed = true;
+        Ok(true)
+    }
+
+    pub fn set_string_create(&mut self, sub: &str, name: &str, value: &str, expand: bool) -> Result<()> {
+        self.create_key(sub)?;
+        if !self.set_string(sub, name, value, expand)? {
+            bail!("the key {sub} is missing after it was created");
+        }
+        Ok(())
+    }
+
     pub fn subkeys(&self, sub: &str) -> Result<Vec<String>> {
         let opened = if sub.is_empty() { None } else { self.key(sub)? };
         if !sub.is_empty() && opened.is_none() {
@@ -429,9 +453,11 @@ mod tests {
         assert!(hive.delete_tree("B").unwrap());
         hive.set_dword_create("A\\New\\Deeper", "Value", 7).unwrap();
         hive.set_dword_create("A\\New\\Deeper", "Value", 8).unwrap();
+        hive.set_string_create("A\\New\\Deeper", "Cmd", "cmd.exe /c \"%WINDIR%\\test.cmd\"", true).unwrap();
         assert!(hive.save().unwrap());
         let hive = OfflineHive::open(&file).unwrap();
         assert_eq!(hive.dword("A\\New\\Deeper", "Value").unwrap(), Some(8));
+        assert_eq!(hive.string("A\\New\\Deeper", "Cmd").unwrap().as_deref(), Some("cmd.exe /c \"%WINDIR%\\test.cmd\""));
         assert_eq!(hive.dword("A", "Visibility").unwrap(), Some(1));
         assert!(!hive.exists("A\\Owners").unwrap());
         assert!(!hive.exists("B").unwrap());

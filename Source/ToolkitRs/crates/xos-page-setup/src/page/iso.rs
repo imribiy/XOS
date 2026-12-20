@@ -534,7 +534,22 @@ impl SetupPage {
             } else {
                 Control::muted(format!("Kept: {}", names.join(", ")))
             }]);
+            if names.len() > 1 {
+                card = card.controls(vec![Control::label(format!(
+                    "All {} kept editions will be serviced one by one, which multiplies the build time.",
+                    names.len()
+                ))
+                .tone(Tone::Orange)]);
+            }
             card = card.actions(vec![Control::button("iso_keep", "Choose editions...", BtnStyle::Action).enabled(!self.iso_busy(s))]);
+        } else if let Some(info) = &iso.info {
+            if info.editions.len() > 1 && selected as usize == info.editions.len() {
+                card = card.controls(vec![Control::label(format!(
+                    "All {} editions will be serviced one by one, which can take 45 minutes or more. Pick a single edition above for a much faster build.",
+                    info.editions.len()
+                ))
+                .tone(Tone::Orange)]);
+            }
         }
         card
     }
@@ -909,7 +924,7 @@ impl SetupPage {
         let mut card = Card::new(
             "iso_output",
             "Output",
-            "The ISO file to write. XOS never writes to a USB drive; use a tool such as Rufus to put the ISO on one.",
+            "The ISO file to write. XOS never writes to a USB drive; use a tool such as Rufus to put the ISO on one. In Rufus, uncheck all options in its Windows User Experience popup so it does not replace XOS's setup answer file.",
         )
         .not_searchable();
         card = card.controls(vec![match &iso.output {
@@ -953,7 +968,7 @@ impl SetupPage {
         let mut card = Card::new(
             "iso_build",
             BUILD_TITLE,
-            "Writes the ISO with the choices of the earlier steps.Keep XOS open until the build finishes; it can take a long time.",
+            "Writes the ISO with the choices of the earlier steps. Keep XOS open until the build finishes; it can take a long time.",
         )
         .badge_opt(badge)
         .not_searchable()
@@ -1138,6 +1153,9 @@ impl SetupPage {
                 .find(|e| e.index == i)
                 .map(|e| e.name.clone())
                 .unwrap_or_default(),
+            (Some(info), None) if info.editions.len() > 1 => {
+                format!("All {} editions (Windows Setup asks; servicing every edition takes much longer)", info.editions.len())
+            }
             _ => "Windows Setup asks".to_string(),
         };
         let yes = |on: bool| if on { "yes" } else { "no" };
@@ -1370,7 +1388,7 @@ impl SetupPage {
         let (text, icon) = match &outcome {
             Outcome::Done(s) => {
                 let mut t = format!(
-                    "The XOS ISO was written.\n\n{}\n{}, built in {}.",
+                    "The XOS ISO was written.\n\n{}\n{}, built in {}.\n\nIf you write this ISO to USB with Rufus, uncheck all options in Rufus's Windows User Experience popup so it does not replace XOS's setup answer file.",
                     s.output_iso.display(),
                     logic::format_size(s.size_bytes),
                     logic::format_duration(s.elapsed_secs)

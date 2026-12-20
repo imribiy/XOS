@@ -10,6 +10,9 @@ pub const FIRSTBOOT_EXE: &str = "XOS-IsoSetup.exe";
 pub const TOOLKIT_SETUP_EXE: &str = "XOS-Toolkit-Setup.exe";
 pub const FIRSTLOGON_CMD: &str = "FirstLogon.cmd";
 pub const STATE_KEY: &str = r"SOFTWARE\XOSToolkit\IsoSetup";
+pub const RUNONCE_KEY: &str = r"Microsoft\Windows\CurrentVersion\RunOnce";
+pub const RUNONCE_VALUE: &str = "XOS-IsoSetup";
+pub const FALLBACK_TASK: &str = "XOS-IsoSetupFallback";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IsoSetupConfig {
