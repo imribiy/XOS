@@ -56,6 +56,9 @@ The standard way is to install stock Windows and apply XOS from **XOS Setup** (s
 > [!NOTE]
 > **This step is optional.** You do not need to build an ISO to use XOS. Installing stock Windows and applying XOS afterwards (steps 2 and 3) is still the standard and recommended method. The ISO builder is included for users who prefer installing Windows from a pre-configured ISO.
 
+> [!WARNING]
+> **The ISO builder can still be unreliable.** As a best practice, also keep a separate clean stock Windows ISO on your USB stick and use Ventoy for a better chance of a smooth install and an easy fallback if the custom ISO fails.
+
 **Video guide:**
 
 https://github.com/user-attachments/assets/3d684883-2d65-4a4e-81f9-965100f6ae4f
