@@ -1,5 +1,5 @@
 use crate::exec::registry::value_name as normalize_value_name;
-use crate::model::{ActionKind, RegType, RegValueOp};
+use crate::model::{ActionKind, RegType, RegValueOp, ServiceOp};
 use crate::payload::LoadedPlaybook;
 use crate::plan::make_plan;
 use serde::{Deserialize, Serialize};
@@ -45,6 +45,8 @@ pub struct AppliedProvenance {
     pub playbook_version: String,
     #[serde(default)]
     pub applied_utc: String,
+    #[serde(default)]
+    pub applied_build: Option<u64>,
     #[serde(default)]
     pub user_sid: String,
     #[serde(default)]
@@ -235,6 +237,11 @@ pub fn is_excluded_setting(norm_path: &str, value_name: &str) -> bool {
     {
         return true;
     }
+    if path_upper == r"HKLM\SOFTWARE\POLICIES\MICROSOFT\WINDOWS\WINDOWSUPDATE"
+        && value_name.trim().eq_ignore_ascii_case("DisableDualScan")
+    {
+        return true;
+    }
     false
 }
 
@@ -359,9 +366,55 @@ pub fn extract_managed_settings(
         map.insert(key, setting);
     }
 
+    let mut result: Vec<ManagedSetting> = order
+        .into_iter()
+        .filter_map(|k| map.remove(&k))
+        .collect();
+    result.extend(extract_disabled_services(loaded, options, build));
+    result
+}
+
+pub fn extract_disabled_services(
+    loaded: &LoadedPlaybook,
+    options: &[String],
+    build: Option<u64>,
+) -> Vec<ManagedSetting> {
+    let plan = make_plan(&loaded.actions, &loaded.conf, options, build, &[]);
+    let mut order: Vec<String> = Vec::new();
+    let mut map: HashMap<String, (String, u32, String)> = HashMap::new();
+    for planned in plan.actions.iter().filter(|a| a.included) {
+        let ActionKind::Service {
+            name,
+            operation: ServiceOp::Change,
+            startup: Some(start),
+        } = &planned.action.kind
+        else {
+            continue;
+        };
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let key = trimmed.to_ascii_lowercase();
+        if !map.contains_key(&key) {
+            order.push(key.clone());
+        }
+        map.insert(key, (trimmed.to_string(), *start, planned.action.file.clone()));
+    }
     order
         .into_iter()
         .filter_map(|k| map.remove(&k))
+        .filter(|(_, start, _)| *start == 4)
+        .map(|(name, _, source_file)| ManagedSetting {
+            id: format!(r"SERVICE\{name}"),
+            path: "SERVICE".into(),
+            value: name,
+            reg_type: "SERVICE".into(),
+            xos_data: "4".into(),
+            stock_kind: Some("service_enabled".into()),
+            stock_data: None,
+            source_file,
+        })
         .collect()
 }
 
@@ -438,6 +491,13 @@ enum LiveRead {
 }
 
 fn read_live_value(setting: &ManagedSetting, user_sid: &str) -> LiveRead {
+    if setting.reg_type == "SERVICE" {
+        let start = xos_sys::get_service_start_type(&setting.value);
+        if start < 0 {
+            return LiveRead::AccessDenied;
+        }
+        return LiveRead::Value(start.to_string());
+    }
     let Ok(target) = resolve_reg_target(&setting.path, user_sid) else {
         return LiveRead::NotFound;
     };
@@ -497,6 +557,18 @@ fn read_live_value(setting: &ManagedSetting, user_sid: &str) -> LiveRead {
 pub fn classify_drift(setting: &ManagedSetting, live: Option<&str>) -> DriftStatus {
     match live {
         Some(val) => {
+            if setting.reg_type == "SERVICE" {
+                let live_norm = normalize_dword_str(val);
+                if live_norm == normalize_dword_str(&setting.xos_data) {
+                    return DriftStatus::Intact;
+                }
+                if let Ok(n) = live_norm.parse::<u32>() {
+                    if n <= 3 {
+                        return DriftStatus::RevertedToStock;
+                    }
+                }
+                return DriftStatus::ModifiedByUserOrOther;
+            }
             let matches_xos = if matches!(setting.reg_type.as_str(), "REG_DWORD" | "REG_QWORD") {
                 normalize_by_type(&setting.reg_type, val)
                     == normalize_by_type(&setting.reg_type, &setting.xos_data)
@@ -505,6 +577,14 @@ pub fn classify_drift(setting: &ManagedSetting, live: Option<&str>) -> DriftStat
             };
             if matches_xos {
                 return DriftStatus::Intact;
+            }
+            if setting.reg_type == "BCD"
+                && setting.path.eq_ignore_ascii_case(r"BCD\{current}")
+                && setting.value.eq_ignore_ascii_case("description")
+                && (val.eq_ignore_ascii_case("Windows 11")
+                    || val.eq_ignore_ascii_case("Windows 10"))
+            {
+                return DriftStatus::RevertedToStock;
             }
             if let (Some(sk), Some(sd)) =
                 (setting.stock_kind.as_deref(), setting.stock_data.as_deref())
@@ -528,26 +608,312 @@ pub fn classify_drift(setting: &ManagedSetting, live: Option<&str>) -> DriftStat
     }
 }
 
-pub fn check_drift(prov: &AppliedProvenance) -> Vec<DriftItem> {
-    let mut drifted = Vec::new();
-    for setting in &prov.settings {
-        if is_excluded_setting(&setting.path, &setting.value) {
-            continue;
+pub fn decode_bcd_u64(bytes: &[u8]) -> Option<u64> {
+    if bytes.len() < 8 {
+        return None;
+    }
+    Some(u64::from_le_bytes([
+        bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+    ]))
+}
+
+pub fn decode_bcd_bootmenupolicy(bytes: &[u8]) -> Option<String> {
+    match decode_bcd_u64(bytes)? {
+        0 => Some("Legacy".into()),
+        1 => Some("Standard".into()),
+        v => Some(v.to_string()),
+    }
+}
+
+pub fn bcd_managed_settings(playbook_version: &str) -> Vec<ManagedSetting> {
+    let default_os_desc = if xos_sys::get_windows_build_number() >= 22000 {
+        "Windows 11"
+    } else {
+        "Windows 10"
+    };
+    let mut items = vec![ManagedSetting {
+        id: r"BCD\{current}\bootmenupolicy".into(),
+        path: r"BCD\{current}".into(),
+        value: "bootmenupolicy".into(),
+        reg_type: "BCD".into(),
+        xos_data: "Legacy".into(),
+        stock_kind: Some("sz".into()),
+        stock_data: Some("Standard".into()),
+        source_file: "21-boot.yml".into(),
+    }];
+    let ver = playbook_version.trim();
+    if !ver.is_empty() {
+        items.push(ManagedSetting {
+            id: r"BCD\{current}\description".into(),
+            path: r"BCD\{current}".into(),
+            value: "description".into(),
+            reg_type: "BCD".into(),
+            xos_data: format!("XOS-Playbook-V{ver}"),
+            stock_kind: Some("sz".into()),
+            stock_data: Some(default_os_desc.into()),
+            source_file: "01-setup.yml".into(),
+        });
+    }
+    items.push(ManagedSetting {
+        id: r"BCD\{bootmgr}\timeout".into(),
+        path: r"BCD\{bootmgr}".into(),
+        value: "timeout".into(),
+        reg_type: "BCD".into(),
+        xos_data: "10".into(),
+        stock_kind: Some("sz".into()),
+        stock_data: Some("30".into()),
+        source_file: "21-boot.yml".into(),
+    });
+    items
+}
+
+pub fn tracked_bcd_count(prov: &AppliedProvenance) -> usize {
+    bcd_managed_settings(&prov.playbook_version).len()
+}
+
+fn telemetry_restored_for_updates() -> bool {
+    xos_sys::reg_get_dword(
+        r"HKLM\SOFTWARE\XOSToolkit\UpdateTelemetryRestored",
+        "Applied",
+    ) == Some(1)
+}
+
+pub fn is_update_normal_managed_setting(setting: &ManagedSetting) -> bool {
+    if setting.reg_type == "SERVICE" {
+        return setting.value.eq_ignore_ascii_case("DiagTrack")
+            || setting.value.eq_ignore_ascii_case("InventorySvc");
+    }
+    let path_upper = normalize_reg_path(&setting.path).to_ascii_uppercase();
+    let val = setting.value.trim();
+    if path_upper == r"HKLM\SOFTWARE\POLICIES\MICROSOFT\WINDOWS\DATACOLLECTION" {
+        return val.eq_ignore_ascii_case("AllowTelemetry")
+            || val.eq_ignore_ascii_case("DisableOneSettingsDownloads")
+            || val.eq_ignore_ascii_case("AllowWUfBCloudProcessing")
+            || val.eq_ignore_ascii_case("AllowUpdateComplianceProcessing");
+    }
+    if path_upper == r"HKLM\SOFTWARE\MICROSOFT\WINDOWS\CURRENTVERSION\POLICIES\DATACOLLECTION" {
+        return val.eq_ignore_ascii_case("AllowTelemetry")
+            || val.eq_ignore_ascii_case("MaxTelemetryAllowed");
+    }
+    if path_upper == r"HKLM\SOFTWARE\POLICIES\MICROSOFT\WINDOWSSTORE" {
+        return val.eq_ignore_ascii_case("DisableOSUpgrade");
+    }
+    if path_upper == r"HKLM\SYSTEM\SETUP\UPGRADENOTIFICATION" {
+        return val.eq_ignore_ascii_case("UpgradeAvailable");
+    }
+    if path_upper == r"HKLM\SOFTWARE\MICROSOFT\WINDOWSUPDATE\UX\SETTINGS" {
+        return val.eq_ignore_ascii_case("HideMCTLink");
+    }
+    if path_upper == r"HKLM\SOFTWARE\POLICIES\MICROSOFT\WINDOWS\WINDOWSUPDATE\AU" {
+        return val.eq_ignore_ascii_case("NoAutoUpdate")
+            || val.eq_ignore_ascii_case("NoAUShutdownOption")
+            || val.eq_ignore_ascii_case("NoAUAsDefaultShutdownOption")
+            || val.eq_ignore_ascii_case("AlwaysAutoRebootAtScheduledTime")
+            || val.eq_ignore_ascii_case("AutoInstallMinorUpdates")
+            || val.eq_ignore_ascii_case("UseWUServer");
+    }
+    if path_upper == r"HKCU\SOFTWARE\POLICIES\MICROSOFT\WINDOWS\WINDOWSUPDATE\AU" {
+        return val.eq_ignore_ascii_case("NoAUShutdownOption")
+            || val.eq_ignore_ascii_case("NoAutoUpdate")
+            || val.eq_ignore_ascii_case("AUOptions");
+    }
+    false
+}
+
+fn fallback_service_settings(prov: &AppliedProvenance, build: Option<u64>) -> Vec<ManagedSetting> {
+    if prov.settings.iter().any(|s| s.reg_type == "SERVICE") {
+        return Vec::new();
+    }
+    let Ok(loaded) = crate::payload::load_embedded() else {
+        return Vec::new();
+    };
+    extract_disabled_services(&loaded, &prov.options, build)
+}
+
+pub fn tracked_extra_count(prov: &AppliedProvenance) -> usize {
+    let build = Some(xos_sys::get_windows_build_number() as u64);
+    tracked_bcd_count(prov) + fallback_service_settings(prov, build).len()
+}
+
+fn repair_service_item(setting: &ManagedSetting) -> Result<(), String> {
+    let name = &setting.value;
+    let _ = xos_sys::config_service_sc(name, "disabled");
+    if xos_sys::get_service_start_type(name) != 4 {
+        let key = format!(r"HKLM\SYSTEM\CurrentControlSet\Services\{name}");
+        let _ = xos_sys::run_as_ti(
+            "reg.exe",
+            &format!("add \"{key}\" /v \"Start\" /t REG_DWORD /d 4 /f"),
+        );
+        if xos_sys::get_service_start_type(name) == 4 {
+            xos_core::app_state::require_reboot();
         }
-        let live = match read_live_value(setting, &prov.user_sid) {
-            LiveRead::Value(v) => Some(v),
-            LiveRead::NotFound => None,
-            LiveRead::AccessDenied => continue,
+    }
+    xos_sys::stop_service_best_effort(name);
+    if xos_sys::get_service_start_type(name) == 4 {
+        Ok(())
+    } else {
+        Err(format!("{} (could not set Start=4)", setting.id))
+    }
+}
+
+fn read_bcd_element_string(object_guid: &str, element_id: &str) -> Option<String> {
+    let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+    let sub = format!(r"BCD00000000\Objects\{object_guid}\Elements\{element_id}");
+    let key = hklm.open_subkey_with_flags(&sub, KEY_READ | KEY_WOW64_64KEY).ok()?;
+    let val: String = key.get_value("Element").ok()?;
+    let trimmed = val.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+fn read_bcd_element_bytes(object_guid: &str, element_id: &str) -> Option<Vec<u8>> {
+    let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+    let sub = format!(r"BCD00000000\Objects\{object_guid}\Elements\{element_id}");
+    let key = hklm.open_subkey_with_flags(&sub, KEY_READ | KEY_WOW64_64KEY).ok()?;
+    let raw = key.get_raw_value("Element").ok()?;
+    Some(raw.bytes.to_vec())
+}
+
+fn check_bcd_drift(prov: &AppliedProvenance) -> Vec<DriftItem> {
+    const BOOTMGR_GUID: &str = "{9dea862c-5cdd-4e70-acc1-f32b344d4795}";
+    let default_guid = read_bcd_element_string(BOOTMGR_GUID, "23000003");
+    let mut drifted = Vec::new();
+    for setting in bcd_managed_settings(&prov.playbook_version) {
+        let live = if setting.path.eq_ignore_ascii_case(r"BCD\{bootmgr}")
+            && setting.value.eq_ignore_ascii_case("timeout")
+        {
+            match read_bcd_element_bytes(BOOTMGR_GUID, "25000004") {
+                Some(b) => decode_bcd_u64(&b).map(|v| v.to_string()),
+                None => continue,
+            }
+        } else if setting.path.eq_ignore_ascii_case(r"BCD\{current}") {
+            let Some(guid) = default_guid.as_deref() else {
+                continue;
+            };
+            if setting.value.eq_ignore_ascii_case("description") {
+                read_bcd_element_string(guid, "12000004")
+            } else if setting.value.eq_ignore_ascii_case("bootmenupolicy") {
+                match read_bcd_element_bytes(guid, "250000c2") {
+                    Some(b) => decode_bcd_bootmenupolicy(&b),
+                    None => Some("Standard".into()),
+                }
+            } else {
+                continue;
+            }
+        } else {
+            continue;
         };
-        let status = classify_drift(setting, live.as_deref());
+        let status = classify_drift(&setting, live.as_deref());
         if status != DriftStatus::Intact {
             drifted.push(DriftItem {
-                setting: setting.clone(),
+                setting,
                 status,
                 live_value: live,
             });
         }
     }
+    drifted
+}
+
+fn repair_bcd_item(setting: &ManagedSetting) -> Result<(), String> {
+    let args = if setting.path.eq_ignore_ascii_case(r"BCD\{current}")
+        && setting.value.eq_ignore_ascii_case("bootmenupolicy")
+    {
+        format!("/set {{current}} bootmenupolicy {}", setting.xos_data.to_ascii_lowercase())
+    } else if setting.path.eq_ignore_ascii_case(r"BCD\{current}")
+        && setting.value.eq_ignore_ascii_case("description")
+    {
+        format!("/set {{current}} description \"{}\"", setting.xos_data)
+    } else if setting.path.eq_ignore_ascii_case(r"BCD\{bootmgr}")
+        && setting.value.eq_ignore_ascii_case("timeout")
+    {
+        format!("/timeout {}", setting.xos_data)
+    } else {
+        return Err(format!("unsupported BCD setting: {}", setting.id));
+    };
+    let (ok, err) = xos_sys::run_cmd_with_error_timeout("bcdedit.exe", &args, 15_000);
+    if ok {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} (bcdedit failed: {})",
+            setting.id,
+            err.as_deref().unwrap_or("").trim()
+        ))
+    }
+}
+
+fn enrich_setting_stock(
+    setting: &ManagedSetting,
+    defaults_map: &HashMap<String, RegistryDefaultRow>,
+) -> ManagedSetting {
+    let key = canonical_key(&setting.path, &setting.value);
+    let Some(row) = defaults_map.get(&key) else {
+        return setting.clone();
+    };
+    let mut updated = setting.clone();
+    updated.stock_kind = Some(row.kind.clone());
+    updated.stock_data = Some(if row.kind == "dword" {
+        normalize_dword_str(&row.data)
+    } else {
+        row.data.clone()
+    });
+    updated
+}
+
+pub fn check_drift(prov: &AppliedProvenance) -> Vec<DriftItem> {
+    let build = Some(xos_sys::get_windows_build_number() as u64);
+    let update_normal_active = telemetry_restored_for_updates();
+    let defaults_map: HashMap<String, RegistryDefaultRow> =
+        parse_registry_defaults(EMBEDDED_REGISTRY_DEFAULTS_TSV, build)
+            .into_iter()
+            .map(|row| (canonical_key(&row.path, &row.value), row))
+            .collect();
+    let mut drifted = Vec::new();
+    for raw_setting in &prov.settings {
+        if is_excluded_setting(&raw_setting.path, &raw_setting.value) {
+            continue;
+        }
+        if update_normal_active && is_update_normal_managed_setting(raw_setting) {
+            continue;
+        }
+        let setting = enrich_setting_stock(raw_setting, &defaults_map);
+        let live = match read_live_value(&setting, &prov.user_sid) {
+            LiveRead::Value(v) => Some(v),
+            LiveRead::NotFound => None,
+            LiveRead::AccessDenied => continue,
+        };
+        let status = classify_drift(&setting, live.as_deref());
+        if status != DriftStatus::Intact {
+            drifted.push(DriftItem {
+                setting,
+                status,
+                live_value: live,
+            });
+        }
+    }
+    for svc in fallback_service_settings(prov, build) {
+        if update_normal_active && is_update_normal_managed_setting(&svc) {
+            continue;
+        }
+        let live = match read_live_value(&svc, &prov.user_sid) {
+            LiveRead::Value(v) => Some(v),
+            LiveRead::NotFound => None,
+            LiveRead::AccessDenied => continue,
+        };
+        let status = classify_drift(&svc, live.as_deref());
+        if status != DriftStatus::Intact {
+            drifted.push(DriftItem {
+                setting: svc,
+                status,
+                live_value: live,
+            });
+        }
+    }
+    drifted.extend(check_bcd_drift(prov));
     drifted
 }
 
@@ -722,6 +1088,26 @@ pub fn repair_drift_items(items: &[DriftItem], user_sid: &str) -> (usize, usize,
     let mut ti_batch = Vec::new();
     for item in items {
         if !item.status.is_auto_repairable() {
+            continue;
+        }
+        if item.setting.reg_type == "BCD" {
+            match repair_bcd_item(&item.setting) {
+                Ok(()) => repaired += 1,
+                Err(e) => {
+                    failed += 1;
+                    errors.push(e);
+                }
+            }
+            continue;
+        }
+        if item.setting.reg_type == "SERVICE" {
+            match repair_service_item(&item.setting) {
+                Ok(()) => repaired += 1,
+                Err(e) => {
+                    failed += 1;
+                    errors.push(e);
+                }
+            }
             continue;
         }
         match write_direct_value(&item.setting, user_sid) {
@@ -922,6 +1308,7 @@ mod tests {
         let legacy_prov = AppliedProvenance {
             playbook_version: "0.828".into(),
             applied_utc: "2026-12-15T00:00:00Z".into(),
+            applied_build: None,
             user_sid: String::new(),
             options: Vec::new(),
             settings: vec![
@@ -948,7 +1335,9 @@ mod tests {
             ],
         };
         assert!(
-            check_drift(&legacy_prov).is_empty(),
+            !check_drift(&legacy_prov)
+                .iter()
+                .any(|d| !matches!(d.setting.reg_type.as_str(), "BCD" | "SERVICE")),
             "legacy provenance entries for excluded settings must not report drift"
         );
     }
@@ -981,5 +1370,250 @@ mod tests {
             "NetworkThrottlingIndex",
             "0xFFFFFFFF"
         ));
+    }
+
+    #[test]
+    fn bcd_decoding_and_classification_work() {
+        assert_eq!(decode_bcd_u64(&10u64.to_le_bytes()), Some(10));
+        assert_eq!(
+            decode_bcd_bootmenupolicy(&0u64.to_le_bytes()).as_deref(),
+            Some("Legacy")
+        );
+        assert_eq!(
+            decode_bcd_bootmenupolicy(&1u64.to_le_bytes()).as_deref(),
+            Some("Standard")
+        );
+        assert_eq!(decode_bcd_u64(&[1, 2, 3]), None);
+        let items = bcd_managed_settings("0.830");
+        assert_eq!(items.len(), 3);
+        assert_eq!(
+            classify_drift(&items[0], Some("Standard")),
+            DriftStatus::RevertedToStock
+        );
+        assert_eq!(classify_drift(&items[0], Some("Legacy")), DriftStatus::Intact);
+        assert_eq!(
+            classify_drift(&items[1], Some("Windows 11")),
+            DriftStatus::RevertedToStock
+        );
+        assert_eq!(
+            classify_drift(&items[1], Some("Windows 10")),
+            DriftStatus::RevertedToStock
+        );
+        assert_eq!(
+            classify_drift(&items[1], Some("XOS-Playbook-V0.830")),
+            DriftStatus::Intact
+        );
+        assert_eq!(
+            classify_drift(&items[1], Some("My Custom Boot")),
+            DriftStatus::ModifiedByUserOrOther
+        );
+        assert_eq!(
+            classify_drift(&items[2], Some("30")),
+            DriftStatus::RevertedToStock
+        );
+        assert_eq!(classify_drift(&items[2], Some("10")), DriftStatus::Intact);
+
+        let loaded = load_embedded().expect("embedded playbook");
+        let expected_desc = format!("XOS-Playbook-V{}", loaded.conf.version);
+        let has_matching_bcd = loaded.actions.iter().any(|a| match &a.kind {
+            ActionKind::Run { exe, args, .. } => {
+                exe.eq_ignore_ascii_case("bcdedit.exe") && args.contains(&expected_desc)
+            }
+            _ => false,
+        });
+        assert!(
+            has_matching_bcd,
+            "embedded playbook 01-setup.yml bcdedit description must match {}",
+            expected_desc
+        );
+    }
+
+    #[test]
+    fn update_normal_override_covers_registry_and_services() {
+        let cases = [
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                "AllowTelemetry",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                "DisableOneSettingsDownloads",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                "AllowWUfBCloudProcessing",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                "AllowUpdateComplianceProcessing",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection",
+                "AllowTelemetry",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection",
+                "MaxTelemetryAllowed",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\WindowsStore",
+                "DisableOSUpgrade",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SYSTEM\Setup\UpgradeNotification",
+                "UpgradeAvailable",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings",
+                "HideMCTLink",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "NoAutoUpdate",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "NoAUShutdownOption",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "NoAUAsDefaultShutdownOption",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "AlwaysAutoRebootAtScheduledTime",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "AutoInstallMinorUpdates",
+                "REG_DWORD",
+            ),
+            (
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "UseWUServer",
+                "REG_DWORD",
+            ),
+            (
+                r"HKCU\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
+                "NoAUShutdownOption",
+                "REG_DWORD",
+            ),
+            ("SERVICE", "DiagTrack", "SERVICE"),
+            ("SERVICE", "InventorySvc", "SERVICE"),
+        ];
+        for (path, val, rt) in cases {
+            let s = ManagedSetting {
+                id: format!(r"{path}\{val}"),
+                path: path.into(),
+                value: val.into(),
+                reg_type: rt.into(),
+                xos_data: "0".into(),
+                stock_kind: None,
+                stock_data: None,
+                source_file: "test.yml".into(),
+            };
+            assert!(
+                is_update_normal_managed_setting(&s),
+                "expected update-normal override for {}\\{}",
+                path,
+                val
+            );
+        }
+        let unrelated = ManagedSetting {
+            id: r"HKLM\SOFTWARE\Microsoft\FTH\Enabled".into(),
+            path: r"HKLM\SOFTWARE\Microsoft\FTH".into(),
+            value: "Enabled".into(),
+            reg_type: "REG_DWORD".into(),
+            xos_data: "0".into(),
+            stock_kind: Some("dword".into()),
+            stock_data: Some("1".into()),
+            source_file: "test.yml".into(),
+        };
+        assert!(!is_update_normal_managed_setting(&unrelated));
+    }
+
+    #[test]
+    fn live_tsv_enrichment_classifies_legacy_provenance_reverts() {
+        let defaults_map: HashMap<String, RegistryDefaultRow> =
+            parse_registry_defaults(EMBEDDED_REGISTRY_DEFAULTS_TSV, Some(26200))
+                .into_iter()
+                .map(|row| (canonical_key(&row.path, &row.value), row))
+                .collect();
+        let legacy_sr = ManagedSetting {
+            id: r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\SystemResponsiveness".into(),
+            path: r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile".into(),
+            value: "SystemResponsiveness".into(),
+            reg_type: "REG_DWORD".into(),
+            xos_data: "10".into(),
+            stock_kind: None,
+            stock_data: None,
+            source_file: "05-kernel-memory.yml".into(),
+        };
+        let enriched_sr = enrich_setting_stock(&legacy_sr, &defaults_map);
+        assert_eq!(
+            classify_drift(&enriched_sr, Some("20")),
+            DriftStatus::RevertedToStock
+        );
+        let legacy_hc = ManagedSetting {
+            id: r"HKCU\Control Panel\Accessibility\HighContrast\Flags".into(),
+            path: r"HKCU\Control Panel\Accessibility\HighContrast".into(),
+            value: "Flags".into(),
+            reg_type: "REG_SZ".into(),
+            xos_data: "4194".into(),
+            stock_kind: Some("sz".into()),
+            stock_data: Some("126".into()),
+            source_file: "06-input.yml".into(),
+        };
+        let enriched_hc = enrich_setting_stock(&legacy_hc, &defaults_map);
+        assert_eq!(
+            classify_drift(&enriched_hc, Some("98")),
+            DriftStatus::RevertedToStock
+        );
+        assert!(is_excluded_setting(
+            r"HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate",
+            "DisableDualScan"
+        ));
+    }
+
+    #[test]
+    fn service_extraction_and_classification_work() {
+        let loaded = load_embedded().expect("embedded playbook");
+        let with_print = extract_disabled_services(
+            &loaded,
+            &["disable-printing".to_string()],
+            Some(26200),
+        );
+        assert!(with_print
+            .iter()
+            .any(|s| s.reg_type == "SERVICE" && s.value.eq_ignore_ascii_case("Spooler")));
+        let without_print = extract_disabled_services(&loaded, &[], Some(26200));
+        assert!(!without_print
+            .iter()
+            .any(|s| s.value.eq_ignore_ascii_case("Spooler")));
+        assert!(without_print
+            .iter()
+            .any(|s| s.value.eq_ignore_ascii_case("DiagTrack")));
+        assert!(without_print
+            .iter()
+            .any(|s| s.value.eq_ignore_ascii_case("InventorySvc")));
+
+        let svc = &without_print[0];
+        assert_eq!(classify_drift(svc, Some("4")), DriftStatus::Intact);
+        assert_eq!(classify_drift(svc, Some("2")), DriftStatus::RevertedToStock);
+        assert_eq!(classify_drift(svc, Some("3")), DriftStatus::RevertedToStock);
+        assert_eq!(classify_drift(svc, Some("0")), DriftStatus::RevertedToStock);
     }
 }

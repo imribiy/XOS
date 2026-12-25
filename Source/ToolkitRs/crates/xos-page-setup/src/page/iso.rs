@@ -22,6 +22,7 @@ use crate::logic;
 
 const BUILD_TITLE: &str = "Build an XOS ISO";
 const LOG_LINES: usize = 6;
+const GENERIC_KEY_NOTICE: &str = "Licensing notice: When a specific edition is chosen, XOS writes Microsoft's public generic setup key into autounattend.xml only to select that edition and bypass the Windows Setup product key prompt. Generic keys do not activate Windows. You are required to activate Windows with your own legally owned license or product key.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Mode {
@@ -528,12 +529,15 @@ impl SetupPage {
         let mut card = Card::new(
             "iso_edition",
             "Edition",
-            "With an edition chosen, the ISO holds only that edition and Windows Setup skips the edition and product key screens. Windows activates from a digital license or a key you enter later. Keeping fewer editions makes the ISO smaller.",
+            "With an edition chosen, the ISO holds only that edition and Windows Setup skips the edition and product key screens. Keeping fewer editions makes the ISO smaller.",
         )
         .not_searchable()
-        .controls(vec![Control::combo("iso_edition", options, selected)
-            .width(360.0)
-            .enabled(enabled && !self.iso_busy(s))]);
+        .controls(vec![
+            Control::combo("iso_edition", options, selected)
+                .width(360.0)
+                .enabled(enabled && !self.iso_busy(s)),
+        ])
+        .controls(vec![Control::muted(GENERIC_KEY_NOTICE)]);
         if choosing {
             let names: Vec<String> = iso
                 .info
@@ -993,7 +997,8 @@ impl SetupPage {
         )
         .badge_opt(badge)
         .not_searchable()
-        .full_width();
+        .full_width()
+        .controls(vec![Control::muted(GENERIC_KEY_NOTICE)]);
         if iso.building {
             let text = if iso.cancelling {
                 "Cancelling...".to_string()

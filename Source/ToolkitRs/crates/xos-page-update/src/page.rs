@@ -206,13 +206,15 @@ impl UpdatePage {
             }
             remove_hidden_settings_page("windowsupdate");
             let infrastructure_ok = restore_update_infrastructure()?;
+            let upgrade_ok = restore_feature_upgrade_eligibility()?;
+            refresh_update_policy_cache();
             app_state::require_reboot();
             self.refresh_states();
             self.set_busy(host, false, None);
             self.done(
                 host,
-                "Windows Update services and tasks restored. Local pause and feature restrictions removed.",
-                !infrastructure_ok,
+                "Windows Update services, tasks and feature-upgrade eligibility restored. Local pause and feature restrictions removed.",
+                !infrastructure_ok || !upgrade_ok,
                 None,
             );
             Ok(())
@@ -269,6 +271,8 @@ impl UpdatePage {
                 reg_set_dword(UX_SET, "IsContinuousInnovationOptedIn", 0);
             }
             let infrastructure_ok = restore_update_infrastructure()?;
+            let restrictions_ok = reapply_feature_upgrade_restrictions()?;
+            refresh_update_policy_cache();
             app_state::require_reboot();
             remove_hidden_settings_page("windowsupdate");
             self.refresh_states();
@@ -276,7 +280,7 @@ impl UpdatePage {
             self.done(
                 host,
                 &security_focused_description(),
-                !infrastructure_ok || !is_security_focused(),
+                !infrastructure_ok || !restrictions_ok || !is_security_focused(),
                 None,
             );
             Ok(())
@@ -315,6 +319,8 @@ impl UpdatePage {
             }
 
             let infrastructure_ok = set_blocked_mode_infrastructure()?;
+            let restrictions_ok = reapply_feature_upgrade_restrictions()?;
+            refresh_update_policy_cache();
             app_state::require_reboot();
 
             remove_hidden_settings_page("windowsupdate");
@@ -332,7 +338,12 @@ impl UpdatePage {
                     "NoAutoUpdate=1 applied",
                 )
             };
-            self.done(host, &msg, !infrastructure_ok || !applied, Some(detail));
+            self.done(
+                host,
+                &msg,
+                !infrastructure_ok || !restrictions_ok || !applied,
+                Some(detail),
+            );
             Ok(())
         });
     }
@@ -362,6 +373,7 @@ impl UpdatePage {
 
             app_state::require_reboot();
             let infrastructure_ok = disable_update_infrastructure(true)?;
+            let restrictions_ok = reapply_feature_upgrade_restrictions()?;
             let guards_ok = service_guard::matches(true);
 
             self.set_sub_settings_enabled(false);
@@ -373,6 +385,7 @@ impl UpdatePage {
             self.set_busy(host, false, None);
             let verified = policies_ok
                 && infrastructure_ok
+                && restrictions_ok
                 && guards_ok
                 && settings_page_hidden
                 && service_guard::matches(true)

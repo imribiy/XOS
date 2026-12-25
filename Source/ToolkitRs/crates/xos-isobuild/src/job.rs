@@ -1032,6 +1032,9 @@ fn build(req: &BuildRequest, ctx: &Ctx, work: &Path, mounted: &mut Option<PathBu
         String::new()
     };
     ctx.log(&format!("Edition id for the answer file: '{edition_id}'"));
+    if req.edition_index.is_some() && unattend::generic_key(&edition_id).is_none() {
+        ctx.warn(&format!("No generic product key for edition '{edition_id}'; Windows Setup may prompt for a product key or reject the answer file."));
+    }
     ctx.log(&format!(
         "Answer file options: local_account={}, bypass_hardware={}, skip_oobe={}, computer_name={}, time_zone={}",
         match &req.local_account {

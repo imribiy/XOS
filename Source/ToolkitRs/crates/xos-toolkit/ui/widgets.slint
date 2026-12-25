@@ -448,6 +448,8 @@ export component ControlView inherits Rectangle {
             changed ext => { cb.current-index = ext; }
             min-width: c.width > 0 ? c.width : 160px;
             max-width: c.width > 0 ? c.width : 100000px;
+            min-height: max(cb.min-height, cb.preferred-height);
+            preferred-height: max(cb.min-height, cb.preferred-height);
             cb := ComboBox {
                 accessible-id: card-id + "/" + c.id;
                 accessible-description: c.tooltip;
@@ -466,8 +468,9 @@ export component ControlView inherits Rectangle {
         if c.kind == 2: Rectangle {
             property <bool> ext: c.checked;
             changed ext => { chk.checked = ext; }
-            min-width: chk.preferred-width;
-            min-height: chk.preferred-height;
+            min-width: max(chk.min-width, chk.preferred-width);
+            min-height: max(chk.min-height, chk.preferred-height);
+            preferred-height: max(chk.min-height, chk.preferred-height);
             chk := CheckBox {
                 accessible-id: card-id + "/" + c.id;
                 accessible-description: c.tooltip;
@@ -482,7 +485,8 @@ export component ControlView inherits Rectangle {
             changed ext => { if (!le.has-focus) { le.text = ext; } }
             min-width: c.width > 0 ? c.width : 120px;
             max-width: c.width > 0 ? c.width : 100000px;
-            min-height: le.preferred-height;
+            min-height: max(le.min-height, le.preferred-height);
+            preferred-height: max(le.min-height, le.preferred-height);
             le := LineEdit {
                 accessible-id: card-id + "/" + c.id;
                 accessible-label: c.placeholder;

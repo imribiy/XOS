@@ -16,7 +16,8 @@ use xos_core::log;
 use xos_sys::{
     config_service_sc, get_service_delayed_auto_start, get_service_start_type,
     get_windows_build_number, ops, reg_delete_key, reg_delete_value, reg_get_dword, reg_get_string,
-    reg_set_dword, reg_set_string, run_as_ti_output_timeout, start_service_best_effort, stop_service_best_effort,
+    reg_key_exists, reg_set_dword, reg_set_string, run_as_ti, run_as_ti_output_timeout,
+    run_cmd_with_error_timeout, start_service_best_effort, stop_service_best_effort,
 };
 use xos_winupdate::{hard_disable, legacy, service_guard};
 
@@ -488,7 +489,10 @@ pub fn undo_hard_disable() -> Result<bool> {
         reg_set_dword(POL_WU_AU, "AUOptions", 4);
     }
     remove_hidden_settings_page("windowsupdate");
-    restore_update_infrastructure()
+    let ok = restore_update_infrastructure()?;
+    let upgrade_ok = restore_feature_upgrade_eligibility()?;
+    refresh_update_policy_cache();
+    Ok(ok && upgrade_ok)
 }
 
 pub fn is_hard_disabled() -> Result<bool> {
@@ -800,6 +804,208 @@ pub fn clear_feature_restrictions() {
     ] {
         reg_delete_value(POL_WU, name);
     }
+    reg_delete_value(POL_STORE, "DisableOSUpgrade");
+    reg_delete_value(UPGRADE_NOTIFICATION, "UpgradeAvailable");
+    reg_delete_value(UX_SET, "HideMCTLink");
+}
+
+pub fn restore_feature_upgrade_eligibility() -> Result<bool> {
+    let mut ok = true;
+    let diagtrack_was_disabled = update_service_exists("DiagTrack").unwrap_or(false)
+        && get_service_start_type("DiagTrack") == 4;
+    let inventory_was_disabled = update_service_exists("InventorySvc").unwrap_or(false)
+        && get_service_start_type("InventorySvc") == 4;
+    let had_telemetry_block = reg_get_dword(POL_DATA_COLLECTION, "AllowTelemetry") == Some(0)
+        || reg_get_dword(POL_DATA_COLLECTION, "DisableOneSettingsDownloads") == Some(1)
+        || reg_get_dword(SYS_DATA_COLLECTION, "AllowTelemetry") == Some(0)
+        || reg_get_dword(SYS_DATA_COLLECTION, "MaxTelemetryAllowed") == Some(0)
+        || diagtrack_was_disabled
+        || inventory_was_disabled;
+    if had_telemetry_block {
+        reg_set_dword(UPDATE_TELEMETRY_RESTORED, "Applied", 1);
+        if diagtrack_was_disabled {
+            reg_set_dword(UPDATE_TELEMETRY_RESTORED, "DiagTrack", 1);
+        }
+        if inventory_was_disabled {
+            reg_set_dword(UPDATE_TELEMETRY_RESTORED, "InventorySvc", 1);
+        }
+    }
+
+    for name in [
+        "AllowTelemetry",
+        "DisableOneSettingsDownloads",
+        "AllowWUfBCloudProcessing",
+        "AllowUpdateComplianceProcessing",
+    ] {
+        reg_delete_value(POL_DATA_COLLECTION, name);
+    }
+
+    let diagtrack_exists = update_service_exists("DiagTrack").unwrap_or(false);
+    let modern_telemetry_default = get_windows_build_number() >= 26200;
+    let diagtrack_was_running = diagtrack_exists
+        && !modern_telemetry_default
+        && read_update_service_status("DiagTrack")
+            .ok()
+            .flatten()
+            == Some(SvcStatus::Running);
+    if diagtrack_was_running {
+        stop_service_best_effort("DiagTrack");
+        let _ = wait_for_service_state("DiagTrack", false);
+    }
+
+    if modern_telemetry_default {
+        for value in ["AllowTelemetry", "MaxTelemetryAllowed"] {
+            let written = run_as_ti(
+                "reg.exe",
+                &format!(
+                    "add \"{SYS_DATA_COLLECTION}\" /v \"{value}\" /t REG_DWORD /d 3 /f"
+                ),
+            );
+            if !written || reg_get_dword(SYS_DATA_COLLECTION, value) != Some(3) {
+                log::log(&format!(
+                    "[ERROR] Windows Update: could not restore stock {value} value."
+                ));
+                ok = false;
+            }
+        }
+    } else {
+        reg_delete_value(SYS_DATA_COLLECTION, "AllowTelemetry");
+        reg_delete_value(SYS_DATA_COLLECTION, "MaxTelemetryAllowed");
+        if reg_get_dword(CPSS_ALLOW_TELEMETRY, "Value") == Some(0) {
+            reg_delete_value(CPSS_ALLOW_TELEMETRY, "Value");
+            reg_delete_value(SYS_DATA_COLLECTION, "AllowTelemetry");
+        }
+    }
+
+    for service in ["DiagTrack", "InventorySvc"] {
+        if update_service_exists(service).unwrap_or(false) {
+            if get_service_start_type(service) != 2 && !config_service_sc(service, "auto") {
+                log::log(&format!(
+                    "[ERROR] Windows Update: could not restore {service} startup."
+                ));
+                ok = false;
+            }
+            start_service_best_effort(service);
+        } else {
+            log::log(&format!(
+                "[Update] {service} service is not present on this system; skipping."
+            ));
+        }
+    }
+
+    let enable: Vec<String> = APPRAISER_TASKS.iter().map(|t| (*t).to_string()).collect();
+    let script = build_task_script(&enable, &[]);
+    if !run_ps_as_ti(&script) {
+        log::log("[ERROR] Windows Update: could not enable Compatibility Appraiser tasks.");
+        ok = false;
+    } else {
+        let (ran, err) = run_cmd_with_error_timeout(
+            "schtasks.exe",
+            &format!("/Run /TN \"{}\"", APPRAISER_TASKS[0]),
+            15000,
+        );
+        if !ran {
+            log::log(&format!(
+                "[Update] Compatibility Appraiser trigger did not start immediately: {}",
+                err.as_deref().unwrap_or("").trim()
+            ));
+        }
+    }
+
+    Ok(ok)
+}
+
+pub fn reapply_feature_upgrade_restrictions() -> Result<bool> {
+    let mut ok = true;
+    reg_set_dword(POL_STORE, "DisableOSUpgrade", 1);
+    reg_set_dword(UPGRADE_NOTIFICATION, "UpgradeAvailable", 0);
+    reg_set_dword(UX_SET, "HideMCTLink", 1);
+
+    if reg_get_dword(UPDATE_TELEMETRY_RESTORED, "Applied") != Some(1) {
+        return Ok(ok);
+    }
+
+    reg_set_dword(POL_DATA_COLLECTION, "AllowTelemetry", 0);
+    reg_set_dword(POL_DATA_COLLECTION, "DisableOneSettingsDownloads", 1);
+    reg_set_dword(POL_DATA_COLLECTION, "AllowWUfBCloudProcessing", 0);
+    reg_set_dword(POL_DATA_COLLECTION, "AllowUpdateComplianceProcessing", 0);
+    for value in ["AllowTelemetry", "MaxTelemetryAllowed"] {
+        let written = run_as_ti(
+            "reg.exe",
+            &format!("add \"{SYS_DATA_COLLECTION}\" /v \"{value}\" /t REG_DWORD /d 0 /f"),
+        );
+        if !written || reg_get_dword(SYS_DATA_COLLECTION, value) != Some(0) {
+            log::log(&format!(
+                "[ERROR] Windows Update: could not restore blocked {value} value."
+            ));
+            ok = false;
+        }
+    }
+
+    let disable: Vec<String> = APPRAISER_TASKS.iter().map(|t| (*t).to_string()).collect();
+    let script = build_task_script(&[], &disable);
+    if !run_ps_as_ti(&script) {
+        log::log("[ERROR] Windows Update: could not disable Compatibility Appraiser tasks.");
+        ok = false;
+    }
+
+    for service in ["InventorySvc", "DiagTrack"] {
+        if reg_get_dword(UPDATE_TELEMETRY_RESTORED, service) != Some(1) {
+            continue;
+        }
+        if update_service_exists(service).unwrap_or(false) {
+            if get_service_start_type(service) != 4 && !config_service_sc(service, "disabled") {
+                log::log(&format!(
+                    "[ERROR] Windows Update: could not disable {service} startup."
+                ));
+                ok = false;
+            }
+            stop_service_best_effort(service);
+            let _ = wait_for_service_state(service, false);
+        }
+    }
+
+    if ok {
+        reg_delete_key(UPDATE_TELEMETRY_RESTORED);
+    }
+    Ok(ok)
+}
+
+pub fn refresh_update_policy_cache() {
+    let uso_exists = update_service_exists("UsoSvc").unwrap_or(false);
+    if uso_exists {
+        stop_service_best_effort("UsoSvc");
+        let _ = wait_for_service_state("UsoSvc", false);
+    }
+    for key in [UPDATE_POLICY_GP_CACHE, UPDATE_POLICY_STATE] {
+        if reg_key_exists(key) {
+            let _ = run_as_ti("reg.exe", &format!("delete \"{key}\" /f"));
+        }
+    }
+    if uso_exists {
+        start_service_best_effort("UsoSvc");
+        let _ = wait_for_service_state("UsoSvc", true);
+    }
+    let (gp_ok, gp_err) =
+        run_cmd_with_error_timeout("gpupdate.exe", "/target:computer /force", 30000);
+    if !gp_ok {
+        log::log(&format!(
+            "[Update] gpupdate computer refresh did not complete cleanly: {}",
+            gp_err.as_deref().unwrap_or("").trim()
+        ));
+    }
+    let (ran, err) = run_cmd_with_error_timeout(
+        "schtasks.exe",
+        &format!("/Run /TN \"{REFRESH_GP_CACHE_TASK}\""),
+        15000,
+    );
+    if !ran {
+        log::log(&format!(
+            "[Update] Refresh Group Policy Cache task did not run: {}",
+            err.as_deref().unwrap_or("").trim()
+        ));
+    }
+    let _ = run_cmd_with_error_timeout("UsoClient.exe", "RefreshSettings", 15000);
 }
 
 #[derive(Debug, PartialEq, Eq)]
