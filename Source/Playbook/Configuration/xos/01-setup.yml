@@ -33,7 +33,7 @@ actions:
 
   - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Manufacturer', type: REG_SZ, data: 'XOS'}
   - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'SupportURL', type: REG_SZ, data: 'https://github.com/imribiy/XOS'}
-  - !run: {exe: 'bcdedit.exe', args: '/set {current} description "XOS-Playbook-V0.830"', wait: true, showOutput: false, showError: false}
+  - !run: {exe: 'bcdedit.exe', args: '/set {current} description "XOS-Playbook-V0.831"', wait: true, showOutput: false, showError: false}
 
   - !powerShell: {command: '.\SetWallpaper.ps1 -Mode Desktop -ImagePath $env:systemroot\Web\Wallpaper\XOS\img0.jpg', exeDir: true, wait: true, runas: currentUserElevated, option: 'change-wallpaper'}
   - !powerShell: {command: '.\SetWallpaper.ps1 -Mode LockScreen -ImagePath $env:systemroot\Web\Wallpaper\XOS\img0.jpg', exeDir: true, wait: true, runas: currentUserElevated, option: 'change-wallpaper'}

@@ -27,8 +27,9 @@ pub use payload::{
 };
 pub use plan::{make_plan, render_text, summarize, Plan, PlannedAction};
 pub use settings::{
-    check_drift, classify_drift, delete_provenance, extract_managed_settings, is_excluded_setting,
-    provenance_path, read_provenance, repair_drift_items, update_provenance_value,
+    check_drift, classify_drift, delete_provenance, extract_disabled_services,
+    extract_managed_settings, is_excluded_setting, provenance_path, read_provenance,
+    repair_drift_items, tracked_bcd_count, tracked_extra_count, update_provenance_value,
     write_provenance, AppliedProvenance, DriftItem, DriftStatus, ManagedSetting,
     EMBEDDED_REGISTRY_DEFAULTS_TSV,
 };

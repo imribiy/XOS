@@ -58,6 +58,7 @@ struct State {
     report: Option<IsoReport>,
     update_status: Option<(String, Tone)>,
     drift_has_provenance: bool,
+    drift_applied_build: Option<u64>,
     drift_user_sid: String,
     drift_total: usize,
     drift_items: Vec<DriftItem>,
@@ -184,6 +185,7 @@ impl SetupPage {
                 report: None,
                 update_status: None,
                 drift_has_provenance: false,
+                drift_applied_build: None,
                 drift_user_sid: String::new(),
                 drift_total: 0,
                 drift_items: Vec::new(),
@@ -247,17 +249,19 @@ impl SetupPage {
             Some(c) => (host::apply_kind(c), Some(host::preflight(c))),
             None => (ApplyKind::Install, None),
         };
-        let (drift_has_provenance, drift_user_sid, drift_total, drift_items) = if installed {
+        let (drift_has_provenance, drift_applied_build, drift_user_sid, drift_total, drift_items) = if installed {
             match xos_playbook::read_provenance() {
                 Some(prov) => {
                     let total = prov
                         .settings
                         .iter()
                         .filter(|s| !xos_playbook::is_excluded_setting(&s.path, &s.value))
-                        .count();
+                        .count()
+                        + xos_playbook::tracked_extra_count(&prov);
                     if total == 0 {
-                        (false, String::new(), 0, Vec::new())
+                        (false, None, String::new(), 0, Vec::new())
                     } else {
+                        let applied_build = prov.applied_build;
                         let sid = prov.user_sid.clone();
                         let items = xos_playbook::check_drift(&prov);
                         log::log(&format!(
@@ -266,13 +270,13 @@ impl SetupPage {
                             total
                         ));
                         log_drift_details(&items);
-                        (true, sid, total, items)
+                        (true, applied_build, sid, total, items)
                     }
                 }
-                _ => (false, String::new(), 0, Vec::new()),
+                _ => (false, None, String::new(), 0, Vec::new()),
             }
         } else {
-            (false, String::new(), 0, Vec::new())
+            (false, None, String::new(), 0, Vec::new())
         };
         self.update(|s| {
             s.installed = installed;
@@ -286,6 +290,7 @@ impl SetupPage {
             s.preflight = preflight;
             s.checking = false;
             s.drift_has_provenance = drift_has_provenance;
+            s.drift_applied_build = drift_applied_build;
             s.drift_user_sid = drift_user_sid;
             s.drift_total = drift_total;
             s.drift_items = drift_items;
@@ -374,11 +379,20 @@ impl SetupPage {
         let mut card = Card::new(
             "drift",
             "Settings Drift",
-            "Checks whether Windows Update or other changes altered your applied XOS registry settings, and repairs reverted or missing items without re-running the full playbook.",
+            "Checks whether Windows Update or other changes altered your applied XOS registry, boot or service settings, and repairs reverted or missing items without re-running the full playbook.",
         )
         .badge(badge)
         .not_searchable()
         .full_width();
+        let live_build = xos_sys::get_windows_build_number() as u64;
+        if let Some(applied_build) = s.drift_applied_build {
+            if live_build > applied_build {
+                card = card.controls(vec![Control::label(format!(
+                    "Windows upgraded from build {applied_build} to {live_build}. Feature upgrades also reset scheduled tasks and reinstall inbox apps; re-run XOS Setup below to restore everything cleanly, or use Repair Drifted for registry, boot and service settings."
+                ))
+                .tone(Tone::Orange)]);
+            }
+        }
         if !s.drift_has_provenance || s.drift_total == 0 {
             card = card.controls(vec![Control::muted(
                 "No per-setting baseline is recorded for this install yet. Use the Toolkit pages for individual settings, or re-apply the playbook below to record a baseline.",
@@ -631,6 +645,7 @@ impl SetupPage {
         let Some(prov) = xos_playbook::read_provenance() else {
             self.update(|s| {
                 s.drift_has_provenance = false;
+                s.drift_applied_build = None;
                 s.drift_user_sid.clear();
                 s.drift_total = 0;
                 s.drift_items.clear();
@@ -643,10 +658,12 @@ impl SetupPage {
             .settings
             .iter()
             .filter(|s| !xos_playbook::is_excluded_setting(&s.path, &s.value))
-            .count();
+            .count()
+            + xos_playbook::tracked_extra_count(&prov);
         if total == 0 {
             self.update(|s| {
                 s.drift_has_provenance = false;
+                s.drift_applied_build = None;
                 s.drift_user_sid.clear();
                 s.drift_total = 0;
                 s.drift_items.clear();
@@ -655,6 +672,7 @@ impl SetupPage {
             host.publish(self.model());
             return;
         }
+        let applied_build = prov.applied_build;
         let sid = prov.user_sid.clone();
         let items = xos_playbook::check_drift(&prov);
         let count = items.len();
@@ -662,6 +680,7 @@ impl SetupPage {
         log_drift_details(&items);
         self.update(|s| {
             s.drift_has_provenance = true;
+            s.drift_applied_build = applied_build;
             s.drift_user_sid = sid;
             s.drift_total = total;
             s.drift_items = items;
@@ -1754,5 +1773,43 @@ mod tests {
             &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(0) },
         );
         assert!(logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
+    }
+
+    #[test]
+    fn iso_builder_shows_generic_key_licensing_notice() {
+        let page = SetupPage::new();
+        page.ensure_conf();
+        page.update(|s| {
+            s.mode = iso::Mode::Iso;
+            s.iso.step = iso::STEP_SOURCE;
+        });
+        let m1 = page.model();
+        let edition = m1.cards.iter().find(|c| c.id == "iso_edition").expect("iso_edition");
+        let has_notice = |c: &Card| {
+            c.rows
+                .iter()
+                .flat_map(|r| r.controls.iter())
+                .any(|ctrl| ctrl.text.contains("Licensing notice:") && ctrl.text.contains("do not activate Windows"))
+        };
+        assert!(has_notice(edition));
+        let combo_row = edition
+            .rows
+            .iter()
+            .position(|r| r.controls.iter().any(|ctrl| ctrl.id == "iso_edition"))
+            .expect("iso_edition combo row");
+        let notice_row = edition
+            .rows
+            .iter()
+            .position(|r| {
+                r.controls.len() == 1
+                    && r.controls[0].text.contains("Licensing notice:")
+                    && r.controls[0].text.contains("do not activate Windows")
+            })
+            .expect("standalone licensing notice row");
+        assert!(notice_row > combo_row);
+        page.update(|s| s.iso.step = iso::STEP_BUILD);
+        let m2 = page.model();
+        let build = m2.cards.iter().find(|c| c.id == "iso_build").expect("iso_build");
+        assert!(has_notice(build));
     }
 }

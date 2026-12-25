@@ -510,6 +510,7 @@ fn run_locked(run_dir: &Path) -> RunResult {
         let prov = AppliedProvenance {
             playbook_version: loaded.conf.version.clone(),
             applied_utc: rec.applied_utc.clone(),
+            applied_build: Some(build),
             user_sid: cfg.user.sid.clone(),
             options: cfg.options.clone(),
             settings: accepted,

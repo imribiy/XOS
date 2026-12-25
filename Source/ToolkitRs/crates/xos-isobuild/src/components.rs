@@ -24,12 +24,6 @@ pub const CATALOG: &[Component] = &[
         parts: &[C("Browser.InternetExplorer"), F("Internet-Explorer-Optional-amd64")],
     },
     Component {
-        id: "media-player-legacy",
-        title: "Windows Media Player Legacy",
-        description: "The old Windows Media Player (wmplayer.exe). The modern Media Player app is not affected.",
-        parts: &[C("Media.WindowsMediaPlayer"), F("WindowsMediaPlayer")],
-    },
-    Component {
         id: "wordpad",
         title: "WordPad",
         description: "The WordPad editor (only on builds that still include it).",
@@ -226,6 +220,7 @@ mod tests {
             "Windows.Kernel.LA57~~~~0.0.1.0",
             "Microsoft.Windows.Ethernet.Client.Vmware.Vmxnet3~~~~0.0.1.0",
             "Microsoft.Windows.Sense.Client~~~~",
+            "Media.WindowsMediaPlayer~~~~0.0.12.0",
         ];
         let caps: Vec<NamedState> = protected_caps.iter().map(|n| ns(n, "Installed")).collect();
         let protected_features = [
@@ -239,6 +234,7 @@ mod tests {
             "Microsoft-Windows-Subsystem-Linux",
             "NetFx4-AdvSrvs",
             "MediaPlayback",
+            "WindowsMediaPlayer",
             "Windows-Defender-Default-Definitions",
             "DirectPlay",
             "SMB1Protocol",
@@ -257,29 +253,30 @@ mod tests {
         assert!(capability_matches("Language.Speech", "Language.Speech~~~en-US~0.0.1.0"));
         assert!(capability_matches("OpenSSH.Client", "OpenSSH.Client~~~~0.0.1.0"));
         assert!(!capability_matches("OpenSSH.Client", "OpenSSH.ClientX~~~~0.0.1.0"));
-        assert!(!capability_matches("Media.WindowsMediaPlayer", "Media.WindowsMediaPlayerX~~~~0.0.12.0"));
+        assert!(!capability_matches("Browser.InternetExplorer", "Browser.InternetExplorerX~~~~0.0.11.0"));
         assert!(!capability_matches("Language.Speech", "Language.SpeechX~~~en-US~0.0.1.0"));
     }
 
     #[test]
     fn targets_only_present_items() {
         let caps = vec![
-            ns("Browser.InternetExplorer~~~~0.0.11.0", "Not Present"),
-            ns("Media.WindowsMediaPlayer~~~~0.0.12.0", "Installed"),
+            ns("Microsoft.Windows.WordPad~~~~0.0.1.0", "Not Present"),
+            ns("Browser.InternetExplorer~~~~0.0.11.0", "Installed"),
             ns("Language.Speech~~~en-US~0.0.1.0", "Installed"),
             ns("Language.Speech~~~de-DE~0.0.1.0", "Installed"),
         ];
         let feats = vec![
-            ns("WindowsMediaPlayer", "Enabled"),
-            ns("Internet-Explorer-Optional-amd64", "Disabled with Payload Removed"),
+            ns("Internet-Explorer-Optional-amd64", "Enabled"),
+            ns("Recall", "Disabled with Payload Removed"),
             ns("WorkFolders-Client", "Disabled"),
         ];
-        assert!(targets(find("internet-explorer").unwrap(), &caps, &feats).is_empty());
+        assert!(targets(find("wordpad").unwrap(), &caps, &feats).is_empty());
+        assert!(targets(find("recall").unwrap(), &caps, &feats).is_empty());
         assert_eq!(
-            targets(find("media-player-legacy").unwrap(), &caps, &feats),
+            targets(find("internet-explorer").unwrap(), &caps, &feats),
             vec![
-                Target::Capability("Media.WindowsMediaPlayer~~~~0.0.12.0".into()),
-                Target::Feature("WindowsMediaPlayer".into())
+                Target::Capability("Browser.InternetExplorer~~~~0.0.11.0".into()),
+                Target::Feature("Internet-Explorer-Optional-amd64".into())
             ]
         );
         assert_eq!(targets(find("speech").unwrap(), &caps, &feats).len(), 2);
@@ -288,16 +285,16 @@ mod tests {
 
     #[test]
     fn presence_after_removal() {
-        let t = Target::Feature("WindowsMediaPlayer".into());
-        assert!(is_present(&t, &[ns("WindowsMediaPlayer", "Enabled")]));
-        assert!(!is_present(&t, &[ns("WindowsMediaPlayer", "Disabled with Payload Removed")]));
+        let t = Target::Feature("Internet-Explorer-Optional-amd64".into());
+        assert!(is_present(&t, &[ns("Internet-Explorer-Optional-amd64", "Enabled")]));
+        assert!(!is_present(&t, &[ns("Internet-Explorer-Optional-amd64", "Disabled with Payload Removed")]));
         let wf = Target::Feature("WorkFolders-Client".into());
         assert!(is_only_turned_off(&wf, &[ns("WorkFolders-Client", "Disabled")]));
         assert!(!is_only_turned_off(&wf, &[ns("WorkFolders-Client", "Enabled")]));
         assert!(!is_only_turned_off(&Target::Capability("X".into()), &[ns("X", "Disabled")]));
         assert!(!is_present(&t, &[]));
-        let c = Target::Capability("Media.WindowsMediaPlayer~~~~0.0.12.0".into());
-        assert!(!is_present(&c, &[ns("Media.WindowsMediaPlayer~~~~0.0.12.0", "Not Present")]));
+        let c = Target::Capability("Browser.InternetExplorer~~~~0.0.11.0".into());
+        assert!(!is_present(&c, &[ns("Browser.InternetExplorer~~~~0.0.11.0", "Not Present")]));
     }
 
     #[test]

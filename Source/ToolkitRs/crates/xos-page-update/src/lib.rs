@@ -139,4 +139,19 @@ mod tests {
     fn encode_matches_utf16_base64() {
         assert_eq!(encode_command("a"), "YQA=");
     }
+
+    #[test]
+    fn appraiser_and_gp_cache_tasks_formatted() {
+        let enable: Vec<String> = crate::consts::APPRAISER_TASKS
+            .iter()
+            .map(|t| (*t).to_string())
+            .collect();
+        let script = build_task_script(&enable, &[]);
+        assert!(script.contains("Microsoft Compatibility Appraiser"));
+        assert!(script.contains("Microsoft Compatibility Appraiser Exp"));
+        assert_eq!(
+            crate::consts::REFRESH_GP_CACHE_TASK,
+            r"\Microsoft\Windows\WindowsUpdate\Refresh Group Policy Cache"
+        );
+    }
 }

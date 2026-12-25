@@ -22,9 +22,16 @@ pub const META_POL: &str = r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Met
 pub const POL_DR_CU: &str = r"HKCU\SOFTWARE\Policies\Microsoft\Windows\DriverSearching";
 pub const POL_EXPL: &str = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer";
 pub const POL_MGR_UPDATE: &str = r"HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Update";
+pub const UPGRADE_NOTIFICATION: &str = r"HKLM\SYSTEM\Setup\UpgradeNotification";
+pub const POL_DATA_COLLECTION: &str = r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection";
+pub const SYS_DATA_COLLECTION: &str =
+    r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection";
+pub const CPSS_ALLOW_TELEMETRY: &str =
+    r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CPSS\Store\AllowTelemetry";
 pub const UPDATE_SERVICE_BACKUP: &str = r"HKLM\SOFTWARE\XOSToolkit\UpdateServiceBackup";
 pub const UPDATE_TASK_BACKUP: &str = r"HKLM\SOFTWARE\XOSToolkit\UpdateTaskBackup";
 pub const UPDATE_VISIBILITY_BACKUP: &str = r"HKLM\SOFTWARE\XOSToolkit\UpdateVisibilityBackup";
+pub const UPDATE_TELEMETRY_RESTORED: &str = r"HKLM\SOFTWARE\XOSToolkit\UpdateTelemetryRestored";
 pub const KGL_ONE: &str = r"HKLM\SOFTWARE\Microsoft\KGL\OneSettings";
 pub const KGL_API: &str = "https://settings.data.microsoft.com/settings/v3.0/xbox/knowngamelist";
 
@@ -115,6 +122,18 @@ pub const ORCHESTRATOR_MANAGED_TASKS: [&str; 3] = [
     r"\Microsoft\Windows\UpdateOrchestrator\Schedule Wake To Work",
     r"\Microsoft\Windows\UpdateOrchestrator\Schedule Work",
 ];
+
+pub const APPRAISER_TASKS: [&str; 2] = [
+    r"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser",
+    r"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser Exp",
+];
+
+pub const REFRESH_GP_CACHE_TASK: &str =
+    r"\Microsoft\Windows\WindowsUpdate\Refresh Group Policy Cache";
+pub const UPDATE_POLICY_GP_CACHE: &str =
+    r"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UpdatePolicy\GPCache";
+pub const UPDATE_POLICY_STATE: &str =
+    r"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UpdatePolicy\PolicyState";
 
 pub const HOME_HARD_DISABLE_NOTE: &str = "On Windows Home update policies are best effort. Hard Disabled also protects the disabled update services from ordinary repair; privileged Windows servicing can replace that protection.";
 pub const HOME_POLICY_NOTE: &str = "On Windows Home this policy value is applied but may not take effect: Microsoft documents no update policy for Home, and Windows may still install updates automatically.";
