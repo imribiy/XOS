@@ -6,8 +6,8 @@ use crate::model::{Action, ActionKind, ErrorAction, RunAs};
 use crate::payload;
 use crate::plan::{make_plan, summarize};
 use crate::settings::{
-    extract_managed_settings, filter_accepted_settings, write_provenance, AppliedProvenance,
-    EMBEDDED_REGISTRY_DEFAULTS_TSV,
+    extract_managed_settings, filter_accepted_settings, merge_delta_provenance, write_provenance,
+    AppliedProvenance, EMBEDDED_REGISTRY_DEFAULTS_TSV,
 };
 use crate::toolkit_setup::{self, SetupDecision};
 use crate::{state, sysinfo, tasksched};
@@ -40,6 +40,10 @@ pub struct RunConfig {
     pub task_name: String,
     #[serde(default)]
     pub skip_security_gate: bool,
+    #[serde(default)]
+    pub delta_from: Option<String>,
+    #[serde(default)]
+    pub prev_options: Vec<String>,
 }
 
 pub const SKIP_GATE_TEXT: &str = "Security requirement check skipped (--skip-security-gate)";
@@ -338,7 +342,36 @@ fn run_locked(run_dir: &Path) -> RunResult {
         Err(e) => return finish_early(run_dir, &format!("{:#}", e)),
     };
     let build = sysinfo::windows_build();
-    let plan = make_plan(&loaded.actions, &loaded.conf, &cfg.options, Some(build), &loaded.warnings);
+    let mut is_delta_run = false;
+    let mut delta_summary = None;
+    let mut delta_fallback_reason = None;
+    let plan = if let Some(ref from_ver) = cfg.delta_from {
+        if let Some(manifest) = crate::delta::load_delta_manifest(run_dir) {
+            match crate::delta::make_delta_plan(
+                &loaded,
+                &manifest,
+                from_ver,
+                &cfg.prev_options,
+                &cfg.options,
+                Some(build),
+            ) {
+                crate::delta::DeltaPlanResult::Delta { plan, summary } => {
+                    is_delta_run = true;
+                    delta_summary = Some(summary);
+                    plan
+                }
+                crate::delta::DeltaPlanResult::FallbackFull { reason } => {
+                    delta_fallback_reason = Some(reason);
+                    make_plan(&loaded.actions, &loaded.conf, &cfg.options, Some(build), &loaded.warnings)
+                }
+            }
+        } else {
+            delta_fallback_reason = Some(format!("delta manifest {} not found", crate::delta::DELTA_MANIFEST_REL));
+            make_plan(&loaded.actions, &loaded.conf, &cfg.options, Some(build), &loaded.warnings)
+        }
+    } else {
+        make_plan(&loaded.actions, &loaded.conf, &cfg.options, Some(build), &loaded.warnings)
+    };
     let name = if loaded.conf.name.is_empty() {
         "XOS".to_string()
     } else {
@@ -350,20 +383,43 @@ fn run_locked(run_dir: &Path) -> RunResult {
         Err(e) => return finish_early(run_dir, &format!("cannot create the session log: {:#}", e)),
     };
     let _ = fs::write(run_dir.join(LOG_DIR_FILE), log.dir().display().to_string());
-    tlog::op(&format!(
-        "Playbook run {} {} started ({} actions planned, source {})",
-        name,
-        loaded.conf.version,
-        plan.included_count(),
-        cfg.source
-    ));
-    log.info(&format!(
-        "XOS Toolkit playbook engine {} running playbook {} {} with {} planned actions",
-        header.engine,
-        name,
-        loaded.conf.version,
-        plan.included_count()
-    ));
+    if let Some(ref summary) = delta_summary {
+        tlog::op(&format!(
+            "Playbook delta run {} {} -> {} started ({} of {} actions planned, source {})",
+            name,
+            summary.from_version,
+            summary.to_version,
+            summary.delta_actions,
+            summary.full_actions,
+            cfg.source
+        ));
+        log.info(&format!(
+            "XOS Toolkit playbook engine {} running delta update from {} to {} ({} of {} actions planned)",
+            header.engine,
+            summary.from_version,
+            summary.to_version,
+            summary.delta_actions,
+            summary.full_actions
+        ));
+    } else {
+        if let Some(ref reason) = delta_fallback_reason {
+            log.info(&format!("Delta update fell back to full apply: {}", reason));
+        }
+        tlog::op(&format!(
+            "Playbook run {} {} started ({} actions planned, source {})",
+            name,
+            loaded.conf.version,
+            plan.included_count(),
+            cfg.source
+        ));
+        log.info(&format!(
+            "XOS Toolkit playbook engine {} running playbook {} {} with {} planned actions",
+            header.engine,
+            name,
+            loaded.conf.version,
+            plan.included_count()
+        ));
+    }
     for w in &plan.warnings {
         log.warning(w);
     }
@@ -484,7 +540,7 @@ fn run_locked(run_dir: &Path) -> RunResult {
     log.info(&format!("Result: {}", result.label()));
     if !should_write_state(result) {
         log.info(&format!("State record not written (result: {}).", result.label()));
-    } else if executed == 0 {
+    } else if executed == 0 && !is_delta_run {
         log.info("State record not written (no action ran).");
     } else {
         let rec = AppliedState {
@@ -506,14 +562,28 @@ fn run_locked(run_dir: &Path) -> RunResult {
             Some(EMBEDDED_REGISTRY_DEFAULTS_TSV),
         );
         let total_extracted = extracted.len();
-        let accepted = filter_accepted_settings(extracted, &cfg.user.sid);
-        let prov = AppliedProvenance {
-            playbook_version: loaded.conf.version.clone(),
-            applied_utc: rec.applied_utc.clone(),
-            applied_build: Some(build),
-            user_sid: cfg.user.sid.clone(),
-            options: cfg.options.clone(),
-            settings: accepted,
+        let accepted = filter_accepted_settings(extracted.clone(), &cfg.user.sid);
+        let prov = if is_delta_run {
+            let prev_prov = crate::settings::read_provenance();
+            merge_delta_provenance(
+                prev_prov.as_ref(),
+                &extracted,
+                accepted,
+                &loaded.conf.version,
+                &rec.applied_utc,
+                build,
+                &cfg.user.sid,
+                &cfg.options,
+            )
+        } else {
+            AppliedProvenance {
+                playbook_version: loaded.conf.version.clone(),
+                applied_utc: rec.applied_utc.clone(),
+                applied_build: Some(build),
+                user_sid: cfg.user.sid.clone(),
+                options: cfg.options.clone(),
+                settings: accepted,
+            }
         };
         if let Err(e) = write_provenance(&prov) {
             log.warning_entry(&format!("[IOException] Provenance record could not be written: {}", e), "");
@@ -644,15 +714,24 @@ mod tests {
             source: "embedded".into(),
             task_name: "t".into(),
             skip_security_gate: true,
+            delta_from: Some("0.830".into()),
+            prev_options: vec!["a".into()],
         };
         let s = serde_json::to_string(&c).unwrap();
         let back: RunConfig = serde_json::from_str(&s).unwrap();
         assert_eq!(back.user.session_id, 2);
         assert!(back.skip_security_gate);
-        let old = s.replace(",\"skip_security_gate\":true", "");
+        assert_eq!(back.delta_from.as_deref(), Some("0.830"));
+        assert_eq!(back.prev_options, vec!["a".to_string()]);
+        let old = s
+            .replace(",\"skip_security_gate\":true", "")
+            .replace(",\"delta_from\":\"0.830\"", "")
+            .replace(",\"prev_options\":[\"a\"]", "");
         assert!(!old.contains("skip_security_gate"));
         let back: RunConfig = serde_json::from_str(&old).unwrap();
         assert!(!back.skip_security_gate);
+        assert_eq!(back.delta_from, None);
+        assert!(back.prev_options.is_empty());
         assert!(SKIP_GATE_TEXT.contains("--skip-security-gate"));
     }
 

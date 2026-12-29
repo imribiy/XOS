@@ -13,7 +13,7 @@ use xos_helpers::{network_reset, service_defaults_table};
 use xos_sys::*;
 
 use crate::common::{
-    distinct_ci, done, kill_processes_named, stock_split_disabled, system_dir, system_root, TITLE,
+    distinct_ci, done, kill_processes_named, stock_split_disabled, system_dir, TITLE,
 };
 use crate::defender::{self, DefenderOptions, Hooks};
 use crate::security::*;
@@ -103,6 +103,7 @@ const SEARCH_IFEO_KEYS: [&str; 3] = [
     r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchUI.exe",
     r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchHost.exe",
 ];
+const SEARCH_POLICY_MIN_BUILD: i32 = 22000;
 
 const BG_MSG_TAGS: [i32; 2] = [20, 8];
 const BG_MSG_OPTIONS: [&str; 2] = ["50 Hz (Low)", "125 Hz (Default)"];
@@ -610,6 +611,88 @@ fn power_cfg_defaults() -> bool {
     ok
 }
 
+fn wsearch_badge_state(
+    w_search_svc: i32,
+    use_search_policy: bool,
+    search_policy_disabled: bool,
+    search_legacy_backup: bool,
+    search_ifeo_count: usize,
+) -> (&'static str, String) {
+    if w_search_svc < 0 {
+        return ("N/A", "WSearch is not present on this build.".to_string());
+    }
+    if use_search_policy {
+        if w_search_svc == 4
+            && search_policy_disabled
+            && !search_legacy_backup
+            && search_ifeo_count == 0
+        {
+            (
+                "Disabled",
+                "Search is fully disabled: the WSearch service does not start and the DisableSearch policy hides the taskbar and Start menu search UI.".to_string(),
+            )
+        } else if w_search_svc == 4
+            && !search_policy_disabled
+            && !search_legacy_backup
+            && search_ifeo_count == 0
+        {
+            (
+                "Disabled Service Only",
+                "The WSearch service does not start, so indexing is off. Search UI is not disabled.".to_string(),
+            )
+        } else if w_search_svc != 4
+            && !search_policy_disabled
+            && !search_legacy_backup
+            && search_ifeo_count == 0
+        {
+            (
+                "Enabled",
+                "Windows Search and indexing are running normally.".to_string(),
+            )
+        } else if search_legacy_backup {
+            (
+                "Partial",
+                "A legacy SearchHost.exe.bak rename is present. Click Disable Search to switch to the policy method, or Enable to restore Windows Search.".to_string(),
+            )
+        } else {
+            (
+                "Partial",
+                format!(
+                    "The service and search UI policy disagree: service {}, DisableSearch policy {}, {} legacy IFEO blocks.",
+                    if w_search_svc == 4 { "disabled" } else { "enabled" },
+                    if search_policy_disabled { "enabled" } else { "not set" },
+                    search_ifeo_count
+                ),
+            )
+        }
+    } else if w_search_svc == 4 && search_ifeo_count == SEARCH_IFEO_KEYS.len() {
+        (
+            "Disabled",
+            "Search is fully disabled: the WSearch service does not start and SearchApp, SearchUI and SearchHost are blocked, so the taskbar search box will not run.".to_string(),
+        )
+    } else if w_search_svc == 4 && search_ifeo_count == 0 {
+        (
+            "Disabled Service Only",
+            "The WSearch service does not start, so indexing is off. Search executables are not blocked.".to_string(),
+        )
+    } else if w_search_svc != 4 && search_ifeo_count == 0 {
+        (
+            "Enabled",
+            "Windows Search and indexing are running normally.".to_string(),
+        )
+    } else {
+        (
+            "Partial",
+            format!(
+                "The service and the search executable block disagree: service {}, {} of {} search executables blocked.",
+                if w_search_svc == 4 { "disabled" } else { "enabled" },
+                search_ifeo_count,
+                SEARCH_IFEO_KEYS.len()
+            ),
+        )
+    }
+}
+
 fn fast_startup_state(
     hibernate: Option<i32>,
     setting: Option<i32>,
@@ -862,10 +945,19 @@ impl SystemPage {
         } else {
             let policy = reg_get_dword(CDR_POLICY_KEY, "value");
             let allowed = reg_get_dword(CDR_USER_KEY, "IsResumeAllowed");
+            let onedrive_allowed = reg_get_dword(CDR_USER_KEY, "IsOneDriveResumeAllowed");
             let host = reg_get_string(CDR_HOST_KEY, "ProcessPath");
-            if policy == Some(1) && allowed == Some(0) && host.is_some() {
+            if policy == Some(1)
+                && allowed == Some(0)
+                && onedrive_allowed == Some(0)
+                && host.is_some()
+            {
                 "Disabled"
-            } else if policy != Some(1) && allowed != Some(0) && host.is_none() {
+            } else if policy != Some(1)
+                && allowed != Some(0)
+                && onedrive_allowed != Some(0)
+                && host.is_none()
+            {
                 "Enabled"
             } else {
                 "Partial"
@@ -921,40 +1013,23 @@ impl SystemPage {
         }
 
         let w_search_svc = get_service_start_type("WSearch");
+        let use_search_policy = get_windows_build_number() >= SEARCH_POLICY_MIN_BUILD;
+        let search_policy_disabled =
+            reg_get_dword(WINDOWS_SEARCH_POLICY_KEY, "DisableSearch") == Some(1);
+        let search_legacy_backup = windows_search_host_has_legacy_backup();
         let mut search_ifeo_count = 0usize;
         for key in SEARCH_IFEO_KEYS {
             if reg_get_string(key, "Debugger").is_some() {
                 search_ifeo_count += 1;
             }
         }
-        let (w_search_state, w_search_detail): (&str, String) = if w_search_svc < 0 {
-            ("N/A", "WSearch is not present on this build.".to_string())
-        } else if w_search_svc == 4 && search_ifeo_count == SEARCH_IFEO_KEYS.len() {
-            (
-                "Disabled",
-                "Search is fully disabled: the WSearch service does not start and SearchApp, SearchUI and SearchHost are blocked, so the taskbar search box will not run.".to_string(),
-            )
-        } else if w_search_svc == 4 && search_ifeo_count == 0 {
-            (
-                "Disabled Service Only",
-                "The WSearch service does not start, so indexing is off. Search executables are not blocked.".to_string(),
-            )
-        } else if w_search_svc != 4 && search_ifeo_count == 0 {
-            (
-                "Enabled",
-                "Windows Search and indexing are running normally.".to_string(),
-            )
-        } else {
-            (
-                "Partial",
-                format!(
-                    "The service and the search executable block disagree: service {}, {} of {} search executables blocked.",
-                    if w_search_svc == 4 { "disabled" } else { "enabled" },
-                    search_ifeo_count,
-                    SEARCH_IFEO_KEYS.len()
-                ),
-            )
-        };
+        let (w_search_state, w_search_detail) = wsearch_badge_state(
+            w_search_svc,
+            use_search_policy,
+            search_policy_disabled,
+            search_legacy_backup,
+            search_ifeo_count,
+        );
         self.set_badge("wsearch", w_search_state, Some(&w_search_detail));
 
         let split_val = reg_get_dword(SVC_HOST_CONTROL_READ, "SvcHostSplitThresholdInKB");
@@ -1517,6 +1592,7 @@ impl SystemPage {
         xos_sys::ops::reset();
         let mut ok = Self::cdr_policy_set(0);
         ok &= reg_set_dword(CDR_USER_KEY, "IsResumeAllowed", 1);
+        ok &= reg_set_dword(CDR_USER_KEY, "IsOneDriveResumeAllowed", 1);
         ok &= Self::cdr_host_redirect_clear();
         self.after_change(host);
         self.done(host, RESUME_ENABLED_MSG, !ok, None);
@@ -1526,6 +1602,7 @@ impl SystemPage {
         xos_sys::ops::reset();
         let mut ok = Self::cdr_policy_set(1);
         ok &= reg_set_dword(CDR_USER_KEY, "IsResumeAllowed", 0);
+        ok &= reg_set_dword(CDR_USER_KEY, "IsOneDriveResumeAllowed", 0);
         ok &= Self::cdr_host_redirect_set();
         self.after_change(host);
         self.done(host, RESUME_DISABLED_MSG, !ok, None);
@@ -1928,32 +2005,24 @@ impl SystemPage {
     fn wsearch_disable_search(&self, host: &dyn Host) {
         xos_sys::ops::reset();
         let mut ok = config_service_reg("WSearch", 4);
-        for key in SEARCH_IFEO_KEYS {
-            reg_set_string(key, "Debugger", &format!(r"{}\taskkill.exe", system_dir()));
+        if get_windows_build_number() >= SEARCH_POLICY_MIN_BUILD {
+            ok &= reg_set_dword(WINDOWS_SEARCH_POLICY_KEY, "DisableSearch", 1);
+            for key in SEARCH_IFEO_KEYS {
+                ok &= reg_delete_value(key, "Debugger");
+            }
+            ok &= restore_windows_search_host_backup();
+        } else {
+            for key in SEARCH_IFEO_KEYS {
+                ok &= reg_set_string(key, "Debugger", &format!(r"{}\taskkill.exe", system_dir()));
+            }
         }
-        reg_set_dword(
+        ok &= reg_set_dword(
             r"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search",
             "SearchboxTaskbarMode",
             0,
         );
         for name in ["SearchApp", "SearchUI", "SearchHost"] {
             kill_processes_named(name);
-        }
-        let search_exe_paths = [format!(
-            r"{}\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe",
-            system_root()
-        )];
-        for path in search_exe_paths {
-            if !std::path::Path::new(&path).exists() {
-                continue;
-            }
-            let backup = format!("{path}.bak");
-            if std::path::Path::new(&backup).exists() {
-                continue;
-            }
-            let renamed = run_as_ti("cmd.exe", &format!("/c move /Y \"{path}\" \"{backup}\""))
-                && std::path::Path::new(&backup).exists();
-            ok &= renamed;
         }
         kill_process("explorer.exe");
         sleep(Duration::from_millis(1000));
@@ -2416,6 +2485,29 @@ mod tests {
         }
         let hidden = m.cards.iter().find(|c| c.id == "bgmsgrate").unwrap();
         assert_eq!(hidden.visible, get_windows_build_number() >= 22621);
+    }
+
+    #[test]
+    fn wsearch_badge_states() {
+        assert_eq!(wsearch_badge_state(-1, true, false, false, 0).0, "N/A");
+        assert_eq!(wsearch_badge_state(4, true, true, false, 0).0, "Disabled");
+        assert_eq!(
+            wsearch_badge_state(4, true, false, false, 0).0,
+            "Disabled Service Only"
+        );
+        assert_eq!(wsearch_badge_state(2, true, false, false, 0).0, "Enabled");
+        let legacy = wsearch_badge_state(4, true, false, true, 1);
+        assert_eq!(legacy.0, "Partial");
+        assert!(legacy.1.contains("SearchHost.exe.bak"));
+        assert_eq!(wsearch_badge_state(4, true, true, true, 0).0, "Partial");
+        assert_eq!(wsearch_badge_state(4, true, true, false, 1).0, "Partial");
+        assert_eq!(wsearch_badge_state(4, false, false, false, 3).0, "Disabled");
+        assert_eq!(
+            wsearch_badge_state(4, false, false, false, 0).0,
+            "Disabled Service Only"
+        );
+        assert_eq!(wsearch_badge_state(2, false, false, false, 0).0, "Enabled");
+        assert_eq!(wsearch_badge_state(4, false, false, false, 1).0, "Partial");
     }
 
     #[test]

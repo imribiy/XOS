@@ -172,7 +172,7 @@
  },
  {
   "fields": {
-   "args": "/set {current} description \"XOS-Playbook-V0.829\"",
+   "args": "/set {current} description \"XOS-Playbook-V0.832\"",
    "exe": "bcdedit.exe",
    "showError": "false",
    "showOutput": "false",
@@ -6340,7 +6340,7 @@
  },
  {
   "fields": {
-   "command": "if (Test-Path -LiteralPath 'HKCU:\\Software\\Classes\\.cab') { Remove-Item -LiteralPath 'HKCU:\\Software\\Classes\\.cab' -Recurse -Force -ErrorAction SilentlyContinue }; $fe = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cab'; if (Test-Path -LiteralPath ($fe + '\\OpenWithProgids')) { Remove-Item -LiteralPath ($fe + '\\OpenWithProgids') -Recurse -Force -ErrorAction SilentlyContinue }; try {\n  $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cab', $true);\n  if ($parent) {\n    foreach ($sub in @('UserChoice', 'UserChoiceLatest')) {\n      try { $parent.DeleteSubKey($sub, $false) } catch { }\n    };\n    $parent.Close()\n  }\n} catch { }; try {\n  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class XosCabAssoc { [DllImport(\"shell32.dll\")] public static extern void SHChangeNotify(int e, int f, IntPtr i1, IntPtr i2); }' -ErrorAction SilentlyContinue;\n  [XosCabAssoc]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)\n} catch { }",
+   "command": "if (Test-Path -LiteralPath 'HKCU:\\Software\\Classes\\.cab') { Remove-Item -LiteralPath 'HKCU:\\Software\\Classes\\.cab' -Recurse -Force -ErrorAction SilentlyContinue }; $fe = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cab'; if (Test-Path -LiteralPath ($fe + '\\OpenWithProgids')) { Remove-Item -LiteralPath ($fe + '\\OpenWithProgids') -Recurse -Force -ErrorAction SilentlyContinue }; try {\n  $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.cab', $true);\n  if ($parent) {\n    foreach ($sub in @('UserChoice', 'UserChoiceLatest')) {\n      try { $parent.DeleteSubKey($sub, $false) } catch { }\n    };\n    $parent.Close()\n  }\n} catch { }; try {\n  $cs = 'using System; using System.Runtime.InteropServices; public class XosCabAssoc { [DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int e, int f, IntPtr i1, IntPtr i2); }';\n  Add-Type -TypeDefinition $cs -ErrorAction SilentlyContinue;\n  [XosCabAssoc]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)\n} catch { }; exit 0",
    "runas": "currentUserElevated",
    "wait": "true"
   },
@@ -6466,6 +6466,114 @@
   "fields": {
    "data": "0",
    "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\1387020943",
+   "type": "REG_DWORD",
+   "value": "VariantPayloadKind"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Policies\\Microsoft\\FeatureManagement\\Overrides",
+   "type": "REG_DWORD",
+   "value": "3974600846"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\3974600846",
+   "type": "REG_DWORD",
+   "value": "EnabledState"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\3974600846",
+   "type": "REG_DWORD",
+   "value": "EnabledStateOptions"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\3974600846",
+   "type": "REG_DWORD",
+   "value": "Variant"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\3974600846",
+   "type": "REG_DWORD",
+   "value": "VariantPayload"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\3974600846",
+   "type": "REG_DWORD",
+   "value": "VariantPayloadKind"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Policies\\Microsoft\\FeatureManagement\\Overrides",
+   "type": "REG_DWORD",
+   "value": "2196866703"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "1",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\2196866703",
+   "type": "REG_DWORD",
+   "value": "EnabledState"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\2196866703",
+   "type": "REG_DWORD",
+   "value": "EnabledStateOptions"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\2196866703",
+   "type": "REG_DWORD",
+   "value": "Variant"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\2196866703",
+   "type": "REG_DWORD",
+   "value": "VariantPayload"
+  },
+  "tag": "registryValue"
+ },
+ {
+  "fields": {
+   "data": "0",
+   "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\2196866703",
    "type": "REG_DWORD",
    "value": "VariantPayloadKind"
   },

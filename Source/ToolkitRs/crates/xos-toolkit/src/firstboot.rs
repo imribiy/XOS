@@ -646,6 +646,7 @@ fn start_engine(env: &Env, ui: &UiHandle) -> Result<PathBuf, String> {
         options: env.cfg.options.clone(),
         reboot: true,
         skip_security_gate: true,
+        mode: host::ApplyMode::Full,
     };
     host::start(&req).map(|h| h.run_dir).map_err(|e| format!("The XOS engine could not start: {e:#}"))
 }

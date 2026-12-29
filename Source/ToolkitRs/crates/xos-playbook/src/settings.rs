@@ -436,6 +436,55 @@ pub fn filter_accepted_settings(
         .collect()
 }
 
+pub fn merge_delta_provenance(
+    prev: Option<&AppliedProvenance>,
+    extracted: &[ManagedSetting],
+    accepted_now: Vec<ManagedSetting>,
+    new_version: &str,
+    applied_utc: &str,
+    live_build: u64,
+    user_sid: &str,
+    options: &[String],
+) -> AppliedProvenance {
+    let mut seen: std::collections::HashSet<String> =
+        accepted_now.iter().map(|s| s.id.clone()).collect();
+    let ext_by_id: HashMap<&str, &ManagedSetting> =
+        extracted.iter().map(|s| (s.id.as_str(), s)).collect();
+    let mut merged = accepted_now;
+    if let Some(p) = prev {
+        for old in &p.settings {
+            if !seen.contains(&old.id) {
+                if let Some(ext) = ext_by_id.get(old.id.as_str()) {
+                    if ext.xos_data == old.xos_data && !is_excluded_setting(&ext.path, &ext.value) {
+                        merged.push((*ext).clone());
+                        seen.insert(old.id.clone());
+                    }
+                }
+            }
+        }
+        if !p.settings.iter().any(|s| s.reg_type == "SERVICE") {
+            for ext in extracted {
+                if ext.reg_type == "SERVICE"
+                    && !seen.contains(&ext.id)
+                    && !is_excluded_setting(&ext.path, &ext.value)
+                {
+                    merged.push(ext.clone());
+                    seen.insert(ext.id.clone());
+                }
+            }
+        }
+    }
+    let applied_build = prev.and_then(|p| p.applied_build).or(Some(live_build));
+    AppliedProvenance {
+        playbook_version: new_version.to_string(),
+        applied_utc: applied_utc.to_string(),
+        applied_build,
+        user_sid: user_sid.to_string(),
+        options: options.to_vec(),
+        settings: merged,
+    }
+}
+
 pub fn provenance_path() -> PathBuf {
     let base = std::env::var_os("ProgramData")
         .map(PathBuf::from)
@@ -1615,5 +1664,113 @@ mod tests {
         assert_eq!(classify_drift(svc, Some("2")), DriftStatus::RevertedToStock);
         assert_eq!(classify_drift(svc, Some("3")), DriftStatus::RevertedToStock);
         assert_eq!(classify_drift(svc, Some("0")), DriftStatus::RevertedToStock);
+    }
+
+    #[test]
+    fn merge_delta_provenance_preserves_drifted_settings_and_applied_build() {
+        let drifted = ManagedSetting {
+            id: r"HKLM\SOFTWARE\Test\Drifted".into(),
+            path: r"HKLM\SOFTWARE\Test".into(),
+            value: "Drifted".into(),
+            reg_type: "REG_DWORD".into(),
+            xos_data: "0".into(),
+            stock_kind: Some("dword".into()),
+            stock_data: Some("1".into()),
+            source_file: "test.yml".into(),
+        };
+        let removed = ManagedSetting {
+            id: r"HKLM\SOFTWARE\Test\Removed".into(),
+            path: r"HKLM\SOFTWARE\Test".into(),
+            value: "Removed".into(),
+            reg_type: "REG_DWORD".into(),
+            xos_data: "1".into(),
+            stock_kind: None,
+            stock_data: None,
+            source_file: "test.yml".into(),
+        };
+        let newly_accepted = ManagedSetting {
+            id: r"HKLM\SOFTWARE\Test\Added".into(),
+            path: r"HKLM\SOFTWARE\Test".into(),
+            value: "Added".into(),
+            reg_type: "REG_DWORD".into(),
+            xos_data: "1".into(),
+            stock_kind: None,
+            stock_data: None,
+            source_file: "test.yml".into(),
+        };
+        let prev = AppliedProvenance {
+            playbook_version: "0.830".into(),
+            applied_utc: "2026-12-20T00:00:00Z".into(),
+            applied_build: Some(22631),
+            user_sid: "S-1-5-21-1".into(),
+            options: vec!["disable-defender".into()],
+            settings: vec![drifted.clone(), removed],
+        };
+        let extracted = vec![drifted.clone(), newly_accepted.clone()];
+        let accepted_now = vec![newly_accepted.clone()];
+
+        let merged = merge_delta_provenance(
+            Some(&prev),
+            &extracted,
+            accepted_now,
+            "0.831",
+            "2026-12-28T00:00:00Z",
+            26200,
+            "S-1-5-21-1",
+            &["disable-defender".into()],
+        );
+        assert_eq!(merged.playbook_version, "0.831");
+        assert_eq!(merged.applied_build, Some(22631));
+        assert_eq!(merged.settings.len(), 2);
+        assert!(merged.settings.iter().any(|s| s.id == drifted.id));
+        assert!(merged.settings.iter().any(|s| s.id == newly_accepted.id));
+        assert!(!merged.settings.iter().any(|s| s.value == "Removed"));
+    }
+
+    #[test]
+    fn merge_delta_provenance_preserves_services_from_pre_service_provenance() {
+        let intact_svc = ManagedSetting {
+            id: r"SERVICE\RetailDemo".into(),
+            path: "SERVICE".into(),
+            value: "RetailDemo".into(),
+            reg_type: "SERVICE".into(),
+            xos_data: "4".into(),
+            stock_kind: Some("service_enabled".into()),
+            stock_data: None,
+            source_file: "28-services.yml".into(),
+        };
+        let drifted_svc = ManagedSetting {
+            id: r"SERVICE\Spooler".into(),
+            path: "SERVICE".into(),
+            value: "Spooler".into(),
+            reg_type: "SERVICE".into(),
+            xos_data: "4".into(),
+            stock_kind: Some("service_enabled".into()),
+            stock_data: None,
+            source_file: "28-services.yml".into(),
+        };
+        let prev = AppliedProvenance {
+            playbook_version: "0.828".into(),
+            applied_utc: "2026-12-14T00:00:00Z".into(),
+            applied_build: Some(22631),
+            user_sid: "S-1-5-21-1".into(),
+            options: vec!["disable-printing".into()],
+            settings: vec![],
+        };
+        let extracted = vec![intact_svc.clone(), drifted_svc.clone()];
+        let accepted_now = vec![intact_svc.clone()];
+
+        let merged = merge_delta_provenance(
+            Some(&prev),
+            &extracted,
+            accepted_now,
+            "0.832",
+            "2026-12-29T00:00:00Z",
+            26200,
+            "S-1-5-21-1",
+            &["disable-printing".into()],
+        );
+        assert!(merged.settings.iter().any(|s| s.id == intact_svc.id));
+        assert!(merged.settings.iter().any(|s| s.id == drifted_svc.id));
     }
 }

@@ -91,6 +91,9 @@ pub fn config_service_reg(service_name: &str, start_type: i32) -> bool {
     )
 }
 
+pub const WINDOWS_SEARCH_POLICY_KEY: &str =
+    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search";
+
 const WINDOWS_SEARCH_IFEO_KEYS: [&str; 3] = [
     r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchApp.exe",
     r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchUI.exe",
@@ -102,6 +105,22 @@ fn windows_search_host_path() -> String {
         &windows_dir(),
         r"SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe",
     )
+}
+
+pub fn windows_search_host_has_legacy_backup() -> bool {
+    let host = windows_search_host_path();
+    let backup = format!("{host}.bak");
+    std::path::Path::new(&backup).exists() && !std::path::Path::new(&host).exists()
+}
+
+pub fn restore_windows_search_host_backup() -> bool {
+    let host = windows_search_host_path();
+    let backup = format!("{host}.bak");
+    if std::path::Path::new(&backup).exists() && !std::path::Path::new(&host).exists() {
+        return run_as_ti("cmd.exe", &format!("/c move /Y \"{backup}\" \"{host}\""))
+            && std::path::Path::new(&host).exists();
+    }
+    true
 }
 
 pub fn enable_windows_search() -> bool {
@@ -119,6 +138,7 @@ pub fn enable_windows_search() -> bool {
         "SetupCompletedSuccessfully",
         1,
     );
+    operation_ok &= reg_delete_value(WINDOWS_SEARCH_POLICY_KEY, "DisableSearch");
     for key in WINDOWS_SEARCH_IFEO_KEYS {
         operation_ok &= reg_delete_value(key, "Debugger");
     }
@@ -129,13 +149,7 @@ pub fn enable_windows_search() -> bool {
         1,
     );
 
-    let host = windows_search_host_path();
-    let backup = format!("{host}.bak");
-    if std::path::Path::new(&backup).exists() && !std::path::Path::new(&host).exists() {
-        let restored = run_as_ti("cmd.exe", &format!("/c move /Y \"{backup}\" \"{host}\""))
-            && std::path::Path::new(&host).exists();
-        operation_ok &= restored;
-    }
+    operation_ok &= restore_windows_search_host_backup();
 
     operation_ok &= run_as_ti_accepting("sc.exe", "start WSearch", &[SC_SERVICE_ALREADY_RUNNING]);
     operation_ok

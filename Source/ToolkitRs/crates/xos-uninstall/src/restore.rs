@@ -1909,6 +1909,7 @@ pub fn restore_surgical_policy_leftovers() -> bool {
     ok &= delete_xos_dword_if_matches(search, "DisableRemovableDriveIndexing", &[1]);
     ok &= delete_xos_dword_if_matches(search, "PreventIndexOnBattery", &[1]);
     ok &= delete_xos_dword_if_matches(search, "PreventIndexingOutlook", &[1]);
+    ok &= delete_xos_dword_if_matches(search, "DisableSearch", &[1]);
 
     let input = r"HKLM\SOFTWARE\Microsoft\Input\Settings\proc_1";
     ok &= delete_xos_dword_if_matches(input, "BluebirdDTWMultiplier", &[0]);

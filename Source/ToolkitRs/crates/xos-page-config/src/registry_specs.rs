@@ -691,6 +691,12 @@ pub(super) fn build_registry_specs() -> Vec<RegistrySpec> {
     );
     add(
         &mut list,
+        r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
+        0,
+        &["DisableSearch"],
+    );
+    add(
+        &mut list,
         r"HKLM\SYSTEM\CurrentControlSet\Services\WSearch",
         0,
         &["DelayedAutoStart"],
@@ -828,7 +834,7 @@ pub(super) fn build_registry_specs() -> Vec<RegistrySpec> {
         &mut list,
         r"HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration",
         22631,
-        &["IsResumeAllowed"],
+        &["IsResumeAllowed", "IsOneDriveResumeAllowed"],
     );
     add(
         &mut list,

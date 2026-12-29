@@ -502,14 +502,22 @@ pub fn run_body() -> bool {
             r"HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume",
             "value",
         );
+        for id in ["1387020943", "3974600846", "2196866703"] {
+            del(
+                r"HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides",
+                id,
+            );
+            delkey(&format!(
+                r"HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\{id}"
+            ));
+        }
         del(
-            r"HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides",
-            "1387020943",
-        );
-        delkey(r"HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943");
-        del(
-            r"HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration",
             "IsResumeAllowed",
+        );
+        del(
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration",
+            "IsOneDriveResumeAllowed",
         );
         del(
             r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell\ShellUIHosts\CrossDeviceResumeHost",
@@ -2171,7 +2179,7 @@ pub fn run_body() -> bool {
         log("--- SEARCH INIT TASK ---");
         let search_init_needed = !windows_search_restored;
         if search_init_needed {
-            let batch_content: &str = concat!("@echo off\r\n", "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\WSearch\" /v Start /t REG_DWORD /d 2 /f 2>nul\r\n", "sc config WSearch start= delayed-auto\r\n", "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\WSearch\" /v DelayedAutoStart /t REG_DWORD /d 1 /f\r\n", "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows Search\" /v SetupCompletedSuccessfully /t REG_DWORD /d 1 /f\r\n", "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\SearchApp.exe\" /v Debugger /f 2>nul\r\n", "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\SearchUI.exe\" /v Debugger /f 2>nul\r\n", "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\SearchHost.exe\" /v Debugger /f 2>nul\r\n", "reg add \"HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Search\" /v SearchboxTaskbarMode /t REG_DWORD /d 1 /f\r\n", "if exist \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe.bak\" if not exist \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\" move /Y \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe.bak\" \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\"\r\n", "sc start WSearch\r\n", "schtasks /delete /tn \"XOS Search Init\" /f\r\n", "del \"%~f0\"\r\n");
+            let batch_content: &str = concat!("@echo off\r\n", "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\WSearch\" /v Start /t REG_DWORD /d 2 /f 2>nul\r\n", "sc config WSearch start= delayed-auto\r\n", "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\WSearch\" /v DelayedAutoStart /t REG_DWORD /d 1 /f\r\n", "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows Search\" /v SetupCompletedSuccessfully /t REG_DWORD /d 1 /f\r\n", "reg delete \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search\" /v DisableSearch /f 2>nul\r\n", "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\SearchApp.exe\" /v Debugger /f 2>nul\r\n", "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\SearchUI.exe\" /v Debugger /f 2>nul\r\n", "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\SearchHost.exe\" /v Debugger /f 2>nul\r\n", "reg add \"HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Search\" /v SearchboxTaskbarMode /t REG_DWORD /d 1 /f\r\n", "if exist \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe.bak\" if not exist \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\" move /Y \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe.bak\" \"%windir%\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\"\r\n", "sc start WSearch\r\n", "schtasks /delete /tn \"XOS Search Init\" /f\r\n", "del \"%~f0\"\r\n");
             let batch_path = r"C:\Windows\Temp\xos_search_init.bat";
             match std::fs::write(batch_path, batch_content.as_bytes()) {
                 Ok(()) => {

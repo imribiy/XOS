@@ -1492,6 +1492,7 @@ impl SetupPage {
         self.set_busy(host, None);
         match loaded {
             Ok(conf) => {
+                *self.payload_cache.lock().unwrap() = None;
                 self.update(|s| {
                     s.source = source;
                     s.file_name = file_name;
@@ -1519,6 +1520,12 @@ impl SetupPage {
         match (event.control.as_str(), &event.kind) {
             ("mode", EventKind::Select(i)) => {
                 let iso = *i == 1;
+                let snap = self.snapshot();
+                let prev_known = if !iso && !snap.selection_touched && snap.kind != xos_playbook::host::ApplyKind::Install {
+                    self.prev_known_options_for(&snap.source, snap.applied.as_ref())
+                } else {
+                    None
+                };
                 self.update(|s| {
                     s.mode = if iso { Mode::Iso } else { Mode::Install };
                     if !s.selection_touched {
@@ -1526,11 +1533,17 @@ impl SetupPage {
                             s.selection = if iso {
                                 logic::initial_selection(conf)
                             } else {
-                                logic::initial_selection_for(conf, s.kind)
+                                logic::initial_selection_from_state(
+                                    conf,
+                                    s.kind,
+                                    s.applied.as_ref().map(|a| a.options.as_slice()),
+                                    prev_known.as_deref(),
+                                )
                             };
                         }
                     }
                 });
+                self.refresh_delta_preview();
                 host.publish(self.model());
             }
             ("iso_back", EventKind::Click) => {
