@@ -656,9 +656,20 @@ impl SetupPage {
         ])
     }
 
+    fn is_delta_active(s: &State) -> bool {
+        s.mode == Mode::Install
+            && s.kind == ApplyKind::Upgrade
+            && !s.force_full
+            && matches!(
+                s.delta_preview,
+                Some(xos_playbook::delta::DeltaPlanResult::Delta { .. })
+            )
+    }
+
     fn model_options(&self, s: &State) -> Vec<Card> {
         let Some(conf) = &s.conf else { return Vec::new() };
-        let editable = !self.iso_busy(s);
+        let delta_locked = Self::is_delta_active(s);
+        let editable = !self.iso_busy(s) && !delta_locked;
         conf.pages
             .iter()
             .enumerate()
@@ -724,10 +735,13 @@ impl SetupPage {
         };
         let label = logic::upgrade_button_label(s.kind, delta_steps, s.force_full);
         let badge = s.last_result.map(|r| Badge::new(r.label(), result_tone(r)));
-        let desc = if s.installed {
-            "Secondary action for settled PCs: re-applies the full playbook with the options above. Use Settings Drift above to repair individual changes without re-running everything."
+        let delta_active = Self::is_delta_active(s);
+        let desc = if delta_active {
+            "Applies only the changes between your installed playbook and the new version. Option groups below are preserved from your current XOS install and locked while incremental update is selected."
+        } else if s.installed {
+            "Secondary action for settled PCs: re-applies the full playbook with the options below. Use Settings Drift to repair individual changes without re-running everything."
         } else {
-            "Applies the playbook with the options above. The run continues if you close XOS."
+            "Applies the playbook with the options below. The run continues if you close XOS."
         };
         let mut card = Card::new("install", "Install", desc)
         .badge_opt(badge)
@@ -1050,6 +1064,9 @@ impl SetupPage {
             return;
         };
         self.update(|s| {
+            if Self::is_delta_active(s) {
+                return;
+            }
             let Some(conf) = s.conf.clone() else { return };
             match (&event.kind, option) {
                 (EventKind::Select(i), None) if *i >= 0 => {
@@ -1267,9 +1284,21 @@ impl SetupPage {
         }
         let _op = app_state::operation();
         let started = Instant::now();
+        let effective_options = match &mode {
+            host::ApplyMode::Delta { prev_options, .. } => {
+                let prev_known = self.prev_known_options_for(&snap.source, snap.applied.as_ref());
+                logic::initial_selection_from_state(
+                    &conf,
+                    kind,
+                    Some(prev_options.as_slice()),
+                    prev_known.as_deref(),
+                )
+            }
+            _ => logic::ordered_options(&conf, &snap.selection),
+        };
         let request = ApplyRequest {
             source: snap.source.clone(),
-            options: logic::ordered_options(&conf, &snap.selection),
+            options: effective_options,
             reboot: snap.restart,
             skip_security_gate: false,
             mode,
@@ -1412,6 +1441,7 @@ impl Page for SetupPage {
             model = model.card(card);
         }
         model = model.card(self.model_status(&s));
+        model = model.card(self.model_install(&s));
         if s.installed {
             model = model.card(self.model_drift(&s));
         }
@@ -1420,7 +1450,7 @@ impl Page for SetupPage {
         for card in self.model_options(&s) {
             model = model.card(card);
         }
-        model.card(self.model_install(&s))
+        model
     }
 
     fn refresh(&self, host: &dyn Host) {
@@ -1448,7 +1478,27 @@ impl Page for SetupPage {
             }
             ("force_full", EventKind::Check(on)) => {
                 let on = *on;
-                self.update(|s| s.force_full = on);
+                let snap = self.snapshot();
+                let prev_known = if !on && snap.mode == Mode::Install && snap.kind != ApplyKind::Install {
+                    self.prev_known_options_for(&snap.source, snap.applied.as_ref())
+                } else {
+                    None
+                };
+                self.update(|s| {
+                    s.force_full = on;
+                    if !on && s.mode == Mode::Install {
+                        if let Some(conf) = &s.conf {
+                            s.selection = logic::initial_selection_from_state(
+                                conf,
+                                s.kind,
+                                s.applied.as_ref().map(|a| a.options.as_slice()),
+                                prev_known.as_deref(),
+                            );
+                            s.selection_touched = false;
+                        }
+                    }
+                });
+                self.refresh_delta_preview();
             }
             ("install", EventKind::Click) => self.install(host),
             ("cancel", EventKind::Click) => self.cancel(host),
@@ -1485,8 +1535,96 @@ mod tests {
         let model = page.model();
         assert_eq!(model.id, "Setup");
         let ids: Vec<&str> = model.cards.iter().map(|c| c.id.as_str()).collect();
-        assert_eq!(ids, ["mode", "status", "playbook", "requirements", "install"]);
+        assert_eq!(ids, ["mode", "status", "install", "playbook", "requirements"]);
         assert_eq!(page.label(), "XOS Setup");
+    }
+
+    #[test]
+    fn delta_upgrade_greys_out_option_groups_until_force_full_is_checked() {
+        let page = SetupPage::new();
+        page.ensure_conf();
+        page.update(|s| {
+            s.installed = true;
+            s.kind = ApplyKind::Upgrade;
+            s.applied = Some(AppliedState {
+                version: "0.828".into(),
+                unique_id: String::new(),
+                options: vec!["disable-defender".into(), "disable-uac".into(), "remove-edge".into()],
+                result: "Playbook complete".into(),
+                applied_utc: String::new(),
+                engine: String::new(),
+                run_dir: String::new(),
+            });
+            if let Some(conf) = &s.conf {
+                s.selection = logic::initial_selection_from_state(
+                    conf,
+                    s.kind,
+                    s.applied.as_ref().map(|a| a.options.as_slice()),
+                    None,
+                );
+            }
+        });
+        page.refresh_delta_preview();
+        let m1 = page.model();
+        let opt_controls: Vec<_> = m1
+            .cards
+            .iter()
+            .filter(|c| c.id.starts_with("opt"))
+            .flat_map(|c| c.rows.iter().flat_map(|r| r.controls.iter()))
+            .filter(|ctrl| matches!(ctrl.kind, Kind::Check | Kind::Combo))
+            .collect();
+        assert!(!opt_controls.is_empty());
+        assert!(opt_controls.iter().all(|ctrl| !ctrl.enabled));
+
+        let host = xos_core::host::NullHost;
+        page.handle(
+            &host,
+            &Event {
+                card: "opt1".into(),
+                control: "opt1".into(),
+                kind: EventKind::Select(0),
+            },
+        );
+        assert!(logic::is_selected(&page.snapshot().selection, "disable-uac"));
+
+        page.handle(
+            &host,
+            &Event {
+                card: "install".into(),
+                control: "force_full".into(),
+                kind: EventKind::Check(true),
+            },
+        );
+        let m2 = page.model();
+        let opt_controls_full: Vec<_> = m2
+            .cards
+            .iter()
+            .filter(|c| c.id.starts_with("opt"))
+            .flat_map(|c| c.rows.iter().flat_map(|r| r.controls.iter()))
+            .filter(|ctrl| matches!(ctrl.kind, Kind::Check | Kind::Combo))
+            .collect();
+        assert!(opt_controls_full.iter().all(|ctrl| ctrl.enabled));
+
+        page.handle(
+            &host,
+            &Event {
+                card: "opt1".into(),
+                control: "opt1".into(),
+                kind: EventKind::Select(0),
+            },
+        );
+        assert!(logic::is_selected(&page.snapshot().selection, "enable-uac"));
+
+        page.handle(
+            &host,
+            &Event {
+                card: "install".into(),
+                control: "force_full".into(),
+                kind: EventKind::Check(false),
+            },
+        );
+        assert!(logic::is_selected(&page.snapshot().selection, "disable-uac"));
+        assert!(!page.snapshot().selection_touched);
     }
 
     #[test]

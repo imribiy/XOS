@@ -462,6 +462,17 @@ pub fn merge_delta_provenance(
                 }
             }
         }
+        if !p.settings.iter().any(|s| s.reg_type == "SERVICE") {
+            for ext in extracted {
+                if ext.reg_type == "SERVICE"
+                    && !seen.contains(&ext.id)
+                    && !is_excluded_setting(&ext.path, &ext.value)
+                {
+                    merged.push(ext.clone());
+                    seen.insert(ext.id.clone());
+                }
+            }
+        }
     }
     let applied_build = prev.and_then(|p| p.applied_build).or(Some(live_build));
     AppliedProvenance {
@@ -1714,5 +1725,52 @@ mod tests {
         assert!(merged.settings.iter().any(|s| s.id == drifted.id));
         assert!(merged.settings.iter().any(|s| s.id == newly_accepted.id));
         assert!(!merged.settings.iter().any(|s| s.value == "Removed"));
+    }
+
+    #[test]
+    fn merge_delta_provenance_preserves_services_from_pre_service_provenance() {
+        let intact_svc = ManagedSetting {
+            id: r"SERVICE\RetailDemo".into(),
+            path: "SERVICE".into(),
+            value: "RetailDemo".into(),
+            reg_type: "SERVICE".into(),
+            xos_data: "4".into(),
+            stock_kind: Some("service_enabled".into()),
+            stock_data: None,
+            source_file: "28-services.yml".into(),
+        };
+        let drifted_svc = ManagedSetting {
+            id: r"SERVICE\Spooler".into(),
+            path: "SERVICE".into(),
+            value: "Spooler".into(),
+            reg_type: "SERVICE".into(),
+            xos_data: "4".into(),
+            stock_kind: Some("service_enabled".into()),
+            stock_data: None,
+            source_file: "28-services.yml".into(),
+        };
+        let prev = AppliedProvenance {
+            playbook_version: "0.828".into(),
+            applied_utc: "2026-12-14T00:00:00Z".into(),
+            applied_build: Some(22631),
+            user_sid: "S-1-5-21-1".into(),
+            options: vec!["disable-printing".into()],
+            settings: vec![],
+        };
+        let extracted = vec![intact_svc.clone(), drifted_svc.clone()];
+        let accepted_now = vec![intact_svc.clone()];
+
+        let merged = merge_delta_provenance(
+            Some(&prev),
+            &extracted,
+            accepted_now,
+            "0.832",
+            "2026-12-29T00:00:00Z",
+            26200,
+            "S-1-5-21-1",
+            &["disable-printing".into()],
+        );
+        assert!(merged.settings.iter().any(|s| s.id == intact_svc.id));
+        assert!(merged.settings.iter().any(|s| s.id == drifted_svc.id));
     }
 }

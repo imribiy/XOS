@@ -341,9 +341,11 @@ actions:
           }
         } catch { };
         try {
-          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class XosCabAssoc { [DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr i1, IntPtr i2); }' -ErrorAction SilentlyContinue;
+          $cs = 'using System; using System.Runtime.InteropServices; public class XosCabAssoc { [DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int e, int f, IntPtr i1, IntPtr i2); }';
+          Add-Type -TypeDefinition $cs -ErrorAction SilentlyContinue;
           [XosCabAssoc]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)
-        } catch { }
+        } catch { };
+        exit 0
   - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseSpeed', type: REG_SZ, data: '0'}
   - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold1', type: REG_SZ, data: '0'}
   - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold2', type: REG_SZ, data: '0'}
