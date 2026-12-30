@@ -1,8 +1,9 @@
 use crate::conf::default_options;
-use crate::host::{self, ApplyRequest, EventKind, RunHandle, RunResult};
+use crate::delta::{self, DeltaPlanResult};
+use crate::host::{self, ApplyMode, ApplyRequest, EventKind, RunHandle, RunResult};
 use crate::payload::{self, LoadedPlaybook, PayloadSource};
 use crate::plan::{make_plan, render_text};
-use crate::{runner, sysinfo};
+use crate::{runner, state, sysinfo};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{GetLastError, HANDLE, INVALID_HANDLE_VALUE};
@@ -26,9 +27,11 @@ pub struct CliArgs {
     pub no_reboot: bool,
     pub skip_security_gate: bool,
     pub wait: bool,
+    pub from_version: Option<String>,
+    pub full: bool,
 }
 
-pub const USAGE: &str = "usage: XOS-Toolkit.exe --playbook-plan [--options default|<Name>,<Name>...] [--apbx <file> | --folder <dir>]\n       XOS-Toolkit.exe --playbook-apply [--apbx <file> | --folder <dir>] [--options default|<Name>,<Name>...] [--no-reboot] [--skip-security-gate] --wait";
+pub const USAGE: &str = "usage: XOS-Toolkit.exe --playbook-plan [--options default|<Name>,<Name>...] [--apbx <file> | --folder <dir>] [--from <version>] [--full]\n       XOS-Toolkit.exe --playbook-apply [--apbx <file> | --folder <dir>] [--options default|<Name>,<Name>...] [--from <version>] [--full] [--no-reboot] [--skip-security-gate] --wait";
 
 pub fn parse_args(args: &[String]) -> Result<CliArgs, String> {
     let mut source: Option<PayloadSource> = None;
@@ -36,6 +39,8 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, String> {
     let mut no_reboot = false;
     let mut skip = false;
     let mut wait = false;
+    let mut from_version: Option<String> = None;
+    let mut full = false;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -71,6 +76,10 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, String> {
                     )
                 };
             }
+            "--from" => {
+                from_version = Some(value("--from")?);
+            }
+            "--full" => full = true,
             "--no-reboot" => no_reboot = true,
             "--skip-security-gate" => skip = true,
             "--wait" => wait = true,
@@ -84,6 +93,8 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, String> {
         no_reboot,
         skip_security_gate: skip,
         wait,
+        from_version,
+        full,
     })
 }
 
@@ -205,7 +216,7 @@ fn cmd_plan(args: &[String]) -> i32 {
         return EXIT_USAGE;
     }
     let options = resolve_options(&parsed.options, &loaded.conf);
-    let plan = make_plan(&loaded.actions, &loaded.conf, &options, Some(sysinfo::windows_build()), &loaded.warnings);
+    let build = Some(sysinfo::windows_build());
     out(&format!(
         "playbook: {} {} ({})",
         loaded.conf.name,
@@ -216,6 +227,51 @@ fn cmd_plan(args: &[String]) -> i32 {
             PayloadSource::Apbx(p) => format!("apbx {}", p.display()),
         }
     ));
+    if let Some(ref from_ver) = parsed.from_version {
+        if !parsed.full {
+            let prev_options = state::read_state()
+                .map(|s| s.options)
+                .filter(|o| !o.is_empty())
+                .unwrap_or_else(|| options.clone());
+            if let Some(manifest) = delta::load_delta_manifest_for_source(&parsed.source) {
+                match delta::make_delta_plan(&loaded, &manifest, from_ver, &prev_options, &options, build) {
+                    DeltaPlanResult::Delta { plan, summary } => {
+                        out(&format!(
+                            "delta: {} -> {} ({} of {} actions, {} cleanup, {} removed)",
+                            summary.from_version,
+                            summary.to_version,
+                            summary.delta_actions,
+                            summary.full_actions,
+                            summary.cleanup_count,
+                            summary.removed_count
+                        ));
+                        if !summary.changed_executables.is_empty() {
+                            out(&format!("changed executables: {}", summary.changed_executables.join(", ")));
+                        }
+                        if !summary.changed_appx_groups.is_empty() {
+                            out(&format!("changed appx groups: {}", summary.changed_appx_groups.join(", ")));
+                        }
+                        if !summary.newly_enabled_options.is_empty() {
+                            out(&format!("newly enabled options: {}", summary.newly_enabled_options.join(", ")));
+                        }
+                        for line in render_text(&plan).lines() {
+                            out(line);
+                        }
+                        return 0;
+                    }
+                    DeltaPlanResult::FallbackFull { reason } => {
+                        out(&format!("delta fallback to full: {}", reason));
+                    }
+                }
+            } else {
+                out(&format!(
+                    "delta fallback to full: playbook has no delta manifest ({})",
+                    delta::DELTA_MANIFEST_REL
+                ));
+            }
+        }
+    }
+    let plan = make_plan(&loaded.actions, &loaded.conf, &options, build, &loaded.warnings);
     for line in render_text(&plan).lines() {
         out(line);
     }
@@ -257,11 +313,26 @@ fn cmd_apply(args: &[String]) -> i32 {
         out("Preflight refused");
         return EXIT_REFUSED;
     }
+    let mode = if parsed.full {
+        ApplyMode::Full
+    } else if let Some(ref from_ver) = parsed.from_version {
+        let prev_options = state::read_state()
+            .map(|s| s.options)
+            .filter(|o| !o.is_empty())
+            .unwrap_or_else(|| options.clone());
+        ApplyMode::Delta {
+            from_version: from_ver.clone(),
+            prev_options,
+        }
+    } else {
+        ApplyMode::Auto
+    };
     let req = ApplyRequest {
         source: parsed.source.clone(),
         options,
         reboot: !parsed.no_reboot,
         skip_security_gate: parsed.skip_security_gate,
+        mode,
     };
     let mut handle: RunHandle = match host::start(&req) {
         Ok(h) => h,
@@ -347,7 +418,7 @@ mod tests {
         let a = parse_args(&s(&[])).unwrap();
         assert!(matches!(a.source, PayloadSource::Embedded));
         assert_eq!(a.options, OptionSel::Default);
-        assert!(!a.wait && !a.no_reboot && !a.skip_security_gate);
+        assert!(!a.wait && !a.no_reboot && !a.skip_security_gate && !a.full && a.from_version.is_none());
     }
 
     #[test]
@@ -357,6 +428,9 @@ mod tests {
             r"C:\x\XOS V0.819.apbx",
             "--options",
             "disable-defender,remove-edge",
+            "--from",
+            "0.830",
+            "--full",
             "--no-reboot",
             "--skip-security-gate",
             "--wait",
@@ -367,7 +441,8 @@ mod tests {
             a.options,
             OptionSel::Names(vec!["disable-defender".into(), "remove-edge".into()])
         );
-        assert!(a.wait && a.no_reboot && a.skip_security_gate);
+        assert_eq!(a.from_version.as_deref(), Some("0.830"));
+        assert!(a.wait && a.no_reboot && a.skip_security_gate && a.full);
     }
 
     #[test]
@@ -375,6 +450,7 @@ mod tests {
         assert_eq!(parse_args(&s(&["--options", "Default"])).unwrap().options, OptionSel::Default);
         assert!(parse_args(&s(&["--bogus"])).is_err());
         assert!(parse_args(&s(&["--options"])).is_err());
+        assert!(parse_args(&s(&["--from"])).is_err());
         assert!(parse_args(&s(&["--apbx", "a", "--folder", "b"])).is_err());
     }
 

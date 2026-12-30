@@ -31,8 +31,14 @@ pub fn edition_id_from_name(name: &str) -> Option<&'static str> {
         "education" => "Education",
         "education n" => "EducationN",
         "pro education" => "ProfessionalEducation",
+        "pro education n" => "ProfessionalEducationN",
         "enterprise" => "Enterprise",
         "enterprise n" => "EnterpriseN",
+        "enterprise ltsc" | "enterprise ltsc 2021" | "enterprise ltsc 2024" => "EnterpriseS",
+        "enterprise n ltsc" | "enterprise n ltsc 2021" | "enterprise n ltsc 2024" => "EnterpriseSN",
+        "iot enterprise" => "IoTEnterprise",
+        "iot enterprise ltsc" | "iot enterprise ltsc 2021" | "iot enterprise ltsc 2024" => "IoTEnterpriseS",
+        "iot enterprise ltsc subscription" | "iot enterprise ltsc 2024 subscription" => "IoTEnterpriseSK",
         _ => return None,
     })
 }
@@ -49,8 +55,14 @@ pub fn generic_key(edition_id: &str) -> Option<&'static str> {
         "education" => "YNMGQ-8RYV3-4PGQ3-C8XTP-7CFBY",
         "educationn" => "84NGF-MHBT6-FXBX8-QWJK7-DRR8H",
         "professionaleducation" => "8PTT6-RNW4C-6V7J2-C2D3X-MHBPB",
+        "professionaleducationn" => "YVWGF-BXNMC-HTQYQ-CPQ99-66QFC",
         "enterprise" => "XGVPP-NMH47-7TTHJ-W3FW7-8HV2C",
         "enterprisen" => "WGGHN-J84D6-QYCPR-T7PJ7-X766F",
+        "enterprises" => "M7XTQ-FN8P6-TTKYV-9D4CC-J462D",
+        "enterprisesn" => "92NFX-8DJQP-P6BBQ-THF9C-7CG2H",
+        "iotenterprise" => "XQQYW-NFFMW-XJPBH-K8732-CKFFD",
+        "iotenterprises" => "KBN8V-HFGQ4-MGXVD-347P6-PDQGT",
+        "iotenterprisesk" => "N979K-XWD77-YW3GB-HBGH6-D32MH",
         _ => return None,
     })
 }
@@ -274,7 +286,7 @@ fn oobe_system(p: &UnattendParams, arch: &str) -> String {
         shell.push_str(&format!("      <OOBE>\n{oobe}      </OOBE>\n"));
     }
     if let Some(a) = &p.local_account {
-        let user = xml_escape(&a.user);
+        let user = xml_escape(a.user.trim());
         shell.push_str(&format!(
             "      <UserAccounts>\n        <LocalAccounts>\n          <LocalAccount wcm:action=\"add\">\n            <Name>{user}</Name>\n            <DisplayName>{user}</DisplayName>\n            <Group>Administrators</Group>\n{}          </LocalAccount>\n        </LocalAccounts>\n      </UserAccounts>\n",
             password_block("            ", &a.password)
@@ -295,6 +307,15 @@ pub fn generate(p: &UnattendParams) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n{}{}{}</unattend>\n",
         windows_pe(p, arch),
+        specialize(p, arch),
+        oobe_system(p, arch)
+    )
+}
+
+pub fn generate_post_install(p: &UnattendParams) -> String {
+    let arch = architecture_attr(&p.architecture);
+    format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n{}{}</unattend>\n",
         specialize(p, arch),
         oobe_system(p, arch)
     )
@@ -420,6 +441,10 @@ mod tests {
         assert_eq!(text_of(&x, "Key"), vec!["/IMAGE/INDEX".to_string(), "VK7JG-NPHTM-C97JM-9MPGT-3V66T".to_string()]);
         p.edition_id = "ProfessionalN".into();
         assert!(generate(&p).contains("2B87N-8KFHP-DKV6R-Y2C8J-PKCKT"));
+        p.edition_id = "IoTEnterpriseS".into();
+        assert!(generate(&p).contains("KBN8V-HFGQ4-MGXVD-347P6-PDQGT"));
+        p.edition_id = "EnterpriseS".into();
+        assert!(generate(&p).contains("M7XTQ-FN8P6-TTKYV-9D4CC-J462D"));
         p.edition_id = "ServerStandard".into();
         assert!(!has(&generate(&p), "ProductKey"));
         let mut q = base();
@@ -433,6 +458,12 @@ mod tests {
         assert_eq!(edition_id_from_name("Windows 11 Pro N for Workstations"), Some("ProfessionalWorkstationN"));
         assert_eq!(edition_id_from_name("Windows 11 Pro"), Some("Professional"));
         assert_eq!(edition_id_from_name("Windows 11 Home Single Language"), Some("CoreSingleLanguage"));
+        assert_eq!(edition_id_from_name("Windows 11 IoT Enterprise LTSC"), Some("IoTEnterpriseS"));
+        assert_eq!(edition_id_from_name("Windows 11 IoT Enterprise LTSC 2024"), Some("IoTEnterpriseS"));
+        assert_eq!(edition_id_from_name("Windows 11 Enterprise LTSC"), Some("EnterpriseS"));
+        assert_eq!(edition_id_from_name("Windows 11 Enterprise N LTSC 2024"), Some("EnterpriseSN"));
+        assert_eq!(edition_id_from_name("Windows 11 IoT Enterprise"), Some("IoTEnterprise"));
+        assert_eq!(edition_id_from_name("Windows 11 Pro Education N"), Some("ProfessionalEducationN"));
         assert_eq!(edition_id_from_name("Windows Server 2025 Standard"), None);
         assert_eq!(edition_id_from_name(""), None);
     }
@@ -441,7 +472,8 @@ mod tests {
     fn generic_keys_are_well_formed() {
         for id in [
             "Core", "CoreN", "CoreSingleLanguage", "Professional", "ProfessionalN", "ProfessionalWorkstation", "ProfessionalWorkstationN",
-            "Education", "EducationN", "ProfessionalEducation", "Enterprise", "EnterpriseN",
+            "Education", "EducationN", "ProfessionalEducation", "ProfessionalEducationN", "Enterprise", "EnterpriseN",
+            "EnterpriseS", "EnterpriseSN", "IoTEnterprise", "IoTEnterpriseS", "IoTEnterpriseSK",
         ] {
             let k = generic_key(id).expect(id);
             let groups: Vec<&str> = k.split('-').collect();
@@ -531,5 +563,27 @@ mod tests {
         let x = generate(&p);
         parse(&x);
         assert!(x.contains("processorArchitecture=\"arm64\""));
+    }
+
+    #[test]
+    fn post_install_has_specialize_and_oobe_without_windows_pe() {
+        let mut p = base();
+        p.bypass_hardware = true;
+        p.pick_edition_index = Some(6);
+        p.edition_id = "Professional".into();
+        p.local_account = Some(LocalAccount { user: " Khiem ".into(), password: String::new() });
+        p.skip_oobe = Some(SkipOobe { input_locale: "en-US".into(), user_locale: "en-US".into() });
+        p.time_zone = Some("SE Asia Standard Time".into());
+        let x = generate_post_install(&p);
+        parse(&x);
+        assert!(!x.contains("pass=\"windowsPE\""));
+        assert!(x.contains("pass=\"specialize\""));
+        assert!(x.contains("pass=\"oobeSystem\""));
+        assert!(x.contains("BypassNRO"));
+        assert!(has(&x, "HideOnlineAccountScreens") && has(&x, "HideLocalAccountScreen"));
+        assert_eq!(text_of(&x, "Name"), vec!["Khiem".to_string()]);
+        assert_eq!(text_of(&x, "Username"), vec!["Khiem".to_string()]);
+        assert_eq!(text_of(&x, "TimeZone"), vec!["SE Asia Standard Time".to_string()]);
+        assert!(x.contains("%WINDIR%\\XOS\\IsoSetup\\FirstLogon.cmd"));
     }
 }

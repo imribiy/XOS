@@ -180,6 +180,32 @@ pub fn task_xml(sid: &str, exe: &str, args: &str, workdir: &str, at_logon: bool,
     )
 }
 
+pub fn fallback_task_xml(exe: &str, args: &str, workdir: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.4\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\"><RegistrationInfo><Description>XOS ISO setup fallback</Description></RegistrationInfo><Triggers><LogonTrigger><Enabled>true</Enabled></LogonTrigger></Triggers><Principals><Principal id=\"Author\"><GroupId>S-1-5-32-544</GroupId><RunLevel>HighestAvailable</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfIdle>false</RunOnlyIfIdle><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>true</Hidden><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>4</Priority></Settings><Actions Context=\"Author\"><Exec><Command>{}</Command><Arguments>{}</Arguments><WorkingDirectory>{}</WorkingDirectory></Exec></Actions></Task>",
+        xml_escape(exe),
+        xml_escape(args),
+        xml_escape(workdir)
+    )
+}
+
+pub fn unattend_has_xos(windir: &Path) -> bool {
+    let path = windir.join("Panther").join("unattend.xml");
+    let Ok(bytes) = std::fs::read(&path) else {
+        return false;
+    };
+    let text = if bytes.starts_with(&[0xFF, 0xFE]) && bytes.len() >= 2 {
+        let units: Vec<u16> = bytes[2..].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        String::from_utf16_lossy(&units)
+    } else if bytes.starts_with(&[0xFE, 0xFF]) && bytes.len() >= 2 {
+        let units: Vec<u16> = bytes[2..].chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+        String::from_utf16_lossy(&units)
+    } else {
+        String::from_utf8_lossy(&bytes).into_owned()
+    };
+    text.to_ascii_lowercase().contains(r"xos\isosetup\firstlogon.cmd")
+}
+
 pub fn panther_targets(windir: &Path) -> Vec<PathBuf> {
     let p = windir.join("Panther");
     vec![p.join("unattend.xml"), p.join("unattend-original.xml"), p.join("Unattend")]
@@ -265,9 +291,7 @@ fn hidden(program: &str) -> std::process::Command {
     c
 }
 
-fn register_task(name: &str, sid: &str, exe: &Path, args: &str, at_logon: bool, elevated: bool) -> Result<(), String> {
-    let workdir = exe.parent().map(|p| p.display().to_string()).unwrap_or_default();
-    let xml = task_xml(sid, &exe.display().to_string(), args, &workdir, at_logon, elevated);
+fn register_task_xml(name: &str, xml: &str) -> Result<(), String> {
     let path = std::env::temp_dir().join(format!("{name}.xml"));
     let mut bytes: Vec<u8> = vec![0xFF, 0xFE];
     for u in xml.encode_utf16() {
@@ -285,6 +309,12 @@ fn register_task(name: &str, sid: &str, exe: &Path, args: &str, at_logon: bool, 
         )),
         Err(e) => Err(format!("schtasks /create {name}: {e}")),
     }
+}
+
+fn register_task(name: &str, sid: &str, exe: &Path, args: &str, at_logon: bool, elevated: bool) -> Result<(), String> {
+    let workdir = exe.parent().map(|p| p.display().to_string()).unwrap_or_default();
+    let xml = task_xml(sid, &exe.display().to_string(), args, &workdir, at_logon, elevated);
+    register_task_xml(name, &xml)
 }
 
 fn windir() -> PathBuf {
@@ -346,14 +376,63 @@ fn remove_panther() -> Vec<String> {
     gone
 }
 
+fn decode_reg_string(bytes: &[u8]) -> String {
+    let units: Vec<u16> = bytes
+        .chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .take_while(|&u| u != 0)
+        .collect();
+    String::from_utf16_lossy(&units)
+}
+
+fn is_xos_runonce_entry(name: &str, data: &str) -> bool {
+    name.eq_ignore_ascii_case(config::RUNONCE_VALUE) || data.to_ascii_lowercase().contains(r"xos\isosetup\firstlogon.cmd")
+}
+
+fn list_xos_runonce_entries() -> Vec<String> {
+    let key = format!(r"SOFTWARE\{}", config::RUNONCE_KEY);
+    let Ok(k) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags(&key, KEY_READ | KEY_WOW64_64KEY) else {
+        return Vec::new();
+    };
+    k.enum_values()
+        .flatten()
+        .filter_map(|(name, val)| {
+            let data = decode_reg_string(&val.bytes);
+            is_xos_runonce_entry(&name, &data).then_some(name)
+        })
+        .collect()
+}
+
+fn clear_runonce_fallback() -> Vec<String> {
+    let key = format!(r"SOFTWARE\{}", config::RUNONCE_KEY);
+    let Ok(k) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags(&key, KEY_READ | KEY_WRITE | KEY_WOW64_64KEY) else {
+        return Vec::new();
+    };
+    let names = list_xos_runonce_entries();
+    let mut cleared = Vec::new();
+    for name in names {
+        if k.delete_value(&name).is_ok() {
+            cleared.push(name);
+        }
+    }
+    cleared
+}
+
 fn cleanup(user: &str, local_account: bool) {
     let gone = remove_panther();
     flog(&format!("Cleanup: removed {} answer file item(s) {}", gone.len(), gone.join("; ")));
     if clear_autologon(user, local_account) {
         flog("Cleanup: cleared AutoAdminLogon and DefaultPassword set by the answer file");
     }
+    let cleared_runonce = clear_runonce_fallback();
+    if !cleared_runonce.is_empty() {
+        flog(&format!("Cleanup: removed RunOnce entry/entries: {}", cleared_runonce.join(", ")));
+    }
     if let Err(e) = tasksched::delete_task(RESUME_TASK) {
         flog(&format!("Cleanup: resume task could not be removed: {e:#}"));
+    }
+    if let Err(e) = tasksched::delete_task(config::FALLBACK_TASK) {
+        flog(&format!("Cleanup: fallback task could not be removed: {e:#}"));
     }
 }
 
@@ -567,6 +646,7 @@ fn start_engine(env: &Env, ui: &UiHandle) -> Result<PathBuf, String> {
         options: env.cfg.options.clone(),
         reboot: true,
         skip_security_gate: true,
+        mode: host::ApplyMode::Full,
     };
     host::start(&req).map(|h| h.run_dir).map_err(|e| format!("The XOS engine could not start: {e:#}"))
 }
@@ -882,6 +962,10 @@ fn firstboot_main(args: &[String]) -> i32 {
         }
         let _keep_open = h;
     }
+    let cleared_runonce = clear_runonce_fallback();
+    if !cleared_runonce.is_empty() {
+        flog(&format!("Cleared RunOnce entry/entries on first-boot start: {}", cleared_runonce.join(", ")));
+    }
     let launches = bump_launches();
     let saved = read_saved();
     flog(&format!(
@@ -1173,7 +1257,8 @@ fn lab_collect_main() -> i32 {
             .and_then(|k| k.get_value::<u32, _>("Start").ok()),
         "toolkit_sha256": file_sha256(&toolkit),
         "payload_toolkit_sha256": file_sha256(&payload.join(config::TOOLKIT_EXE)),
-        "defender_service_keys": defender_service_names()
+        "defender_service_keys": defender_service_names(),
+        "runonce_xos_entries": list_xos_runonce_entries()
             .iter()
             .filter(|n| {
                 RegKey::predef(HKEY_LOCAL_MACHINE)
@@ -1218,11 +1303,43 @@ fn lab_collect_main() -> i32 {
     0
 }
 
+fn setup_complete_main(args: &[String]) -> i32 {
+    let cfg_path = args
+        .first()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| config::installed_payload_dir().join(config::CONFIG_FILE));
+    let dir = cfg_path.parent().map(|p| p.to_path_buf()).unwrap_or_else(config::installed_payload_dir);
+    let _ = LOG_FILE.set(dir.join("XOS-IsoSetup.log"));
+    let wd = windir();
+    if unattend_has_xos(&wd) {
+        flog("SetupComplete: Panther unattend.xml contains XOS FirstLogon.cmd; fallback task not needed (RunOnce kept armed)");
+        return 0;
+    }
+    flog("SetupComplete: Panther unattend.xml is missing or lacks XOS FirstLogon.cmd; registering fallback logon task");
+    let cmd = wd.join("System32").join("cmd.exe");
+    let firstlogon = dir.join(config::FIRSTLOGON_CMD);
+    let task_args = format!("/c \"{}\"", firstlogon.display());
+    let workdir = dir.display().to_string();
+    let xml = fallback_task_xml(&cmd.display().to_string(), &task_args, &workdir);
+    match register_task_xml(config::FALLBACK_TASK, &xml) {
+        Ok(()) => {
+            flog(&format!("SetupComplete: registered fallback task {}", config::FALLBACK_TASK));
+            let cleared_runonce = clear_runonce_fallback();
+            if !cleared_runonce.is_empty() {
+                flog(&format!("SetupComplete: cleared RunOnce entry/entries (scheduled task armed): {}", cleared_runonce.join(", ")));
+            }
+        }
+        Err(e) => flog(&format!("SetupComplete: fallback task registration failed: {e}")),
+    }
+    0
+}
+
 pub fn try_run(argv: &[String]) -> Option<i32> {
     let mode = argv.get(1)?.to_ascii_lowercase();
     let rest = &argv[2..];
     match mode.as_str() {
         "--iso-firstboot" => Some(firstboot_main(rest)),
+        "--iso-setup-complete" => Some(setup_complete_main(rest)),
         "--iso-desktop-guard" => Some(crate::isodesktop::guard_main(rest)),
         "--iso-test-collect" => Some(if cfg!(debug_assertions) { lab_collect_main() } else { 4 }),
         "--iso-firstboot-preview" if cfg!(debug_assertions) => Some(preview_main()),
@@ -1356,6 +1473,44 @@ mod tests {
         assert_eq!(t.len(), 3);
         assert!(t[0].ends_with("unattend.xml"));
         assert!(t[2].ends_with("Unattend"));
+    }
+
+    #[test]
+    fn fallback_task_and_unattend_detection() {
+        let xml = fallback_task_xml(r"C:\Windows\System32\cmd.exe", "/c \"C:\\Windows\\XOS\\IsoSetup\\FirstLogon.cmd\"", r"C:\Windows\XOS\IsoSetup");
+        assert!(xml.contains("<GroupId>S-1-5-32-544</GroupId>"));
+        assert!(xml.contains("<RunLevel>HighestAvailable</RunLevel>"));
+        assert!(!xml.contains("<LogonType>"));
+        assert!(xml.contains("<LogonTrigger><Enabled>true</Enabled></LogonTrigger>"));
+        let root = std::env::temp_dir().join(format!("xos-fb-unattend-{}", std::process::id()));
+        let panther = root.join("Panther");
+        std::fs::create_dir_all(&panther).unwrap();
+        assert!(!unattend_has_xos(&root));
+        std::fs::write(panther.join("unattend.xml"), "<unattend><FirstLogonCommands>%WINDIR%\\XOS\\IsoSetup\\FirstLogon.cmd</FirstLogonCommands></unattend>").unwrap();
+        assert!(unattend_has_xos(&root));
+        std::fs::write(panther.join("unattend.xml"), "<unattend><FirstLogonCommands>Other\\FirstLogon.cmd</FirstLogonCommands></unattend>").unwrap();
+        assert!(!unattend_has_xos(&root));
+        std::fs::write(panther.join("unattend.xml"), "<unattend><BypassNRO/></unattend>").unwrap();
+        assert!(!unattend_has_xos(&root));
+        let mut utf16 = vec![0xFFu8, 0xFE];
+        for u in "<unattend>%WINDIR%\\XOS\\ISOSETUP\\FIRSTLOGON.CMD</unattend>".encode_utf16() {
+            utf16.extend_from_slice(&u.to_le_bytes());
+        }
+        std::fs::write(panther.join("unattend.xml"), utf16).unwrap();
+        assert!(unattend_has_xos(&root));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn runonce_entry_matching() {
+        let mut raw = Vec::new();
+        for u in "cmd.exe /c \"%WINDIR%\\XOS\\IsoSetup\\FirstLogon.cmd\"\0".encode_utf16() {
+            raw.extend_from_slice(&u.to_le_bytes());
+        }
+        let decoded = decode_reg_string(&raw);
+        assert!(is_xos_runonce_entry("Unattend0000000001{guid}", &decoded));
+        assert!(is_xos_runonce_entry("XOS-IsoSetup", ""));
+        assert!(!is_xos_runonce_entry("OtherApp", r"C:\Windows\System32\cmd.exe"));
     }
 
     #[test]

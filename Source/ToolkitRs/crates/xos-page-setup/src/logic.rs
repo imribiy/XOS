@@ -13,6 +13,49 @@ pub fn initial_selection_for(conf: &PlaybookConf, kind: ApplyKind) -> Vec<String
     out
 }
 
+pub fn initial_selection_from_state(
+    conf: &PlaybookConf,
+    kind: ApplyKind,
+    saved: Option<&[String]>,
+    prev_known_options: Option<&[String]>,
+) -> Vec<String> {
+    let Some(saved) = saved.filter(|s| !s.is_empty()) else {
+        return initial_selection_for(conf, kind);
+    };
+    if kind == ApplyKind::Install {
+        return initial_selection_for(conf, kind);
+    }
+    let known = prev_known_options.filter(|k| !k.is_empty());
+    let mut out = initial_selection_for(conf, kind);
+    for page in &conf.pages {
+        match page.kind {
+            PageKind::Checkbox => {
+                out.retain(|s| !page.options.iter().any(|o| &o.name == s));
+                for opt in &page.options {
+                    if opt.name == "cleanup-taskbar" {
+                        continue;
+                    }
+                    let is_new = known.is_some_and(|k| !k.iter().any(|name| name == &opt.name));
+                    if is_new {
+                        if opt.checked {
+                            out.push(opt.name.clone());
+                        }
+                    } else if is_selected(saved, &opt.name) {
+                        out.push(opt.name.clone());
+                    }
+                }
+            }
+            _ => {
+                if let Some(chosen) = page.options.iter().find(|o| is_selected(saved, &o.name)) {
+                    out.retain(|s| !page.options.iter().any(|o| &o.name == s));
+                    out.push(chosen.name.clone());
+                }
+            }
+        }
+    }
+    ordered_options(conf, &out)
+}
+
 pub fn is_selected(selection: &[String], name: &str) -> bool {
     selection.iter().any(|s| s == name)
 }
@@ -90,6 +133,14 @@ pub fn button_label(kind: ApplyKind) -> &'static str {
         ApplyKind::Install => "Install",
         ApplyKind::Upgrade => "Upgrade",
         ApplyKind::RunAgain => "Run again",
+    }
+}
+
+pub fn upgrade_button_label(kind: ApplyKind, delta_steps: Option<usize>, force_full: bool) -> String {
+    match (kind, delta_steps, force_full) {
+        (ApplyKind::Upgrade, Some(n), false) => format!("Apply Update ({n} steps)"),
+        (ApplyKind::Upgrade, Some(_), true) => "Upgrade (Full)".to_string(),
+        _ => button_label(kind).to_string(),
     }
 }
 
@@ -378,6 +429,56 @@ mod tests {
         assert_eq!(button_label(ApplyKind::Install), "Install");
         assert_eq!(button_label(ApplyKind::Upgrade), "Upgrade");
         assert_eq!(button_label(ApplyKind::RunAgain), "Run again");
+        assert_eq!(upgrade_button_label(ApplyKind::Upgrade, Some(12), false), "Apply Update (12 steps)");
+        assert_eq!(upgrade_button_label(ApplyKind::Upgrade, Some(12), true), "Upgrade (Full)");
+        assert_eq!(upgrade_button_label(ApplyKind::Upgrade, None, false), "Upgrade");
+        assert_eq!(upgrade_button_label(ApplyKind::Upgrade, None, true), "Upgrade");
+        assert_eq!(upgrade_button_label(ApplyKind::Install, Some(12), false), "Install");
+        assert_eq!(upgrade_button_label(ApplyKind::RunAgain, Some(12), true), "Run again");
+    }
+
+    #[test]
+    fn initial_selection_from_state_restores_saved_options_on_upgrade() {
+        let c = conf();
+        let saved = vec![
+            "enable-defender".to_string(),
+            "remove-xbox".to_string(),
+            "cleanup-taskbar".to_string(),
+        ];
+        assert_eq!(
+            initial_selection_from_state(&c, ApplyKind::Install, Some(&saved), None),
+            initial_selection_for(&c, ApplyKind::Install)
+        );
+        assert_eq!(
+            initial_selection_from_state(&c, ApplyKind::Upgrade, None, None),
+            initial_selection_for(&c, ApplyKind::Upgrade)
+        );
+        assert_eq!(
+            initial_selection_from_state(&c, ApplyKind::Upgrade, Some(&[]), None),
+            initial_selection_for(&c, ApplyKind::Upgrade)
+        );
+        let restored = initial_selection_from_state(&c, ApplyKind::Upgrade, Some(&saved), None);
+        assert!(is_selected(&restored, "enable-defender"));
+        assert!(!is_selected(&restored, "disable-defender"));
+        assert!(is_selected(&restored, "remove-xbox"));
+        assert!(!is_selected(&restored, "cleanup-taskbar"));
+        assert!(!is_selected(&restored, "remove-photos"));
+    }
+
+    #[test]
+    fn initial_selection_from_state_respects_prev_known_options() {
+        let c = conf();
+        let saved = vec!["enable-defender".to_string()];
+        let prev_known = vec![
+            "enable-defender".to_string(),
+            "disable-defender".to_string(),
+            "remove-photos".to_string(),
+        ];
+        let restored = initial_selection_from_state(&c, ApplyKind::Upgrade, Some(&saved), Some(&prev_known));
+        assert!(!is_selected(&restored, "remove-photos"));
+        assert!(is_selected(&restored, "remove-ai"));
+        assert!(!is_selected(&restored, "remove-xbox"));
+        assert!(!is_selected(&restored, "cleanup-taskbar"));
     }
 
     #[test]

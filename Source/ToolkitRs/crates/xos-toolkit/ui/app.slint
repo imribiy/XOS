@@ -222,6 +222,7 @@ export component AppWindow inherits Window {
                     content-height: nav-col.preferred-height;
                     nav-col := VerticalLayout {
                         width: nav-sv.visible-width;
+                        padding-right: 16px;
                         alignment: start;
                         for item in root.nav: VerticalLayout {
                             padding-bottom: 2px;

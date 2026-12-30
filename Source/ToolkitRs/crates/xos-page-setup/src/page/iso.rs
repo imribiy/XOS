@@ -22,6 +22,7 @@ use crate::logic;
 
 const BUILD_TITLE: &str = "Build an XOS ISO";
 const LOG_LINES: usize = 6;
+const GENERIC_KEY_NOTICE: &str = "Licensing notice: When a specific edition is chosen, XOS writes Microsoft's public generic setup key into autounattend.xml only to select that edition and bypass the Windows Setup product key prompt. Generic keys do not activate Windows. You are required to activate Windows with your own legally owned license or product key.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Mode {
@@ -309,7 +310,7 @@ impl SetupPage {
             source_issue: issue.as_deref(),
             has_output: s.iso.output.is_some(),
             local_account: s.iso.local,
-            user: &s.iso.user,
+            user: s.iso.user.trim(),
             free: s.iso.free,
             needed: logic::needed_bytes(s.iso.size, s.iso.updates_size, iso_is_esd(&s.iso)),
         })
@@ -349,10 +350,21 @@ impl SetupPage {
                     None
                 }
             }
-            STEP_SETUP if s.iso.local && s.iso.user.trim().is_empty() => {
-                Some("Enter a user name for the local account.".to_string())
+            STEP_SETUP => {
+                if s.iso.local {
+                    let user = s.iso.user.trim();
+                    if let Err(e) = xos_isobuild::request::check_user_name(user) {
+                        return Some(e.to_string());
+                    }
+                    if let Err(e) = xos_isobuild::request::check_user_vs_computer(user, Some(&s.iso.computer_name)) {
+                        return Some(e.to_string());
+                    }
+                }
+                if !s.iso.computer_name.trim().is_empty() {
+                    return unattend::computer_name_issue(&s.iso.computer_name);
+                }
+                None
             }
-            STEP_SETUP if !s.iso.computer_name.trim().is_empty() => unattend::computer_name_issue(&s.iso.computer_name),
             STEP_ADD if features::conflict(&s.iso.features, &s.selection).is_some() => Some(
                 "Remove WSL is ticked on the Remove step. Go back to Remove and untick Remove WSL, or untick WSL here.".to_string(),
             ),
@@ -517,12 +529,15 @@ impl SetupPage {
         let mut card = Card::new(
             "iso_edition",
             "Edition",
-            "With an edition chosen, the ISO holds only that edition and Windows Setup skips the edition and product key screens. Windows activates from a digital license or a key you enter later. Keeping fewer editions makes the ISO smaller.",
+            "With an edition chosen, the ISO holds only that edition and Windows Setup skips the edition and product key screens. Keeping fewer editions makes the ISO smaller.",
         )
         .not_searchable()
-        .controls(vec![Control::combo("iso_edition", options, selected)
-            .width(360.0)
-            .enabled(enabled && !self.iso_busy(s))]);
+        .controls(vec![
+            Control::combo("iso_edition", options, selected)
+                .width(360.0)
+                .enabled(enabled && !self.iso_busy(s)),
+        ])
+        .controls(vec![Control::muted(GENERIC_KEY_NOTICE)]);
         if choosing {
             let names: Vec<String> = iso
                 .info
@@ -534,7 +549,22 @@ impl SetupPage {
             } else {
                 Control::muted(format!("Kept: {}", names.join(", ")))
             }]);
+            if names.len() > 1 {
+                card = card.controls(vec![Control::label(format!(
+                    "All {} kept editions will be serviced one by one, which multiplies the build time.",
+                    names.len()
+                ))
+                .tone(Tone::Orange)]);
+            }
             card = card.actions(vec![Control::button("iso_keep", "Choose editions...", BtnStyle::Action).enabled(!self.iso_busy(s))]);
+        } else if let Some(info) = &iso.info {
+            if info.editions.len() > 1 && selected as usize == info.editions.len() {
+                card = card.controls(vec![Control::label(format!(
+                    "All {} editions will be serviced one by one, which can take 45 minutes or more. Pick a single edition above for a much faster build.",
+                    info.editions.len()
+                ))
+                .tone(Tone::Orange)]);
+            }
         }
         card
     }
@@ -559,7 +589,7 @@ impl SetupPage {
     pub(super) fn model_iso_setup(&self, s: &State) -> Card {
         let iso = &s.iso;
         let editable = !self.iso_busy(s);
-        Card::new(
+        let mut card = Card::new(
             "iso_setup",
             "Windows Setup",
             "What Windows Setup asks for on the installed PC. The disk to install to is always chosen during Setup; the ISO never wipes a disk by itself.",
@@ -575,9 +605,19 @@ impl SetupPage {
             Control::label("User name"),
             Control::text_input("iso_user", iso.user.clone(), "User name")
                 .width(220.0)
+                .max_len(20)
                 .enabled(editable && iso.local),
-        ]))
-        .row(Row::new(vec![
+        ]));
+        if iso.local && !iso.user.is_empty() {
+            let user_err = xos_isobuild::request::check_user_name(iso.user.trim())
+                .and_then(|()| xos_isobuild::request::check_user_vs_computer(iso.user.trim(), Some(&iso.computer_name)))
+                .err()
+                .map(|e| e.to_string());
+            if let Some(issue) = user_err {
+                card = card.controls(vec![Control::label(issue).tone(Tone::Red)]);
+            }
+        }
+        card.row(Row::new(vec![
             Control::label("Password"),
             Control::text_input("iso_pass", iso.password.clone(), "Password (can be empty)")
                 .width(220.0)
@@ -909,7 +949,7 @@ impl SetupPage {
         let mut card = Card::new(
             "iso_output",
             "Output",
-            "The ISO file to write. XOS never writes to a USB drive; use a tool such as Rufus to put the ISO on one.",
+            "The ISO file to write. XOS never writes to a USB drive; use a tool such as Rufus to put the ISO on one. In Rufus, uncheck all options in its Windows User Experience popup so it does not replace XOS's setup answer file.",
         )
         .not_searchable();
         card = card.controls(vec![match &iso.output {
@@ -953,11 +993,12 @@ impl SetupPage {
         let mut card = Card::new(
             "iso_build",
             BUILD_TITLE,
-            "Writes the ISO with the choices of the earlier steps.Keep XOS open until the build finishes; it can take a long time.",
+            "Writes the ISO with the choices of the earlier steps. Keep XOS open until the build finishes; it can take a long time.",
         )
         .badge_opt(badge)
         .not_searchable()
-        .full_width();
+        .full_width()
+        .controls(vec![Control::muted(GENERIC_KEY_NOTICE)]);
         if iso.building {
             let text = if iso.cancelling {
                 "Cancelling...".to_string()
@@ -1138,6 +1179,9 @@ impl SetupPage {
                 .find(|e| e.index == i)
                 .map(|e| e.name.clone())
                 .unwrap_or_default(),
+            (Some(info), None) if info.editions.len() > 1 => {
+                format!("All {} editions (Windows Setup asks; servicing every edition takes much longer)", info.editions.len())
+            }
             _ => "Windows Setup asks".to_string(),
         };
         let yes = |on: bool| if on { "yes" } else { "no" };
@@ -1244,7 +1288,7 @@ impl SetupPage {
         req.options = logic::ordered_options(conf, &s.selection);
         req.local_account = iso
             .local
-            .then(|| LocalAccount { user: iso.user.clone(), password: iso.password.clone() });
+            .then(|| LocalAccount { user: iso.user.trim().to_string(), password: iso.password.clone() });
         req.bypass_hardware = iso.bypass;
         req.skip_oobe = iso.oobe.then(|| SkipOobe {
             input_locale: iso.keyboard.trim().to_string(),
@@ -1370,7 +1414,7 @@ impl SetupPage {
         let (text, icon) = match &outcome {
             Outcome::Done(s) => {
                 let mut t = format!(
-                    "The XOS ISO was written.\n\n{}\n{}, built in {}.",
+                    "The XOS ISO was written.\n\n{}\n{}, built in {}.\n\nIf you write this ISO to USB with Rufus, uncheck all options in Rufus's Windows User Experience popup so it does not replace XOS's setup answer file.",
                     s.output_iso.display(),
                     logic::format_size(s.size_bytes),
                     logic::format_duration(s.elapsed_secs)
@@ -1448,6 +1492,7 @@ impl SetupPage {
         self.set_busy(host, None);
         match loaded {
             Ok(conf) => {
+                *self.payload_cache.lock().unwrap() = None;
                 self.update(|s| {
                     s.source = source;
                     s.file_name = file_name;
@@ -1475,6 +1520,12 @@ impl SetupPage {
         match (event.control.as_str(), &event.kind) {
             ("mode", EventKind::Select(i)) => {
                 let iso = *i == 1;
+                let snap = self.snapshot();
+                let prev_known = if !iso && !snap.selection_touched && snap.kind != xos_playbook::host::ApplyKind::Install {
+                    self.prev_known_options_for(&snap.source, snap.applied.as_ref())
+                } else {
+                    None
+                };
                 self.update(|s| {
                     s.mode = if iso { Mode::Iso } else { Mode::Install };
                     if !s.selection_touched {
@@ -1482,11 +1533,17 @@ impl SetupPage {
                             s.selection = if iso {
                                 logic::initial_selection(conf)
                             } else {
-                                logic::initial_selection_for(conf, s.kind)
+                                logic::initial_selection_from_state(
+                                    conf,
+                                    s.kind,
+                                    s.applied.as_ref().map(|a| a.options.as_slice()),
+                                    prev_known.as_deref(),
+                                )
                             };
                         }
                     }
                 });
+                self.refresh_delta_preview();
                 host.publish(self.model());
             }
             ("iso_back", EventKind::Click) => {

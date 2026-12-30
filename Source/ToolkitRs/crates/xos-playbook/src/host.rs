@@ -38,12 +38,24 @@ impl Preflight {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum ApplyMode {
+    #[default]
+    Auto,
+    Full,
+    Delta {
+        from_version: String,
+        prev_options: Vec<String>,
+    },
+}
+
 #[derive(Debug, Clone)]
 pub struct ApplyRequest {
     pub source: PayloadSource,
     pub options: Vec<String>,
     pub reboot: bool,
     pub skip_security_gate: bool,
+    pub mode: ApplyMode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -406,6 +418,31 @@ fn source_label(source: &PayloadSource) -> String {
     }
 }
 
+pub fn resolve_apply_mode(
+    mode: &ApplyMode,
+    installed: Option<&AppliedState>,
+    target_version: &str,
+) -> (Option<String>, Vec<String>) {
+    match mode {
+        ApplyMode::Full => (None, Vec::new()),
+        ApplyMode::Delta {
+            from_version,
+            prev_options,
+        } => (Some(from_version.clone()), prev_options.clone()),
+        ApplyMode::Auto => match installed {
+            Some(st)
+                if !st.version.is_empty()
+                    && !st.options.is_empty()
+                    && !target_version.is_empty()
+                    && state::compare_versions(&st.version, target_version) == std::cmp::Ordering::Less =>
+            {
+                (Some(st.version.clone()), st.options.clone())
+            }
+            _ => (None, Vec::new()),
+        },
+    }
+}
+
 pub fn prepare_run_dir(req: &ApplyRequest, user: identity::UserInfo) -> Result<(PathBuf, String)> {
     let root = playbook_root();
     let mut stamp = run_stamp();
@@ -417,6 +454,12 @@ pub fn prepare_run_dir(req: &ApplyRequest, user: identity::UserInfo) -> Result<(
         n += 1;
     }
     payload::extract_to(&req.source, &dir)?;
+    let target_version = std::fs::read(dir.join("playbook.conf"))
+        .ok()
+        .and_then(|b| crate::conf::parse_conf(&b).ok())
+        .map(|c| c.version)
+        .unwrap_or_default();
+    let (delta_from, prev_options) = resolve_apply_mode(&req.mode, state::read_state().as_ref(), &target_version);
     let exe = std::env::current_exe().context("locating the running XOS")?;
     std::fs::copy(&exe, dir.join(runner::RUNNER_EXE)).context("copying the runner executable")?;
     let task_name = tasksched::task_name_for(&stamp);
@@ -428,6 +471,8 @@ pub fn prepare_run_dir(req: &ApplyRequest, user: identity::UserInfo) -> Result<(
         source: source_label(&req.source),
         task_name,
         skip_security_gate: req.skip_security_gate,
+        delta_from,
+        prev_options,
     };
     std::fs::write(dir.join(runner::RUN_JSON), serde_json::to_string_pretty(&cfg)?)?;
     Ok((dir, cfg.task_name))
@@ -569,5 +614,45 @@ mod tests {
         };
         assert!(!p.passed(false));
         assert!(p.passed(true));
+    }
+
+    #[test]
+    fn resolve_apply_mode_cases() {
+        let installed = AppliedState {
+            version: "0.830".into(),
+            unique_id: String::new(),
+            options: vec!["opt-a".into()],
+            result: "Playbook complete".into(),
+            applied_utc: String::new(),
+            engine: String::new(),
+            run_dir: String::new(),
+        };
+        assert_eq!(
+            resolve_apply_mode(&ApplyMode::Auto, Some(&installed), "0.831"),
+            (Some("0.830".into()), vec!["opt-a".into()])
+        );
+        assert_eq!(
+            resolve_apply_mode(&ApplyMode::Auto, Some(&installed), "0.830"),
+            (None, Vec::new())
+        );
+        assert_eq!(
+            resolve_apply_mode(&ApplyMode::Auto, None, "0.831"),
+            (None, Vec::new())
+        );
+        assert_eq!(
+            resolve_apply_mode(&ApplyMode::Full, Some(&installed), "0.831"),
+            (None, Vec::new())
+        );
+        assert_eq!(
+            resolve_apply_mode(
+                &ApplyMode::Delta {
+                    from_version: "0.829".into(),
+                    prev_options: vec!["opt-b".into()],
+                },
+                None,
+                "0.831"
+            ),
+            (Some("0.829".into()), vec!["opt-b".into()])
+        );
     }
 }

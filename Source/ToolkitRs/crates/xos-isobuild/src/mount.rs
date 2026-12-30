@@ -8,20 +8,22 @@ use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, HANDLE};
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, GetDriveTypeW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 use windows::Win32::Storage::Vhd::{
     AttachVirtualDisk, DetachVirtualDisk, GetVirtualDiskPhysicalPath, OpenVirtualDisk,
     ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY, DETACH_VIRTUAL_DISK_FLAG_NONE, OPEN_VIRTUAL_DISK_FLAG_NONE,
-    VIRTUAL_DISK_ACCESS_ATTACH_RO, VIRTUAL_DISK_ACCESS_DETACH, VIRTUAL_STORAGE_TYPE,
-    VIRTUAL_STORAGE_TYPE_DEVICE_ISO, VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT,
+    VIRTUAL_DISK_ACCESS_ATTACH_RO, VIRTUAL_DISK_ACCESS_DETACH, VIRTUAL_DISK_ACCESS_GET_INFO,
+    VIRTUAL_STORAGE_TYPE, VIRTUAL_STORAGE_TYPE_DEVICE_ISO, VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT,
 };
 use windows::Win32::System::IO::DeviceIoControl;
 
 const DRIVE_CDROM: u32 = 5;
 const IOCTL_STORAGE_GET_DEVICE_NUMBER: u32 = 0x002D_1080;
+const MOUNT_ATTACH_TIMEOUT: Duration = Duration::from_secs(20);
+const MOUNT_ROOT_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct EditionInfo {
@@ -44,19 +46,26 @@ pub struct IsoMount {
     root: PathBuf,
 }
 
+unsafe impl Send for IsoMount {}
+
 impl IsoMount {
     pub fn attach(iso: &Path) -> Result<IsoMount> {
+        Self::attach_logged(&Ctx::detached(), iso)
+    }
+
+    pub fn attach_logged(ctx: &Ctx, iso: &Path) -> Result<IsoMount> {
         let wide_path = wide(&iso.to_string_lossy());
         let storage = VIRTUAL_STORAGE_TYPE {
             DeviceId: VIRTUAL_STORAGE_TYPE_DEVICE_ISO,
             VendorId: VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT,
         };
         let mut handle = HANDLE::default();
+        ctx.log(&format!("Opening virtual disk for {}", iso.display()));
         let rc = unsafe {
             OpenVirtualDisk(
                 &storage,
                 PCWSTR(wide_path.as_ptr()),
-                VIRTUAL_DISK_ACCESS_ATTACH_RO | VIRTUAL_DISK_ACCESS_DETACH,
+                VIRTUAL_DISK_ACCESS_ATTACH_RO | VIRTUAL_DISK_ACCESS_DETACH | VIRTUAL_DISK_ACCESS_GET_INFO,
                 OPEN_VIRTUAL_DISK_FLAG_NONE,
                 None,
                 &mut handle,
@@ -65,6 +74,7 @@ impl IsoMount {
         if rc.0 != 0 {
             bail!("The ISO {} could not be opened for mounting (error 0x{:08X}).", iso.display(), rc.0);
         }
+        ctx.log("Attaching virtual disk (read-only)...");
         let rc = unsafe { AttachVirtualDisk(handle, None, ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY, 0, None, None) };
         if rc.0 != 0 {
             unsafe {
@@ -72,8 +82,9 @@ impl IsoMount {
             }
             bail!("The ISO {} could not be mounted (error 0x{:08X}).", iso.display(), rc.0);
         }
+        ctx.log("Virtual disk attached; waiting for drive letter...");
         let mut mount = IsoMount { handle, root: PathBuf::new() };
-        match mount.find_root() {
+        match mount.find_root(ctx) {
             Ok(root) => {
                 mount.root = root;
                 Ok(mount)
@@ -82,11 +93,22 @@ impl IsoMount {
         }
     }
 
+    pub fn attach_with_timeout(ctx: &Ctx, iso: &Path) -> Result<IsoMount> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let iso_owned = iso.to_path_buf();
+        let thread_ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let res = Self::attach_logged(&thread_ctx, &iso_owned);
+            let _ = tx.send(res);
+        });
+        wait_for_mount(ctx, rx, MOUNT_ATTACH_TIMEOUT + MOUNT_ROOT_TIMEOUT)
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }
 
-    fn find_root(&self) -> Result<PathBuf> {
+    fn find_root(&self, ctx: &Ctx) -> Result<PathBuf> {
         let mut size = 520u32;
         let mut buf = vec![0u16; 260];
         let rc = unsafe {
@@ -99,8 +121,9 @@ impl IsoMount {
         let phys = String::from_utf16_lossy(&buf[..len]);
         let digits: String = phys.chars().rev().take_while(|c| c.is_ascii_digit()).collect::<Vec<_>>().into_iter().rev().collect();
         let number: u32 = digits.parse().map_err(|_| anyhow!("Unexpected device path '{}' for the mounted ISO.", phys))?;
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + MOUNT_ROOT_TIMEOUT;
         loop {
+            ctx.check_cancel()?;
             for letter in b'A'..=b'Z' {
                 let root = format!("{}:\\", letter as char);
                 let w = wide(&root);
@@ -112,9 +135,27 @@ impl IsoMount {
                 }
             }
             if Instant::now() > deadline {
-                bail!("The mounted ISO did not get a drive letter within 30 seconds.");
+                bail!("The mounted ISO did not get a drive letter within {} seconds.", MOUNT_ROOT_TIMEOUT.as_secs());
             }
             std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+}
+
+fn wait_for_mount<T>(ctx: &Ctx, rx: std::sync::mpsc::Receiver<Result<T>>, timeout: Duration) -> Result<T> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        ctx.check_cancel()?;
+        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+            bail!("Windows took more than {} seconds to mount the ISO.", timeout.as_secs());
+        };
+        let step = remaining.min(Duration::from_millis(250));
+        match rx.recv_timeout(step) {
+            Ok(res) => return res,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                bail!("ISO mount thread stopped unexpectedly.")
+            }
         }
     }
 }
@@ -133,7 +174,7 @@ fn device_number(letter: char) -> Option<u32> {
     unsafe {
         let h = CreateFileW(
             PCWSTR(path.as_ptr()),
-            GENERIC_READ.0,
+            0,
             FILE_SHARE_READ | FILE_SHARE_WRITE,
             None,
             OPEN_EXISTING,
@@ -209,16 +250,42 @@ fn start_value(service: &str) -> Option<u32> {
         .ok()
 }
 
+const MOUNT_SERVICES: &[&str] = &["vdrvroot", "vhdmp", "cdrom"];
+
+pub fn disabled_mount_services() -> Vec<&'static str> {
+    MOUNT_SERVICES
+        .iter()
+        .copied()
+        .filter(|s| start_value(s) == Some(4))
+        .collect()
+}
+
 pub fn mounting_disabled() -> bool {
-    ["vdrvroot", "cdrom", "udfs"].iter().any(|s| start_value(s) == Some(4))
+    !disabled_mount_services().is_empty()
+}
+
+fn has_image_file(root: &Path) -> bool {
+    ["install.wim", "install.esd"]
+        .iter()
+        .any(|name| root.join("sources").join(name).is_file())
+}
+
+fn no_mount_message_for(disabled: &[&str], detail: &str) -> String {
+    if disabled.is_empty() {
+        return format!("Windows could not open the ISO ({detail}) and 7-Zip is not installed. Install 7-Zip from the App Installer, or check that the file is a valid Windows ISO.");
+    }
+    let has_ui_services = disabled.iter().any(|&s| s == "vdrvroot" || s == "cdrom");
+    let has_vhdmp = disabled.contains(&"vhdmp");
+    match (has_ui_services, has_vhdmp) {
+        (true, false) => "Windows cannot open ISO files on this PC because ISO mounting is turned off. Turn on Microsoft Virtual Drive Enumerator and CD-ROM Drive in XOS > Services (Virtual Disk) and restart, or install 7-Zip from the App Installer.".to_string(),
+        (true, true) => "Windows cannot open ISO files on this PC because ISO mounting is turned off (also disabled: vhdmp). Turn on Microsoft Virtual Drive Enumerator and CD-ROM Drive in XOS > Services (Virtual Disk), re-enable vhdmp and restart, or install 7-Zip from the App Installer.".to_string(),
+        (false, true) => "Windows cannot open ISO files on this PC because the Microsoft Virtual Hard Disk driver (vhdmp) is disabled. Re-enable vhdmp and restart, or install 7-Zip from the App Installer.".to_string(),
+        (false, false) => format!("Windows cannot open ISO files on this PC because ISO mounting is disabled ({}). Re-enable those services and restart, or install 7-Zip from the App Installer.", disabled.join(", ")),
+    }
 }
 
 fn no_mount_message(detail: &str) -> String {
-    if mounting_disabled() {
-        "Windows cannot open ISO files on this PC because ISO mounting is turned off. Turn on Microsoft Virtual Drive Enumerator and CD-ROM Drive in XOS > Services (Virtual Disk) and restart, or install 7-Zip from the App Installer.".to_string()
-    } else {
-        format!("Windows could not open the ISO ({detail}) and 7-Zip is not installed. Install 7-Zip from the App Installer, or check that the file is a valid Windows ISO.")
-    }
+    no_mount_message_for(&disabled_mount_services(), detail)
 }
 
 fn extract_with_7z(ctx: &Ctx, sevenzip: &Path, iso: &Path, dest: &Path, members: &[&str]) -> Result<()> {
@@ -290,26 +357,48 @@ impl Source {
         if path.is_dir() {
             return Ok(Source { root: path.to_path_buf(), extracted: false, _mount: None, cleanup: None });
         }
-        let mount_error = match IsoMount::attach(path) {
-            Ok(m) => {
-                ctx.log(&format!("ISO mounted at {}", m.root().display()));
-                let root = m.root().to_path_buf();
-                return Ok(Source { root, extracted: false, _mount: Some(m), cleanup: None });
+        let disabled = disabled_mount_services();
+        let mount_error = if !disabled.is_empty() {
+            let msg = format!("ISO mounting is disabled (Start=4 for: {}).", disabled.join(", "));
+            ctx.log(&msg);
+            anyhow!("{msg}")
+        } else {
+            match IsoMount::attach_with_timeout(ctx, path) {
+                Ok(m) => {
+                    let root = m.root().to_path_buf();
+                    ctx.log(&format!("ISO mounted at {}", root.display()));
+                    if has_image_file(&root) {
+                        return Ok(Source { root, extracted: false, _mount: Some(m), cleanup: None });
+                    }
+                    drop(m);
+                    let msg = format!(
+                        "The mounted ISO at {} has no sources\\install.wim or sources\\install.esd.",
+                        root.display()
+                    );
+                    ctx.log(&msg);
+                    anyhow!("{msg}")
+                }
+                Err(e) if dism::is_cancelled(&e) => return Err(e),
+                Err(e) => {
+                    ctx.log(&format!("ISO mount failed: {e}"));
+                    e
+                }
             }
-            Err(e) => e,
         };
-        ctx.log(&format!("ISO mount failed: {mount_error}"));
         let Some(sevenzip) = find_7z() else {
             bail!("{}", no_mount_message(&mount_error.to_string()));
         };
-        ctx.log("Falling back to 7-Zip extraction.");
+        ctx.log(&format!("Falling back to 7-Zip extraction ({}).", sevenzip.display()));
         match mode {
             OpenMode::Full(dest) => {
                 extract_with_7z(ctx, &sevenzip, path, &dest, &[])?;
                 Ok(Source { root: dest, extracted: true, _mount: None, cleanup: None })
             }
             OpenMode::ImageOnly(dest) => {
-                extract_with_7z(ctx, &sevenzip, path, &dest, &["sources\\install.wim", "sources\\install.esd"])?;
+                if let Err(e) = extract_with_7z(ctx, &sevenzip, path, &dest, &["sources\\install.wim", "sources\\install.esd"]) {
+                    let _ = std::fs::remove_dir_all(&dest);
+                    return Err(e);
+                }
                 Ok(Source { root: dest.clone(), extracted: false, _mount: None, cleanup: Some(dest) })
             }
         }
@@ -407,5 +496,95 @@ mod tests {
         assert!(!is_enablement_base_build(22631));
         assert!(!is_enablement_base_build(26200));
         assert!(!is_enablement_base_build(26300));
+    }
+
+    #[test]
+    fn detects_image_file_in_sources() {
+        let stamp = chrono::Local::now().timestamp_nanos_opt().unwrap_or(0);
+        let dir = TempDir(std::env::temp_dir().join(format!("XOS-MountTest-{}-{}", std::process::id(), stamp)));
+        let sources = dir.0.join("sources");
+        std::fs::create_dir_all(&sources).unwrap();
+        assert!(!has_image_file(&dir.0));
+        std::fs::write(sources.join("boot.wim"), b"x").unwrap();
+        assert!(!has_image_file(&dir.0));
+        std::fs::write(sources.join("install.wim"), b"x").unwrap();
+        assert!(has_image_file(&dir.0));
+        std::fs::remove_file(sources.join("install.wim")).unwrap();
+        std::fs::write(sources.join("install.esd"), b"x").unwrap();
+        assert!(has_image_file(&dir.0));
+    }
+
+    #[test]
+    fn wait_for_mount_handles_result_timeout_and_cancel() {
+        let ctx = Ctx::detached();
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send(Ok(42u32)).unwrap();
+        assert_eq!(wait_for_mount(&ctx, rx, Duration::from_secs(1)).unwrap(), 42);
+
+        let (tx, rx) = std::sync::mpsc::channel::<Result<u32>>();
+        tx.send(Err(anyhow!("boom"))).unwrap();
+        assert!(wait_for_mount(&ctx, rx, Duration::from_secs(1)).unwrap_err().to_string().contains("boom"));
+
+        let (_tx, rx) = std::sync::mpsc::channel::<Result<u32>>();
+        let err = wait_for_mount(&ctx, rx, Duration::from_millis(50)).unwrap_err();
+        assert!(err.to_string().contains("mount the ISO"));
+
+        let (_tx, rx) = std::sync::mpsc::channel::<Result<u32>>();
+        ctx.cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+        let err = wait_for_mount(&ctx, rx, Duration::from_secs(5)).unwrap_err();
+        assert!(dism::is_cancelled(&err));
+    }
+
+    #[test]
+    fn no_mount_message_names_vhdmp_when_disabled() {
+        let generic = no_mount_message_for(&[], "boom");
+        assert!(generic.contains("boom"));
+        assert!(!generic.contains("vhdmp"));
+
+        let cdrom_only = no_mount_message_for(&["cdrom"], "ignored");
+        assert!(cdrom_only.contains("XOS > Services (Virtual Disk)"));
+        assert!(!cdrom_only.contains("vhdmp"));
+
+        let vhdmp_only = no_mount_message_for(&["vhdmp"], "ignored");
+        assert!(vhdmp_only.contains("vhdmp"));
+        assert!(!vhdmp_only.contains("XOS > Services (Virtual Disk)"));
+
+        let both = no_mount_message_for(&["cdrom", "vhdmp"], "ignored");
+        assert!(both.contains("XOS > Services (Virtual Disk)"));
+        assert!(both.contains("vhdmp"));
+    }
+
+    #[test]
+    fn mount_services_are_not_disabled_by_default() {
+        let tsv = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/XOS-ServiceDefaults.tsv"),
+        )
+        .expect("XOS-ServiceDefaults.tsv");
+        for &svc in MOUNT_SERVICES {
+            let (start, overrides) = tsv
+                .lines()
+                .filter_map(|line| {
+                    let mut cols = line.split('\t');
+                    let name = cols.next()?;
+                    let start = cols.next()?;
+                    let overrides = cols.next().unwrap_or("");
+                    name.eq_ignore_ascii_case(svc)
+                        .then(|| start.trim().parse::<u32>().ok().map(|s| (s, overrides)))
+                        .flatten()
+                })
+                .next()
+                .unwrap_or_else(|| panic!("{svc} missing from XOS-ServiceDefaults.tsv"));
+            assert_ne!(start, 4, "{svc} has stock Start=4 and must not be in MOUNT_SERVICES");
+            for token in overrides.split([',', ';', ' ']).filter(|t| !t.is_empty()) {
+                if let Some((_, val)) = token.rsplit_once(':') {
+                    if let Ok(ovr) = val.trim().parse::<u32>() {
+                        assert_ne!(
+                            ovr, 4,
+                            "{svc} has stock override {token} with Start=4 and must not be in MOUNT_SERVICES"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

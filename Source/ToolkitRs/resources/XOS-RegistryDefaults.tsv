@@ -8,9 +8,21 @@ HKCU\Control Panel\Mouse	MouseThreshold2	sz	10	*
 HKCU\Control Panel\Accessibility\StickyKeys	Flags	sz	510	*
 HKCU\Control Panel\Accessibility\ToggleKeys	Flags	sz	62	*
 HKCU\Control Panel\Accessibility\MouseKeys	Flags	sz	62	*
-HKCU\Control Panel\Accessibility\HighContrast	Flags	sz	126	*
+HKCU\Control Panel\Accessibility\HighContrast	Flags	sz	126	19045,22631
+HKCU\Control Panel\Accessibility\HighContrast	Flags	sz	98	26200,26300
 HKCU\Control Panel\Accessibility\Keyboard Response	Flags	sz	126	*
 HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile	NetworkThrottlingIndex	dword	10	*
+HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile	SystemResponsiveness	dword	20	*
+HKLM\SYSTEM\CurrentControlSet\Control\Diagnostics\Performance	DisableDiagnosticTracing	dword	0	*
+HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\Consent	DefaultConsent	dword	4	*
+HKCU\SOFTWARE\Microsoft\InputPersonalization\TrainedDataStore	HarvestContacts	dword	1	*
+HKCU\SOFTWARE\Microsoft\InputPersonalization	RestrictImplicitInkCollection	dword	0	*
+HKCU\SOFTWARE\Microsoft\InputPersonalization	RestrictImplicitTextCollection	dword	0	*
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching	SearchOrderConfig	dword	1	*
+HKLM\SOFTWARE\Microsoft\FTH	Enabled	dword	1	*
+HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize	SystemUsesLightTheme	dword	1	*
+HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize	AppsUseLightTheme	dword	1	*
+HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search	SearchboxTaskbarMode	dword	2	22631,26200,26300
 HKLM\SYSTEM\CurrentControlSet\Control\FileSystem	LongPathsEnabled	dword	0	*
 HKLM\SYSTEM\CurrentControlSet\Control	SvcHostSplitThresholdInKB	dword	3670016	*
 HKLM\SYSTEM\CurrentControlSet\Control	WaitToKillServiceTimeout	sz	5000	*

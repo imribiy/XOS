@@ -332,6 +332,7 @@ if ($isWin11) {
 
     Set-RegistryBatch -Path "\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration" -Properties @{
         "IsResumeAllowed" = 0
+        "IsOneDriveResumeAllowed" = 0
     }
 
     if (-not $isServer -and !(Get-Process explorer -ErrorAction SilentlyContinue)) {

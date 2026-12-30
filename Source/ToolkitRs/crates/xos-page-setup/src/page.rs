@@ -58,14 +58,20 @@ struct State {
     report: Option<IsoReport>,
     update_status: Option<(String, Tone)>,
     drift_has_provenance: bool,
+    drift_applied_build: Option<u64>,
     drift_user_sid: String,
     drift_total: usize,
     drift_items: Vec<DriftItem>,
+    delta_preview: Option<xos_playbook::delta::DeltaPlanResult>,
+    force_full: bool,
 }
+
+type CachedPayload = (String, xos_playbook::LoadedPlaybook, Option<xos_playbook::delta::DeltaManifest>);
 
 pub struct SetupPage {
     check_updates: fn() -> Result<&'static str, String>,
     state: Mutex<State>,
+    payload_cache: Mutex<Option<CachedPayload>>,
     run: Mutex<Option<RunHandle>>,
     build: Mutex<Option<Arc<BuildHandle>>>,
 }
@@ -103,15 +109,43 @@ fn log_drift_details(items: &[DriftItem]) {
     }
 }
 
+fn source_cache_key(source: &PayloadSource) -> String {
+    match source {
+        PayloadSource::Embedded => "embedded".to_string(),
+        PayloadSource::Folder(dir) => format!("folder:{}", dir.display()),
+        PayloadSource::Apbx(path) => format!("apbx:{}", path.display()),
+    }
+}
+
+fn load_payload_and_manifest(
+    source: &PayloadSource,
+) -> anyhow::Result<(xos_playbook::LoadedPlaybook, Option<xos_playbook::delta::DeltaManifest>)> {
+    match source {
+        PayloadSource::Embedded => Ok((
+            xos_playbook::load_embedded()?,
+            xos_playbook::delta::load_embedded_delta_manifest(),
+        )),
+        PayloadSource::Folder(dir) => Ok((
+            xos_playbook::load(dir)?,
+            xos_playbook::delta::load_delta_manifest(dir),
+        )),
+        PayloadSource::Apbx(_) => {
+            let dir = unique_probe_dir();
+            let outcome = xos_playbook::extract_to(source, &dir).and_then(|_| {
+                let loaded = xos_playbook::load(&dir)?;
+                let manifest = xos_playbook::delta::load_delta_manifest(&dir);
+                Ok((loaded, manifest))
+            });
+            let _ = std::fs::remove_dir_all(&dir);
+            outcome
+        }
+    }
+}
+
 pub(crate) fn read_conf(source: &PayloadSource) -> anyhow::Result<PlaybookConf> {
     match source {
         PayloadSource::Embedded => xos_playbook::embedded_conf(),
-        other => {
-            let dir = unique_probe_dir();
-            let outcome = xos_playbook::extract_to(other, &dir).and_then(|_| xos_playbook::load(&dir));
-            let _ = std::fs::remove_dir_all(&dir);
-            outcome.map(|loaded| loaded.conf)
-        }
+        other => load_payload_and_manifest(other).map(|(loaded, _)| loaded.conf),
     }
 }
 
@@ -184,12 +218,52 @@ impl SetupPage {
                 report: None,
                 update_status: None,
                 drift_has_provenance: false,
+                drift_applied_build: None,
                 drift_user_sid: String::new(),
                 drift_total: 0,
                 drift_items: Vec::new(),
+                delta_preview: None,
+                force_full: false,
             }),
+            payload_cache: Mutex::new(None),
             run: Mutex::new(None),
             build: Mutex::new(None),
+        }
+    }
+
+    fn cached_payload(
+        &self,
+        source: &PayloadSource,
+    ) -> anyhow::Result<(xos_playbook::LoadedPlaybook, Option<xos_playbook::delta::DeltaManifest>)> {
+        let key = source_cache_key(source);
+        {
+            let guard = self.payload_cache.lock().unwrap();
+            if let Some((k, loaded, manifest)) = guard.as_ref() {
+                if k == &key {
+                    return Ok((loaded.clone(), manifest.clone()));
+                }
+            }
+        }
+        let (loaded, manifest) = load_payload_and_manifest(source)?;
+        *self.payload_cache.lock().unwrap() = Some((key, loaded.clone(), manifest.clone()));
+        Ok((loaded, manifest))
+    }
+
+    pub(super) fn prev_known_options_for(
+        &self,
+        source: &PayloadSource,
+        applied: Option<&AppliedState>,
+    ) -> Option<Vec<String>> {
+        let from_version = applied.map(|a| a.version.as_str()).filter(|v| !v.is_empty())?;
+        let (_, manifest) = self.cached_payload(source).ok()?;
+        let manifest = manifest?;
+        let entry = manifest.entries.iter().find(|e| {
+            xos_playbook::state::compare_versions(&e.from_version, from_version) == std::cmp::Ordering::Equal
+        })?;
+        if entry.known_options.is_empty() {
+            None
+        } else {
+            Some(entry.known_options.clone())
         }
     }
 
@@ -215,14 +289,25 @@ impl SetupPage {
             return;
         }
         let source = self.snapshot().source;
-        self.apply_loaded(read_conf(&source));
+        self.apply_loaded(self.cached_payload(&source).map(|(loaded, _)| loaded.conf));
     }
 
     fn apply_loaded(&self, loaded: anyhow::Result<PlaybookConf>) {
+        let snap = self.snapshot();
+        let prev_known = if loaded.is_ok() && snap.mode == Mode::Install && snap.kind != ApplyKind::Install {
+            self.prev_known_options_for(&snap.source, snap.applied.as_ref())
+        } else {
+            None
+        };
         self.update(|s| match loaded {
             Ok(conf) => {
                 s.selection = if s.mode == Mode::Install {
-                    logic::initial_selection_for(&conf, s.kind)
+                    logic::initial_selection_from_state(
+                        &conf,
+                        s.kind,
+                        s.applied.as_ref().map(|a| a.options.as_slice()),
+                        prev_known.as_deref(),
+                    )
                 } else {
                     logic::initial_selection(&conf)
                 };
@@ -239,25 +324,70 @@ impl SetupPage {
         });
     }
 
+    fn refresh_delta_preview(&self) {
+        let snap = self.snapshot();
+        if snap.kind != ApplyKind::Upgrade || snap.mode != Mode::Install {
+            self.update(|s| s.delta_preview = None);
+            return;
+        }
+        let preview = match (&snap.applied, &snap.conf) {
+            (Some(a), Some(conf)) if !a.version.is_empty() && !a.options.is_empty() => {
+                let new_options = logic::ordered_options(conf, &snap.selection);
+                let build = Some(xos_sys::get_windows_build_number() as u64);
+                match self.cached_payload(&snap.source) {
+                    Ok((loaded, Some(manifest))) => Some(xos_playbook::delta::make_delta_plan(
+                        &loaded,
+                        &manifest,
+                        &a.version,
+                        &a.options,
+                        &new_options,
+                        build,
+                    )),
+                    Ok((_, None)) => Some(xos_playbook::delta::DeltaPlanResult::FallbackFull {
+                        reason: format!(
+                            "playbook has no delta manifest ({})",
+                            xos_playbook::delta::DELTA_MANIFEST_REL
+                        ),
+                    }),
+                    Err(e) => Some(xos_playbook::delta::DeltaPlanResult::FallbackFull {
+                        reason: e.to_string(),
+                    }),
+                }
+            }
+            _ => Some(xos_playbook::delta::DeltaPlanResult::FallbackFull {
+                reason: "previous playbook version or options were not recorded".to_string(),
+            }),
+        };
+        self.update(|s| s.delta_preview = preview);
+    }
+
     fn recheck(&self) {
-        let conf = self.snapshot().conf;
+        let snap = self.snapshot();
+        let conf = snap.conf;
         let installed = detect::refresh();
         let applied = host::applied_state();
         let (kind, preflight) = match &conf {
             Some(c) => (host::apply_kind(c), Some(host::preflight(c))),
             None => (ApplyKind::Install, None),
         };
-        let (drift_has_provenance, drift_user_sid, drift_total, drift_items) = if installed {
+        let prev_known = if kind != ApplyKind::Install {
+            self.prev_known_options_for(&snap.source, applied.as_ref())
+        } else {
+            None
+        };
+        let (drift_has_provenance, drift_applied_build, drift_user_sid, drift_total, drift_items) = if installed {
             match xos_playbook::read_provenance() {
                 Some(prov) => {
                     let total = prov
                         .settings
                         .iter()
                         .filter(|s| !xos_playbook::is_excluded_setting(&s.path, &s.value))
-                        .count();
+                        .count()
+                        + xos_playbook::tracked_extra_count(&prov);
                     if total == 0 {
-                        (false, String::new(), 0, Vec::new())
+                        (false, None, String::new(), 0, Vec::new())
                     } else {
+                        let applied_build = prov.applied_build;
                         let sid = prov.user_sid.clone();
                         let items = xos_playbook::check_drift(&prov);
                         log::log(&format!(
@@ -266,30 +396,40 @@ impl SetupPage {
                             total
                         ));
                         log_drift_details(&items);
-                        (true, sid, total, items)
+                        (true, applied_build, sid, total, items)
                     }
                 }
-                _ => (false, String::new(), 0, Vec::new()),
+                _ => (false, None, String::new(), 0, Vec::new()),
             }
         } else {
-            (false, String::new(), 0, Vec::new())
+            (false, None, String::new(), 0, Vec::new())
         };
         self.update(|s| {
             s.installed = installed;
             s.applied = applied;
             s.kind = kind;
+            if kind != ApplyKind::Upgrade {
+                s.force_full = false;
+            }
             if !s.selection_touched && s.mode == Mode::Install {
                 if let Some(conf) = &s.conf {
-                    s.selection = logic::initial_selection_for(conf, kind);
+                    s.selection = logic::initial_selection_from_state(
+                        conf,
+                        kind,
+                        s.applied.as_ref().map(|a| a.options.as_slice()),
+                        prev_known.as_deref(),
+                    );
                 }
             }
             s.preflight = preflight;
             s.checking = false;
             s.drift_has_provenance = drift_has_provenance;
+            s.drift_applied_build = drift_applied_build;
             s.drift_user_sid = drift_user_sid;
             s.drift_total = drift_total;
             s.drift_items = drift_items;
         });
+        self.refresh_delta_preview();
     }
 
     fn reload(&self, host: &dyn Host) {
@@ -374,11 +514,20 @@ impl SetupPage {
         let mut card = Card::new(
             "drift",
             "Settings Drift",
-            "Checks whether Windows Update or other changes altered your applied XOS registry settings, and repairs reverted or missing items without re-running the full playbook.",
+            "Checks whether Windows Update or other changes altered your applied XOS registry, boot or service settings, and repairs reverted or missing items without re-running the full playbook.",
         )
         .badge(badge)
         .not_searchable()
         .full_width();
+        let live_build = xos_sys::get_windows_build_number() as u64;
+        if let Some(applied_build) = s.drift_applied_build {
+            if live_build > applied_build {
+                card = card.controls(vec![Control::label(format!(
+                    "Windows upgraded from build {applied_build} to {live_build}. Feature upgrades also reset scheduled tasks and reinstall inbox apps; re-run XOS Setup below to restore everything cleanly, or use Repair Drifted for registry, boot and service settings."
+                ))
+                .tone(Tone::Orange)]);
+            }
+        }
         if !s.drift_has_provenance || s.drift_total == 0 {
             card = card.controls(vec![Control::muted(
                 "No per-setting baseline is recorded for this install yet. Use the Toolkit pages for individual settings, or re-apply the playbook below to record a baseline.",
@@ -569,7 +718,11 @@ impl SetupPage {
 
     fn model_install(&self, s: &State) -> Card {
         let reason = logic::block_reason(s.preflight.as_ref(), s.conf.is_some(), self.iso_busy(s));
-        let label = logic::button_label(s.kind);
+        let delta_steps = match &s.delta_preview {
+            Some(xos_playbook::delta::DeltaPlanResult::Delta { summary, .. }) => Some(summary.delta_actions),
+            _ => None,
+        };
+        let label = logic::upgrade_button_label(s.kind, delta_steps, s.force_full);
         let badge = s.last_result.map(|r| Badge::new(r.label(), result_tone(r)));
         let desc = if s.installed {
             "Secondary action for settled PCs: re-applies the full playbook with the options above. Use Settings Drift above to repair individual changes without re-running everything."
@@ -580,6 +733,33 @@ impl SetupPage {
         .badge_opt(badge)
         .not_searchable()
         .full_width();
+        if s.kind == ApplyKind::Upgrade {
+            match &s.delta_preview {
+                Some(xos_playbook::delta::DeltaPlanResult::Delta { summary, .. }) => {
+                    card = card.controls(vec![Control::label(format!(
+                        "Incremental update from v{} to v{}: {} of {} actions will run (only changes since v{}).",
+                        summary.from_version,
+                        summary.to_version,
+                        summary.delta_actions,
+                        summary.full_actions,
+                        summary.from_version
+                    ))
+                    .tone(Tone::Blue)]);
+                    card = card.controls(vec![Control::check(
+                        "force_full",
+                        "Re-apply full playbook instead",
+                        s.force_full,
+                    )
+                    .enabled(!s.running)]);
+                }
+                Some(xos_playbook::delta::DeltaPlanResult::FallbackFull { reason }) => {
+                    card = card.controls(vec![Control::muted(format!(
+                        "Incremental update is not available ({reason}); the full playbook will be applied."
+                    ))]);
+                }
+                None => {}
+            }
+        }
         card = card.controls(vec![Control::check(
             "restart",
             "Restart automatically when finished",
@@ -631,6 +811,7 @@ impl SetupPage {
         let Some(prov) = xos_playbook::read_provenance() else {
             self.update(|s| {
                 s.drift_has_provenance = false;
+                s.drift_applied_build = None;
                 s.drift_user_sid.clear();
                 s.drift_total = 0;
                 s.drift_items.clear();
@@ -643,10 +824,12 @@ impl SetupPage {
             .settings
             .iter()
             .filter(|s| !xos_playbook::is_excluded_setting(&s.path, &s.value))
-            .count();
+            .count()
+            + xos_playbook::tracked_extra_count(&prov);
         if total == 0 {
             self.update(|s| {
                 s.drift_has_provenance = false;
+                s.drift_applied_build = None;
                 s.drift_user_sid.clear();
                 s.drift_total = 0;
                 s.drift_items.clear();
@@ -655,6 +838,7 @@ impl SetupPage {
             host.publish(self.model());
             return;
         }
+        let applied_build = prov.applied_build;
         let sid = prov.user_sid.clone();
         let items = xos_playbook::check_drift(&prov);
         let count = items.len();
@@ -662,6 +846,7 @@ impl SetupPage {
         log_drift_details(&items);
         self.update(|s| {
             s.drift_has_provenance = true;
+            s.drift_applied_build = applied_build;
             s.drift_user_sid = sid;
             s.drift_total = total;
             s.drift_items = items;
@@ -765,15 +950,28 @@ impl SetupPage {
 
     fn use_archive(&self, host: &dyn Host, source: PayloadSource, name: String, conf: PlaybookConf) {
         let version = conf.version.clone();
+        *self.payload_cache.lock().unwrap() = None;
+        let snap = self.snapshot();
+        let prev_known = if snap.mode == Mode::Install && snap.kind != ApplyKind::Install {
+            self.prev_known_options_for(&source, snap.applied.as_ref())
+        } else {
+            None
+        };
         self.update(|s| {
             s.source = source;
             s.file_name = Some(name.clone());
             s.selection = if s.mode == Mode::Install {
-                logic::initial_selection_for(&conf, s.kind)
+                logic::initial_selection_from_state(
+                    &conf,
+                    s.kind,
+                    s.applied.as_ref().map(|a| a.options.as_slice()),
+                    prev_known.as_deref(),
+                )
             } else {
                 logic::initial_selection(&conf)
             };
             s.selection_touched = false;
+            s.force_full = false;
             s.conf = Some(conf);
             s.load_error = None;
             s.update_status = None;
@@ -826,12 +1024,14 @@ impl SetupPage {
     }
 
     fn use_builtin(&self, host: &dyn Host) {
+        *self.payload_cache.lock().unwrap() = None;
         self.update(|s| {
             s.update_status = None;
             s.source = PayloadSource::Embedded;
             s.file_name = None;
             s.conf = None;
             s.load_error = None;
+            s.force_full = false;
         });
         self.ensure_conf();
         host.set_status("Using the built-in playbook.");
@@ -863,6 +1063,7 @@ impl SetupPage {
                 _ => {}
             }
         });
+        self.refresh_delta_preview();
     }
 
     fn apply_events(&self, host: &dyn Host, events: &[ProgressEvent]) -> Option<RunResult> {
@@ -1016,21 +1217,51 @@ impl SetupPage {
         }
         let kind = host::apply_kind(&conf);
         self.update(|s| s.kind = kind);
-        let settled_warning = if !snap.installed && kind == ApplyKind::Install {
-            ""
-        } else {
-            "\n\nWarning: this PC already has XOS installed. Re-applying the full playbook overwrites all XOS settings and may undo choices you changed later. To fix only settings reverted by Windows Update, cancel and use Settings Drift -> Repair Drifted instead."
-        };
-        let message = format!(
-            "This will {} on this PC with the options you chose. Save any work you have open and close all running applications. The run can take a long time and should not be interrupted.{}\n\n{}\n\nContinue?",
-            logic::kind_verb(kind),
-            settled_warning,
-            if snap.restart {
-                "Windows restarts automatically when the run finishes."
-            } else {
-                "Windows does not restart by itself; restart it when the run finishes."
+        let delta_info = if kind == ApplyKind::Upgrade && !snap.force_full {
+            match (&snap.delta_preview, &snap.applied) {
+                (Some(xos_playbook::delta::DeltaPlanResult::Delta { summary, .. }), Some(applied)) => {
+                    Some((summary.clone(), applied.clone()))
+                }
+                _ => None,
             }
-        );
+        } else {
+            None
+        };
+        let restart_note = if snap.restart {
+            "Windows restarts automatically when the run finishes."
+        } else {
+            "Windows does not restart by itself; restart it when the run finishes."
+        };
+        let (message, mode) = if let Some((summary, applied)) = delta_info {
+            let msg = format!(
+                "Apply incremental update from v{} to v{} ({} of {} actions)?\n\nSave any work you have open and close all running applications. The run should not be interrupted.\n\n{}\n\nContinue?",
+                summary.from_version,
+                summary.to_version,
+                summary.delta_actions,
+                summary.full_actions,
+                restart_note
+            );
+            (
+                msg,
+                host::ApplyMode::Delta {
+                    from_version: applied.version,
+                    prev_options: applied.options,
+                },
+            )
+        } else {
+            let settled_warning = if !snap.installed && kind == ApplyKind::Install {
+                ""
+            } else {
+                "\n\nWarning: this PC already has XOS installed. Re-applying the full playbook overwrites all XOS settings and may undo choices you changed later. To fix only settings reverted by Windows Update, cancel and use Settings Drift -> Repair Drifted instead."
+            };
+            let msg = format!(
+                "This will {} on this PC with the options you chose. Save any work you have open and close all running applications. The run can take a long time and should not be interrupted.{}\n\n{}\n\nContinue?",
+                logic::kind_verb(kind),
+                settled_warning,
+                restart_note
+            );
+            (msg, host::ApplyMode::Full)
+        };
         if !host.confirm(&message, TITLE, Icon::Warning) {
             return;
         }
@@ -1041,6 +1272,7 @@ impl SetupPage {
             options: logic::ordered_options(&conf, &snap.selection),
             reboot: snap.restart,
             skip_security_gate: false,
+            mode,
         };
         log::op(&format!(
             "Setup: {} playbook v{} with {} option(s), restart={}",
@@ -1213,6 +1445,10 @@ impl Page for SetupPage {
             ("restart", EventKind::Check(on)) => {
                 let on = *on;
                 self.update(|s| s.restart = on);
+            }
+            ("force_full", EventKind::Check(on)) => {
+                let on = *on;
+                self.update(|s| s.force_full = on);
             }
             ("install", EventKind::Click) => self.install(host),
             ("cancel", EventKind::Click) => self.cancel(host),
@@ -1754,5 +1990,126 @@ mod tests {
             &Event { card: "mode".into(), control: "mode".into(), kind: EventKind::Select(0) },
         );
         assert!(logic::is_selected(&page.snapshot().selection, "cleanup-taskbar"));
+    }
+
+    #[test]
+    fn iso_builder_shows_generic_key_licensing_notice() {
+        let page = SetupPage::new();
+        page.ensure_conf();
+        page.update(|s| {
+            s.mode = iso::Mode::Iso;
+            s.iso.step = iso::STEP_SOURCE;
+        });
+        let m1 = page.model();
+        let edition = m1.cards.iter().find(|c| c.id == "iso_edition").expect("iso_edition");
+        let has_notice = |c: &Card| {
+            c.rows
+                .iter()
+                .flat_map(|r| r.controls.iter())
+                .any(|ctrl| ctrl.text.contains("Licensing notice:") && ctrl.text.contains("do not activate Windows"))
+        };
+        assert!(has_notice(edition));
+        let combo_row = edition
+            .rows
+            .iter()
+            .position(|r| r.controls.iter().any(|ctrl| ctrl.id == "iso_edition"))
+            .expect("iso_edition combo row");
+        let notice_row = edition
+            .rows
+            .iter()
+            .position(|r| {
+                r.controls.len() == 1
+                    && r.controls[0].text.contains("Licensing notice:")
+                    && r.controls[0].text.contains("do not activate Windows")
+            })
+            .expect("standalone licensing notice row");
+        assert!(notice_row > combo_row);
+        page.update(|s| s.iso.step = iso::STEP_BUILD);
+        let m2 = page.model();
+        let build = m2.cards.iter().find(|c| c.id == "iso_build").expect("iso_build");
+        assert!(has_notice(build));
+    }
+
+    #[test]
+    fn upgrade_delta_preview_updates_install_card_and_force_full_toggle() {
+        let page = SetupPage::new();
+        page.ensure_conf();
+        let host = xos_core::host::NullHost;
+        let defaults = xos_playbook::default_options(page.snapshot().conf.as_ref().unwrap());
+        page.update(|s| {
+            s.installed = true;
+            s.kind = ApplyKind::Upgrade;
+            s.applied = Some(AppliedState {
+                version: "0.830".to_string(),
+                unique_id: String::new(),
+                options: defaults.clone(),
+                result: "Playbook complete".to_string(),
+                applied_utc: String::new(),
+                engine: String::new(),
+                run_dir: String::new(),
+            });
+            s.selection = defaults;
+        });
+        page.refresh_delta_preview();
+
+        let snap = page.snapshot();
+        let Some(xos_playbook::delta::DeltaPlanResult::Delta { summary, .. }) = snap.delta_preview else {
+            panic!("expected Delta preview for 0.830 -> embedded");
+        };
+        assert!(summary.delta_actions > 0 && summary.delta_actions < summary.full_actions);
+
+        let m1 = page.model();
+        let install1 = m1.cards.iter().find(|c| c.id == "install").unwrap();
+        let btn1 = install1
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|c| c.id == "install")
+            .unwrap();
+        assert_eq!(btn1.text, format!("Apply Update ({} steps)", summary.delta_actions));
+        assert!(install1
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .any(|c| c.id == "force_full" && !c.checked));
+        assert!(install1
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .any(|c| c.text.contains("Incremental update from v0.830")));
+
+        page.handle(
+            &host,
+            &Event { card: "install".into(), control: "force_full".into(), kind: EventKind::Check(true) },
+        );
+        let m2 = page.model();
+        let install2 = m2.cards.iter().find(|c| c.id == "install").unwrap();
+        let btn2 = install2
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|c| c.id == "install")
+            .unwrap();
+        assert_eq!(btn2.text, "Upgrade (Full)");
+
+        page.update(|s| {
+            s.force_full = false;
+            s.applied = None;
+        });
+        page.refresh_delta_preview();
+        let m3 = page.model();
+        let install3 = m3.cards.iter().find(|c| c.id == "install").unwrap();
+        let btn3 = install3
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .find(|c| c.id == "install")
+            .unwrap();
+        assert_eq!(btn3.text, "Upgrade");
+        assert!(install3
+            .rows
+            .iter()
+            .flat_map(|r| r.controls.iter())
+            .any(|c| c.text.contains("Incremental update is not available")));
     }
 }
