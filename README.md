@@ -18,8 +18,7 @@ Pro is recommended over Home.
 <details>
 <summary>Developer betas (advanced users only)</summary>
 
-> [!WARNING]
-> **Developer betas are for advanced users only.** New builds are tested first as betas: releases tagged `v<version>-beta` and marked Pre-release on the [releases page](https://github.com/imribiy/XOS/releases). They are tested only in virtual machines, not on real hardware: expect bugs, back up important files and keep a Windows setup USB at hand in case the system no longer starts. If you are not sure, use the stable release above. XOS updates itself on the channel you installed: a beta build offers newer betas, a stable build offers only stable releases.
+**Warning: developer betas are for advanced users only.** New builds are tested first as betas: releases tagged `v<version>-beta` and marked Pre-release on the [releases page](https://github.com/imribiy/XOS/releases). They are tested only in virtual machines, not on real hardware: expect bugs, back up important files and keep a Windows setup USB at hand in case the system no longer starts. If you are not sure, use the stable release above. XOS updates itself on the channel you installed: a beta build offers newer betas, a stable build offers only stable releases.
 
 </details>
 
