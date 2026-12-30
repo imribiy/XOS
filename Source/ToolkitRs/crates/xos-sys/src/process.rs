@@ -551,7 +551,14 @@ pub fn run_cmd_visible_timeout(file_name: &str, arguments: &str, timeout_ms: u32
 }
 
 pub fn kill_process(process_name: &str) -> bool {
-    run_cmd("taskkill.exe", &format!("/F /IM \"{process_name}\""))
+    run_cmd_opts(
+        "taskkill.exe",
+        &format!("/F /IM \"{process_name}\""),
+        &CmdOptions {
+            accepted_exit_codes: &[128],
+            ..Default::default()
+        },
+    )
 }
 
 pub(crate) fn run_cmd_capture_into(file_name: &str, arguments: &str, sink: &mut String) -> bool {
