@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Installation guide and FAQ
-    url: https://github.com/imribiy/XOS#readme
-    about: Many common questions are answered here.
+  - name: FAQ
+    url: https://github.com/imribiy/XOS/blob/main/docs/faq.md
+    about: Common driver, Store, anti-cheat and setup questions are answered here.
+  - name: Installation guides
+    url: https://github.com/imribiy/XOS#guides--documentation
+    about: Step-by-step guides for installing stock Windows, applying XOS and building an XOS ISO.
